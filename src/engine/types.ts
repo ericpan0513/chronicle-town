@@ -325,6 +325,24 @@ export interface EventChoice {
   effect: EventChoiceEffect;
 }
 
+export interface ActorCastRule {
+  preferredFigureIds?: string[];
+  preferredPersonalities?: PersonalityTag[];
+  forbiddenPersonalities?: PersonalityTag[];
+  forbiddenFigureIds?: string[];
+  fallbackLabel?: string;
+}
+
+export interface ActiveToastBanner {
+  id: string;
+  eventId: string;
+  title: string;
+  text: string;
+  summaryHint: string;
+  effect?: 'quake' | 'snow' | 'drought';
+  year: number;
+}
+
 export interface EventDef {
   id: string;
   title: string;
@@ -332,6 +350,8 @@ export interface EventDef {
   rarity: Rarity;
   isNegative?: boolean;
   unavoidable?: boolean;
+  toastOnly?: boolean;
+  toastEffect?: 'quake' | 'snow' | 'drought';
   repeatable?: boolean;
   minEra?: EraId;
   maxEra?: EraId;
@@ -348,6 +368,7 @@ export interface EventDef {
   requireRulerRival?: boolean;
   requiredRegime?: RegimeTag;
   forbiddenRegimes?: RegimeTag[];
+  actorCast?: ActorCastRule;
   maxStability?: number;
   minTech?: number;
   minMilitary?: number;
@@ -365,6 +386,8 @@ export interface ActiveEventModal {
   rarity: Rarity;
   isNegative?: boolean;
   unavoidable?: boolean;
+  toastOnly?: boolean;
+  toastEffect?: 'quake' | 'snow' | 'drought';
   chronicleText: string;
   actorNames: string[];
   actorUids: string[];
@@ -445,6 +468,7 @@ export interface CityState {
   freeRerolls: number;
   activeDraft: DraftOffer | null;
   activeEvent: ActiveEventModal | null;
+  activeToast?: ActiveToastBanner | null;
   pendingEvents: ActiveEventModal[];
   pendingEndingOffer: EndingOffer | null;
   dismissedEndings: string[];

@@ -787,6 +787,11 @@ export const CURATED_EVENTS: EventDef[] = [
     requiredTags: ['enlightenment_revolution'],
     requiredTechNodeId: 'movable_type_academy',
     wonderId: 'printing_press',
+    actorCast: {
+      preferredPersonalities: ['revolutionary', 'philosopher', 'poet'],
+      forbiddenFigureIds: ['qin_shihuang', 'tang_xuanzong', 'louis_xvi', 'wu_zetian', 'genghis_khan'],
+      fallbackLabel: '城中啟蒙學社',
+    },
     chronicleTemplate:
       '史載：{year}年，{actorA}於{city}架設活字印機，日印歪史社論與革命小冊，茶館街巷議論沸騰。',
     choices: [
@@ -855,6 +860,11 @@ export const CURATED_EVENTS: EventDef[] = [
     requiredTechNodeId: 'electricity_semiconductors',
     requiredTags: ['scientific_method', 'digital_logic', 'starship_dream'],
     wonderId: 'turing_hall',
+    actorCast: {
+      preferredFigureIds: ['turing', 'einstein', 'musk', 'curie', 'tesla', 'newton'],
+      preferredPersonalities: ['scientist', 'visionary'],
+      fallbackLabel: '皇家科學學會',
+    },
     chronicleTemplate:
       '史載：{year}年，{actorA}與諸賢承襲先人科學遺念，於{city}展開世紀大辯論，算力、物理與星艦藍圖竟合而為一！',
     choices: [
@@ -898,6 +908,11 @@ export const EMERGENT_EVENTS: EventDef[] = [
     requiredRegime: 'monarchy',
     maxStability: 38,
     requiredTags: ['enlightenment_revolution'],
+    actorCast: {
+      preferredPersonalities: ['revolutionary', 'philosopher'],
+      forbiddenFigureIds: ['qin_shihuang', 'tang_xuanzong', 'louis_xvi', 'wu_zetian', 'caesar', 'genghis_khan'],
+      fallbackLabel: '覺醒市民代表',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}怨聲載道，{actorA}竟承啟蒙遺風振臂一呼，率眾衝入宮門，掀起一場出人意表的「{city}大革命」！',
     choices: [
@@ -933,6 +948,9 @@ export const EMERGENT_EVENTS: EventDef[] = [
     minMilitary: 45,
     maxStability: 42,
     requiredPersonalities: ['general'],
+    actorCast: {
+      forbiddenFigureIds: ['zhuge_liang', 'mozi', 'zheng_he', 'joan_of_arc', 'gandhi', 'lincoln', 'shennong'],
+    },
     chronicleTemplate:
       '史載：{year}年，{city}兵甲過盛而政令鬆弛，悍將{actorA}擁兵自重，城頭旗幟一夜變色！',
     choices: [
@@ -965,6 +983,12 @@ export const EMERGENT_EVENTS: EventDef[] = [
     repeatable: true,
     minProsperity: 55,
     requiredTechNodeId: 'bronze_metallurgy',
+    actorCast: {
+      preferredFigureIds: ['lorenzo_medici', 'adam_smith', 'zheng_he', 'cleopatra', 'henry_ford'],
+      preferredPersonalities: ['merchant', 'hedonist'],
+      forbiddenFigureIds: ['shang_yang', 'marx', 'laozi', 'gandhi', 'confucius'],
+      fallbackLabel: '城中跨海商幫',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}市集車水馬龍，{actorA}提議組建跨海商隊，把小島的怪奇發明賣向古地圖彼端！',
     choices: [
@@ -1027,6 +1051,11 @@ export const EMERGENT_EVENTS: EventDef[] = [
     rarity: 'SSR',
     requiredTechNodeId: 'liquid_rocketry',
     wonderId: 'starship_pad',
+    actorCast: {
+      preferredFigureIds: ['musk', 'turing', 'einstein', 'tesla', 'curie'],
+      preferredPersonalities: ['scientist', 'visionary'],
+      fallbackLabel: '星際工程總署',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}已掌握液態推進與算力！{actorA}帶領全城豎起直指蒼穹的巨型發射塔，準備寫下紙島最壯麗的終章！',
     choices: [
@@ -1124,6 +1153,24 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     unavoidable: true,
     repeatable: true,
     requireRulerRival: true,
+    actorCast: {
+      forbiddenFigureIds: [
+        'gandhi',
+        'confucius',
+        'laozi',
+        'nightingale',
+        'fleming',
+        'shennong',
+        'einstein',
+        'curie',
+        'turing',
+        'lincoln',
+        'mozi',
+        'zhuge_liang',
+        'joan_of_arc',
+        'hua_tuo',
+      ],
+    },
     chronicleTemplate:
       '史載：{year}年，議事廳暗影晃動，宿敵{actorB}竟趁眾人不備拔出匕首直刺{actorA}！{actorA}回首驚呼：「連你也要背叛我嗎？！」一切發生得太快，無人來得及阻止！',
     choices: [
@@ -1149,6 +1196,17 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     repeatable: true,
     minYear: 14,
     requireTwoPersonalities: ['ambitious', 'general'],
+    actorCast: {
+      forbiddenFigureIds: [
+        'zhuge_liang',
+        'mozi',
+        'zheng_he',
+        'joan_of_arc',
+        'gandhi',
+        'lincoln',
+        'shennong',
+      ],
+    },
     chronicleTemplate:
       '史載：{year}年，一山不容二虎！{actorA}與{actorB}為爭奪{city}霸權於街頭布陣交鋒，火光映紅紙頁，全城被迫選邊站！',
     choices: [
@@ -1226,9 +1284,9 @@ export const NEGATIVE_EVENTS: EventDef[] = [
       },
       {
         id: 'cloud_backup',
-        label: '笑死！趁夜把全城典籍備份到雲端硬碟，隨你燒紙本！',
+        label: '笑死！由{specialist}趁夜把全城典籍備份到雲端硬碟，隨你燒紙本！',
         hint: '科技 +16、安定 +8（零科技損失，順便氣死暴君！）',
-        unlockBadge: '💾 圖靈 / 賈伯斯 / 通用算力 專屬',
+        unlockBadge: '💾 {specialist} / 通用算力 專屬',
         unlockCondition: {
           figureIds: ['turing', 'jobs'],
           techNodes: ['universal_computing'],
@@ -1250,6 +1308,7 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     minYear: 22,
     minLivingPop: 3,
     forbiddenTechNodeId: 'modern_public_health',
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
       '史載：{year}年，異國商船帶來惡疾，{city}街巷驟起黑斑熱病！現代公衛未立，群醫束手無策，城內人心惶惶！',
     choices: [
@@ -1273,6 +1332,18 @@ export const NEGATIVE_EVENTS: EventDef[] = [
           chronicleResult: '疫病在人潮中迅速蔓延，多位先賢染疾折壽，街頭哀鴻遍野！',
         },
       },
+      {
+        id: 'medical_triage_ward',
+        label: '交給{specialist}設立分級隔離病房與淨水消毒站！',
+        hint: '繁榮 -10、科技 +14、安定 +6（醫者出手，零折壽且推進公衛！）',
+        unlockBadge: '🩺 {specialist}・醫者專屬',
+        unlockCondition: { personalities: ['medical'] },
+        effect: {
+          stats: { prosperity: -10, tech: 14, stability: 6 },
+          techProgressBoost: { nodeId: 'modern_public_health', amount: 25 },
+          chronicleResult: '{specialist}以嚴謹消毒與分區收治迅速壓住疫情，全員安然無恙！',
+        },
+      },
     ],
   },
   {
@@ -1285,6 +1356,7 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     minYear: 10,
     maxEra: 3,
     forbiddenTechNodeId: 'steam_power',
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
       '史載：{year}年，天降酷旱百日無雨，{city}河床龜裂、田畝顆粒無收，饑民湧上街頭搶糧！',
     choices: [
@@ -1308,6 +1380,17 @@ export const NEGATIVE_EVENTS: EventDef[] = [
           chronicleResult: '饑民憤而焚毀糧倉，城內怨聲載道，民生凋敝！',
         },
       },
+      {
+        id: 'irrigation_relief_plan',
+        label: '由{specialist}親自主持引水灌溉與施粥救荒！',
+        hint: '繁榮 -8、安定 +10、科技 +10（以工代賑、化災為機！）',
+        unlockBadge: '🌾 {specialist}・農醫／治世專屬',
+        unlockCondition: { figureIds: ['shennong', 'zhuge_liang', 'su_shi', 'wang_anshi'] },
+        effect: {
+          stats: { prosperity: -8, stability: 10, tech: 10 },
+          chronicleResult: '{specialist}帶頭開渠掘井並設法賑濟，百姓感恩戴德、旱象大緩！',
+        },
+      },
     ],
   },
   {
@@ -1319,26 +1402,58 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     repeatable: true,
     minYear: 35,
     minProsperity: 90,
+    requiredTechNodeId: 'bronze_metallurgy',
+    actorCast: {
+      preferredFigureIds: ['newton', 'lorenzo_medici', 'keynes', 'musk', 'cleopatra', 'tang_xuanzong'],
+      preferredPersonalities: ['merchant', 'hedonist'],
+      forbiddenFigureIds: [
+        'confucius',
+        'gandhi',
+        'laozi',
+        'nightingale',
+        'marx',
+        'lincoln',
+        'mozi',
+        'shennong',
+        'hua_tuo',
+        'fleming',
+      ],
+      fallbackLabel: '城中投機商幫',
+    },
     chronicleTemplate:
-      '史載：{year}年，{actorA}帶頭炒作「奇異球莖與紙島期貨」，全民借貸梭哈，不料一夜泡沫破滅，市集哀號震天！',
+      '史載：{year}年，{actorA}帶頭炒作「奇異球莖與商號憑票」，全民借貸梭哈，不料一夜泡沫破滅，市集哀號震天！',
     choices: [
       {
         id: 'print_money',
-        label: '官府硬印紙鈔救市（惡性通膨）',
+        label: '官府濫發憑票救市（惡性通膨）',
         hint: '繁榮 -42、安定 -16、科技 -8',
         effect: {
           stats: { prosperity: -42, stability: -16, tech: -8 },
-          chronicleResult: '物價一夜暴漲十倍，買塊烤肉得推一車紙幣！',
+          chronicleResult: '物價一夜暴漲十倍，買塊烤肉得推一車廢票！',
         },
       },
       {
         id: 'let_bankrupt',
         label: '任其破產清算（商號接連倒閉）',
-        hint: '繁榮 -28、毀建築 2 座、安定 -14',
+        hint: '繁榮 -28、毀建築 1 座、安定 -14',
         effect: {
           stats: { prosperity: -28, stability: -14 },
-          destroyAnyBuildingCount: 2,
-          chronicleResult: '商舖紛紛拉下鐵門倒閉，繁華街景瞬間冷清大半！',
+          destroyAnyBuildingCount: 1,
+          chronicleResult: '投機商舖紛紛拉下鐵門倒閉，繁華街景瞬間冷清大半！',
+        },
+      },
+      {
+        id: 'orderly_circuit_breaker',
+        label: '請{specialist}啟動交易所熔斷與債務重組！',
+        hint: '繁榮 -12、科技 +14、安定 +4（精準拆彈、保住商街！）',
+        unlockBadge: '📊 {specialist}・商貿專家專屬',
+        unlockCondition: {
+          figureIds: ['adam_smith', 'keynes', 'lorenzo_medici', 'wang_anshi'],
+          personalities: ['merchant'],
+        },
+        effect: {
+          stats: { prosperity: -12, tech: 14, stability: 4 },
+          chronicleResult: '{specialist}火速凍結槓桿帳戶並分期清算，硬生生把崩盤壓成技術回調！',
         },
       },
     ],
@@ -1350,20 +1465,23 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     rarity: 'SR',
     isNegative: true,
     unavoidable: true,
+    toastOnly: true,
+    toastEffect: 'quake',
     repeatable: true,
     minYear: 28,
     maxEra: 4,
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
-      '史載：{year}年，地底忽傳雷鳴，整座{city}紙島劇烈震顫、折痕迸裂！天災無情，縱有千古奇才亦無力回天！',
+      '史載：{year}年，地底忽傳雷鳴，整座{city}紙島劇烈震顫、折痕迸裂！天災無情，屋舍倒塌一座，島民於煙塵中互相扶持。',
     choices: [
       {
         id: 'endure_quake',
-        label: '（咬牙承受）天災難違，全城含淚清理瓦礫',
-        hint: '無法阻止！毀建築 2 座、繁榮 -22、安定 -16',
+        label: '（天災快報）全城含淚清理瓦礫重建家園',
+        hint: '毀建築 1 座、繁榮 -16、安定 -12',
         effect: {
-          stats: { prosperity: -22, stability: -16 },
-          destroyAnyBuildingCount: 2,
-          chronicleResult: '屋舍倒塌、煙塵漫天，幸存島民於廢墟中重新點起火把。',
+          stats: { prosperity: -16, stability: -12 },
+          destroyAnyBuildingCount: 1,
+          chronicleResult: '地動過後屋舍受損，幸存島民於瓦礫堆重新點起火把。',
         },
       },
     ],
@@ -1378,6 +1496,11 @@ export const REUNIFY_EVENT: EventDef = {
   rarity: 'SR',
   repeatable: true,
   requiredRegime: 'divided',
+  actorCast: {
+    preferredFigureIds: ['lincoln', 'qin_shihuang', 'cao_cao', 'wu_zetian', 'napoleon', 'caesar', 'zhuge_liang'],
+    preferredPersonalities: ['ruler', 'general', 'philosopher'],
+    fallbackLabel: '南北和談使團',
+  },
   chronicleTemplate:
     '史載：{year}年，{city}歷經分裂內耗，百姓厭戰已久！{actorA}見時機成熟，提出結束南北對峙的最終方案。',
   choices: [

@@ -11,6 +11,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'R',
     requiredTechNodeId: 'agriculture',
+    actorCast: {
+      preferredFigureIds: ['shennong', 'shang_yang', 'laozi', 'marx'],
+      preferredPersonalities: ['philosopher', 'merchant'],
+      fallbackLabel: '部落長老議會',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}首度迎來大豐收，穀倉堆滿金黃麥穗。然而{actorA}與眾鄉民圍著多出的糧食吵翻天——究竟該收歸公倉、按田私有，還是先拿去釀酒？',
     choices: [
@@ -44,9 +49,9 @@ export const V2_EVENTS: EventDef[] = [
       },
       {
         id: 'egalitarian_commune',
-        label: '推行「小國寡民・無私有公社」',
+        label: '由{specialist}推行「小國寡民・無私有公社」',
         hint: '政體→無君公社、安定 +20、繁榮 +16、科技 +10',
-        unlockBadge: '✨ 老子 / 馬克思 專屬',
+        unlockBadge: '✨ {specialist} 專屬',
         unlockCondition: { figureIds: ['laozi', 'marx'] },
         effect: {
           stats: { stability: 20, prosperity: 16, tech: 10 },
@@ -63,6 +68,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'R',
     requiredTechNodeId: 'tribal_ritual',
+    actorCast: {
+      preferredPersonalities: ['merchant', 'hedonist'],
+      forbiddenFigureIds: ['marx', 'laozi', 'gandhi'],
+      fallbackLabel: '市集交易長老',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}市集每日為了「三隻雞換幾把石斧」吵到差點動手，{actorA}高舉一枚亮晶晶的稀奇海貝，提議全島統一拿它當作貨幣！',
     choices: [
@@ -93,6 +103,17 @@ export const V2_EVENTS: EventDef[] = [
           chronicleResult: '市集依舊雞飛狗跳，但至少沒人能靠撿海貝一夜暴富。',
         },
       },
+      {
+        id: 'merchant_standard_mint',
+        label: '請{specialist}制定標準貝幣刻紋與防偽度量衡！',
+        hint: '繁榮 +28、科技 +16、安定 +10（商賈出手，奠基信用！）',
+        unlockBadge: '🪙 {specialist}・商賈專屬',
+        unlockCondition: { personalities: ['merchant'] },
+        effect: {
+          stats: { prosperity: 28, tech: 16, stability: 10 },
+          chronicleResult: '{specialist}親手刻出防偽商徽，海貝一夜變成全島公認硬通貨！',
+        },
+      },
     ],
   },
   {
@@ -101,6 +122,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'bronze_metallurgy',
+    actorCast: {
+      preferredFigureIds: ['shang_yang', 'wang_anshi', 'adam_smith', 'lorenzo_medici'],
+      preferredPersonalities: ['merchant', 'ruler', 'philosopher'],
+      fallbackLabel: '朝廷度支官',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}鹽場與冶坊日進斗金，朝野因「鹽鐵應歸官營或民辦」爆發激辯！{actorA}拍案而起，要求即刻定奪財稅大計。',
     choices: [
@@ -153,6 +179,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'city_state_law',
+    actorCast: {
+      preferredFigureIds: ['lincoln', 'confucius', 'shang_yang', 'gandhi', 'marx'],
+      preferredPersonalities: ['philosopher', 'revolutionary'],
+      fallbackLabel: '公民議事會',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}連年高利貸橫行，大批小農典當田地甚至淪為債奴，廣場上滿是拔除債碑的怒吼！{actorA}受命調停這場階級對撞。',
     choices: [
@@ -185,6 +216,18 @@ export const V2_EVENTS: EventDef[] = [
           chronicleResult: '史上第一套公營微額信貸問世，農民與放貸人都算勉強買帳。',
         },
       },
+      {
+        id: 'philosopher_interest_cap',
+        label: '請{specialist}起草《公平利率與破產保護法》！',
+        hint: '安定 +20、繁榮 +14、科技 +14（哲人立法，兼顧仁義與契約！）',
+        unlockBadge: '⚖️ {specialist}・哲人法理專屬',
+        unlockCondition: { personalities: ['philosopher'] },
+        effect: {
+          stats: { stability: 20, prosperity: 14, tech: 14 },
+          addCivTag: 'enlightened',
+          chronicleResult: '{specialist}定下利率上限並廢止人身抵債，農商雙方難得齊聲叫好！',
+        },
+      },
     ],
   },
   {
@@ -193,6 +236,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'movable_type_academy',
+    actorCast: {
+      preferredFigureIds: ['wang_anshi', 'lorenzo_medici', 'adam_smith', 'keynes'],
+      preferredPersonalities: ['merchant', 'ruler'],
+      fallbackLabel: '交子務監官',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}活字印刷大盛，市集流行輕便「交子」紙鈔！然府庫拮据，官吏竟提議趁夜多印十萬貫交子充餉，{actorA}看著印鈔機陷入沉思。',
     choices: [
@@ -247,6 +295,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'silk_road_maritime',
+    actorCast: {
+      preferredFigureIds: ['zheng_he', 'lorenzo_medici', 'genghis_khan', 'adam_smith'],
+      preferredPersonalities: ['merchant', 'ruler', 'general'],
+      fallbackLabel: '市舶司官員',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}遠洋巨艦成群，異域香料、白銀與奇技湧入碼頭，同時也夾帶海盜與外來思潮！保守派力主海禁鎖國，{actorA}則望著無垠大海。',
     choices: [
@@ -280,9 +333,9 @@ export const V2_EVENTS: EventDef[] = [
       },
       {
         id: 'armed_trade_armada',
-        label: '組織「黃金護航寶船／跨洲商隊」稱霸航路！',
+        label: '由{specialist}組織「黃金護航寶船／跨洲商隊」稱霸航路！',
         hint: '繁榮 +38、武力 +26、科技 +16、贈招募 +1',
-        unlockBadge: '⛵ 鄭和 / 成吉思汗 / 麥第奇 專屬',
+        unlockBadge: '⛵ {specialist} 專屬',
         unlockCondition: { figureIds: ['zheng_he', 'genghis_khan', 'lorenzo_medici'] },
         effect: {
           stats: { prosperity: 38, military: 26, tech: 16 },
@@ -299,6 +352,11 @@ export const V2_EVENTS: EventDef[] = [
     rarity: 'SR',
     minEra: 3,
     requiredTechNodeId: 'iron_and_waterwheel',
+    actorCast: {
+      preferredFigureIds: ['adam_smith', 'watt', 'marx', 'henry_ford'],
+      preferredPersonalities: ['merchant', 'philosopher'],
+      fallbackLabel: '鄉紳與工坊主',
+    },
     chronicleTemplate:
       '史載：{year}年，羊毛織布利潤暴漲，{city}大領主竟圈起公地改放綿羊，失地農民成群湧入城鎮工坊找活幹！{actorA}看著熙攘貧民區，面臨殘酷抉擇。',
     choices: [
@@ -338,6 +396,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'steam_power',
+    actorCast: {
+      preferredFigureIds: ['marx', 'henry_ford', 'watt', 'keynes', 'lincoln'],
+      preferredPersonalities: ['revolutionary', 'merchant', 'philosopher'],
+      fallbackLabel: '勞資調停委員會',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}蒸汽機日夜轟鳴，工時卻拉長至十六個時辰！數千名黑臉工人怒熄鍋爐、高舉扳手佔領廣場，{actorA}緊急介入談判。',
     choices: [
@@ -401,6 +464,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'enlightenment_constitution',
+    actorCast: {
+      preferredFigureIds: ['adam_smith', 'newton', 'lorenzo_medici', 'keynes'],
+      preferredPersonalities: ['merchant', 'scientist'],
+      fallbackLabel: '錢莊聯席總裁',
+    },
     chronicleTemplate:
       '史載：{year}年，一則「海外商船沉沒」謠言引爆恐慌，{city}三大錢莊門口排起三里長龍搶換黃金！{actorA}若不即刻出手，金融連鎖倒閉將席捲全島！',
     choices: [
@@ -454,6 +522,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SSR',
     requiredTechNodeId: 'electricity_semiconductors',
+    actorCast: {
+      preferredFigureIds: ['keynes', 'marx', 'adam_smith', 'henry_ford', 'lincoln'],
+      preferredPersonalities: ['merchant', 'philosopher'],
+      fallbackLabel: '國家經濟委員會',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}產能過剩與股市泡沫同時炸裂！工廠倒閉、牛奶倒進河溝，失業人潮塞滿街頭，{actorA}面對慘綠的經濟報表束手無策。',
     choices: [
@@ -518,6 +591,11 @@ export const V2_EVENTS: EventDef[] = [
     rarity: 'SR',
     requiredTechNodeId: 'electricity_semiconductors',
     minProsperity: 180,
+    actorCast: {
+      preferredFigureIds: ['adam_smith', 'keynes', 'henry_ford', 'lorenzo_medici'],
+      preferredPersonalities: ['merchant', 'ruler'],
+      fallbackLabel: '商會貿易代表團',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}製造業席捲四海，鄰邦憤而祭出懲罰性百倍關稅！碼頭貨櫃堆積如山，{actorA}必須決定如何回擊這場貿易戰。',
     choices: [
@@ -568,6 +646,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SSR',
     requiredTechNodeId: 'universal_computing',
+    actorCast: {
+      preferredFigureIds: ['turing', 'musk', 'jobs', 'marx', 'keynes'],
+      preferredPersonalities: ['scientist', 'visionary', 'philosopher'],
+      fallbackLabel: '算力倫理委員會',
+    },
     chronicleTemplate:
       '史載：{year}年，{city}通用算力接管了工坊、帳房甚至寫詩譜曲！生產力飆破天際，卻有半數島民驚呼失業，{actorA}望著閃爍終端機思索人類的下一步。',
     choices: [
@@ -606,7 +689,7 @@ export const V2_EVENTS: EventDef[] = [
         id: 'space_frontier_pivot',
         label: '把過剩算力全數投入深空星艦研發！（火箭大飛躍）',
         hint: '「液態火箭」研發進度 +35%、科技 +45、繁榮 +22',
-        unlockBadge: '🚀 馬斯克 / 圖靈 專屬',
+        unlockBadge: '🚀 {specialist} 專屬',
         unlockCondition: { figureIds: ['musk', 'turing'] },
         effect: {
           stats: { tech: 45, prosperity: 22, stability: 6 },
@@ -618,7 +701,7 @@ export const V2_EVENTS: EventDef[] = [
         id: 'post_scarcity_commune',
         label: '廢除貨幣！迎向「按需分配・後稀缺無君公社」',
         hint: '政體→無君公社、安定 +30、繁榮 +35、科技 +25',
-        unlockBadge: '🌿 馬克思 / 老子 專屬',
+        unlockBadge: '🌿 {specialist} 專屬',
         unlockCondition: { figureIds: ['marx', 'laozi'] },
         effect: {
           stats: { stability: 30, prosperity: 35, tech: 25 },
@@ -678,9 +761,24 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'tribal_ritual',
-    requiredPersonalities: ['visionary', 'revolutionary'],
+    actorCast: {
+      preferredFigureIds: ['joan_of_arc'],
+      preferredPersonalities: ['poet', 'hedonist'],
+      forbiddenPersonalities: ['scientist', 'medical'],
+      forbiddenFigureIds: [
+        'marx',
+        'adam_smith',
+        'keynes',
+        'shang_yang',
+        'wang_anshi',
+        'henry_ford',
+        'jobs',
+        'musk',
+      ],
+      fallbackLabel: '巨石壇大祭司',
+    },
     chronicleTemplate:
-      '史載：{year}年，雷雨夜裡{actorA}獨登{city}巨石祭壇，聲稱聽見來自蒼穹的神秘啟示！祭司疑其假傳神諭，百姓卻跪地求問吉凶。',
+      '史載：{year}年，雷雨夜裡{actorA}獨登{city}巨石祭壇，聲稱聽見來自蒼穹的神秘啟示！百姓跪地求問吉凶，城中理性派與虔誠派頓時爭論不休。',
     choices: [
       {
         id: 'rally_banner',
@@ -712,10 +810,22 @@ export const V2_EVENTS: EventDef[] = [
         },
       },
       {
+        id: 'scientist_acoustic_debunk',
+        label: '由{specialist}當場用聲學與物理拆穿石縫回音，順勢啟蒙全城！',
+        hint: '科技 +26、安定 +6、加入「啟蒙」風氣（科學家現場打臉迷信！）',
+        unlockBadge: '🔬 {specialist}・科學家專屬',
+        unlockCondition: { personalities: ['scientist'] },
+        effect: {
+          stats: { tech: 26, stability: 6, prosperity: 8 },
+          addCivTag: 'enlightened',
+          chronicleResult: '{specialist}隨手用石塊演示共振原理，把整座祭壇變成了露天物理教室！',
+        },
+      },
+      {
         id: 'decode_radio_signal',
-        label: '用石陣天線解碼——這根本是未來無線電雜訊！',
+        label: '由{specialist}用石陣天線解碼——這根本是未來無線電雜訊！',
         hint: '科技 +32、繁榮 +16、安定 +10（超展開！）',
-        unlockBadge: '⚡ 圖靈 / 特斯拉 專屬',
+        unlockBadge: '⚡ {specialist} 專屬',
         unlockCondition: { figureIds: ['turing', 'tesla'] },
         effect: {
           stats: { tech: 32, prosperity: 16, stability: 10 },
@@ -921,6 +1031,9 @@ export const V2_EVENTS: EventDef[] = [
     rarity: 'SR',
     requiredTechNodeId: 'modern_public_health',
     requiredPersonalities: ['medical', 'scientist'],
+    actorCast: {
+      preferredPersonalities: ['medical', 'scientist'],
+    },
     chronicleTemplate:
       '史載：{year}年，{actorA}於{city}推行全民疫苗接種，不料街頭小報竟瘋傳「打完會長出牛角」！診所門口頓時聚集大批抗議群眾。',
     choices: [
@@ -1001,6 +1114,11 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SSR',
     requiredTechNodeId: 'universal_computing',
+    actorCast: {
+      preferredFigureIds: ['turing', 'einstein', 'musk', 'jobs', 'tesla'],
+      preferredPersonalities: ['scientist', 'visionary'],
+      fallbackLabel: '算力中心值班工程師',
+    },
     chronicleTemplate:
       '史載：{year}年深夜，{city}主機房的終端機忽然自己印出一行字：「請問{actorA}，我們這些紙片人，究竟是活在歷史裡，還是活在某人的手機螢幕裡？」',
     choices: [
@@ -1038,7 +1156,7 @@ export const V2_EVENTS: EventDef[] = [
   },
 
   // =========================================================================
-  // Part C: 3 Unavoidable Fate Twists (unavoidable: true, 1 choice)
+  // Part C: 3 Fate Twists (Volcanic Winter Toast + Black Ships + Gandhi)
   // =========================================================================
   {
     id: 'year_without_summer',
@@ -1047,45 +1165,59 @@ export const V2_EVENTS: EventDef[] = [
     rarity: 'SR',
     isNegative: true,
     unavoidable: true,
+    toastOnly: true,
+    toastEffect: 'snow',
     minYear: 35,
     requiredTechNodeId: 'iron_and_waterwheel',
     forbiddenTechNodeId: 'electricity_semiconductors',
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
-      '史載：{year}年，萬里外超級火山噴發，厚重火山灰籠罩{city}上空！盛夏六月竟漫天飛雪，稻麥凍死、市集蕭條，唯有屋內點起蠟燭的文人寫出無數奇幻名篇！',
+      '史載：{year}年，萬里外超級火山噴發，厚重火山灰籠罩{city}上空！盛夏六月竟漫天飛雪，稻麥減產，唯有屋內點起蠟燭的文人寫出無數奇幻名篇！',
     choices: [
       {
         id: 'endure_volcanic_winter',
-        label: '（無力回天）披上棉襖熬過寒冬，在燭火下靜待晴日',
-        hint: '無法阻止！繁榮 -26、安定 -14，但催生「詩意」風氣與科技 +8（逆境靈感）',
+        label: '（天災快報）披上棉襖熬過火山寒冬',
+        hint: '繁榮 -20、安定 -10，但催生「詩意」風氣與科技 +8（逆境靈感）',
         effect: {
-          stats: { prosperity: -26, stability: -14, tech: 8 },
+          stats: { prosperity: -20, stability: -10, tech: 8 },
           addCivTag: 'poetic',
-          chronicleResult: '糧食雖告急，島民被迫躲在室內發明治寒爐具與怪談小說！',
+          chronicleResult: '盛夏飛雪令收成銳減，島民被迫躲在室內發明治寒爐具與怪談小說！',
         },
       },
     ],
   },
   {
     id: 'black_ships_opening',
-    title: '黑船來航・堅船利砲叩關強制開港！',
+    title: '黑船來航・堅船利砲叩關通商！',
     category: 'negative',
     rarity: 'SSR',
     isNegative: true,
-    unavoidable: true,
     minYear: 45,
-    maxEra: 4,
+    maxEra: 3,
     requiredTechNodeId: 'silk_road_maritime',
+    forbiddenTechNodeId: 'steam_power',
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
-      '史載：{year}年，海平線驟現數艘噴吐黑煙的鋼鐵巨艦，鳴砲震碎{city}港口茶杯！外邦艦隊遞上開港通商書，島上火砲根本攔不住，千年孤島被迫一夜接軌世界！',
+      '史載：{year}年，海平線驟現數艘噴吐黑煙的鋼鐵巨艦，鳴砲震碎{city}港口茶杯！外邦艦隊遞上開港通商書，千年孤島面臨開放維新或死守海防的歷史分岔！',
     choices: [
       {
         id: 'forced_opening',
-        label: '（被迫開港）忍痛簽下商約，全城震驚發憤圖強！',
-        hint: '無法阻止！安定 -18、繁榮 -14，但震撼刺激科技 +28、武力 +12',
+        label: '順勢開港通商，啟動「明治式維新」發憤圖強！',
+        hint: '安定 -16、繁榮 -10，但震撼刺激科技 +30、武力 +14、加入「啟蒙」風氣',
         effect: {
-          stats: { stability: -18, prosperity: -14, tech: 28, military: 12 },
+          stats: { stability: -16, prosperity: -10, tech: 30, military: 14 },
           addCivTag: 'enlightened',
           chronicleResult: '屈辱與震撼化為維新動力，城中工坊一夜湧入無數拆解西洋機器的青年！',
+        },
+      },
+      {
+        id: 'coastal_fortress_defense',
+        label: '緊急鑄砲修築海防要塞，僅開放單一商港周旋！',
+        hint: '武力 +26、安定 +6、科技 +14、繁榮 -18',
+        effect: {
+          stats: { military: 26, stability: 6, tech: 14, prosperity: -18 },
+          addCivTag: 'martial',
+          chronicleResult: '火速築起海岸砲陣並有限通商，雖耗盡庫銀，卻守住了談判尊嚴！',
         },
       },
     ],
@@ -1130,6 +1262,7 @@ export const ECHO_EVENTS: EventDef[] = [
     isNegative: true,
     unavoidable: true,
     repeatable: true,
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
       '史載：{year}年，十年前濫印交子的惡果終於全面爆發！{city}一車紙鈔竟換不到半塊燒餅，商舖紛紛關門拒收官鈔，市民把廢紙糊滿城牆抗議！',
     choices: [
@@ -1151,6 +1284,7 @@ export const ECHO_EVENTS: EventDef[] = [
     rarity: 'SR',
     isNegative: true,
     repeatable: true,
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
       '史載：{year}年，當年鹽鐵專賣定價過高，終致{city}私鹽幫派坐大成勢！今夜數百名私鹽販火燒官倉、控制碼頭，百姓甚至暗中叫好！',
     choices: [
@@ -1183,6 +1317,7 @@ export const ECHO_EVENTS: EventDef[] = [
     rarity: 'SR',
     isNegative: true,
     repeatable: true,
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
       '史載：{year}年，八年前遭強行鎮壓的血汗工人並未屈服！地下工會今夜同步拉響全城汽笛，佔領所有蒸汽廠房，怒吼要求翻轉體制！',
     choices: [
@@ -1215,6 +1350,7 @@ export const ECHO_EVENTS: EventDef[] = [
     rarity: 'SR',
     isNegative: true,
     repeatable: true,
+    actorCast: { fallbackLabel: '' },
     chronicleTemplate:
       '史載：{year}年，十四年前無上限印債刺激的帳單到期了！{city}物價狂飆而工廠卻不再成長，街頭陷入最棘手的「停滯性通膨」泥淖！',
     choices: [

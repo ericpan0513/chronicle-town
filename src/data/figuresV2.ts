@@ -81,7 +81,7 @@ export const FIGURES_V2: FigureDef[] = [
     rarity: 'SR',
     stats: { tech: 6, prosperity: 9, military: 5, stability: 5 },
     constitution: 1.0,
-    personalityTags: ['philosopher', 'merchant', 'ambitious'],
+    personalityTags: ['philosopher', 'merchant'],
     nativeTag: 'legalist_reform',
     shortBio: '天變不足畏的硬核財政改革家，滿腦子青苗微貸與均輸市易法。',
     downgradedInvention: '原始穀種小額信用貸',

@@ -1,5 +1,6 @@
 import { getEraDef } from '../data/eras';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { isCrossEraShockProne } from '../engine/mismatch';
 import type { CityState } from '../engine/types';
 
 interface DraftModalProps {
@@ -39,7 +40,7 @@ export function DraftModal({
             ? '小島人口已達本時代上限！可保留招募令先返回，或換取 +15 繁榮與安定。'
             : offer.isEmergency
               ? '時空裂縫開啟！快選一位名人空降紙島延續香火！'
-              : '請挑選一位歷史人物放上紙藝小島，看他們如何改寫歷史：'}
+              : '每位名人都附帶「傳承思想」，可加速對應科技，身故後會傳給徒弟或立碑永久生效。'}
         </p>
 
         <div className="draft-card-list">
@@ -48,6 +49,7 @@ export function DraftModal({
             if (!def) return null;
             const tagDef = LEGACY_TAG_DEFS[def.nativeTag];
             const eraGap = def.nativeEra - state.era;
+            const shockProne = isCrossEraShockProne(def, eraGap);
 
             return (
               <button
@@ -71,30 +73,32 @@ export function DraftModal({
                   {def.shortBio}
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 700, color: '#4d3722' }}>
-                    {tagDef.icon} 思想：{tagDef.name}
-                  </span>
+                <div className="draft-tag-box">
+                  <div className="draft-legacy-line">
+                    <strong>
+                      {tagDef.icon} 傳承思想【{tagDef.name}】
+                    </strong>
+                    <span>{tagDef.shortBuff}</span>
+                  </div>
                   {eraGap >= 2 && (
-                    <span className="mismatch-tag">
-                      {eraGap >= 3 ||
-                      def.personalityTags.some(
-                        (t) => t === 'scientist' || t === 'visionary' || t === 'revolutionary',
-                      )
-                        ? `⚡ 超前 ${eraGap} 時代！降維加速＋偶發摩擦`
-                        : `✨ 超前 ${eraGap} 時代！降維加速（無摩擦）`}
+                    <span className={`mismatch-tag ${shockProne ? '' : 'peaceful'}`}>
+                      {shockProne
+                        ? `⚡ 跨時代天才（超前 ${eraGap} 時代）：科技 ×1.45｜安定 -${eraGap >= 3 ? '0.35' : '0.2'}/年（追上時代或啟蒙解除）`
+                        : `✨ 跨時代奇才（超前 ${eraGap} 時代）：科技 ×1.45（和平融入、不扣安定）`}
                     </span>
                   )}
                   {eraGap <= -2 && (
-                    <span className="mismatch-tag">🌀 老祖宗闖現代！文化衝擊</span>
+                    <span className="mismatch-tag peaceful">
+                      🌀 老祖宗闖現代：偶發趣味文化吐槽（無負面懲罰）
+                    </span>
                   )}
                 </div>
 
                 <div className="mini-stats-row">
-                  <span>⚙️{def.stats.tech}</span>
-                  <span>🪙{def.stats.prosperity}</span>
-                  <span>⚔️{def.stats.military}</span>
-                  <span>⚖️{def.stats.stability}</span>
+                  <span>⚙️科技 {def.stats.tech}</span>
+                  <span>🪙繁榮 {def.stats.prosperity}</span>
+                  <span>⚔️武力 {def.stats.military}</span>
+                  <span>⚖️安定 {def.stats.stability}</span>
                 </div>
               </button>
             );

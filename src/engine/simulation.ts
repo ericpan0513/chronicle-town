@@ -8,6 +8,7 @@ import {
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import { TECH_NODES } from '../data/techTree';
 import {
+  applyEventChoice,
   buildEventModal,
   checkAndTriggerEvents,
   checkDueEchoEvent,
@@ -256,50 +257,22 @@ function maybeBuildAutonomousBuilding(state: CityState, rng: RngFn): void {
   });
 }
 
-function createFrictionEvent(
-  state: CityState,
-  actorUid: string,
-  actorName: string,
-  quip: string,
-): ActiveEventModal {
-  return {
-    eventId: `friction_${actorUid}_${state.year}`,
-    title: '跨時代摩擦・鄉人疑其為妖',
-    category: 'friction',
-    rarity: 'R',
-    chronicleText: `史載：${state.year}年，${actorName}言行過於超前，高呼「${quip}」，街坊長老驚駭欲將其逐出${state.cityName}！`,
-    actorNames: [actorName],
-    actorUids: [actorUid],
-    choices: [
-      {
-        id: 'protect_genius',
-        label: '力排眾議保下奇人！（科技大加速）',
-        hint: '科技 +18、安定 -8',
-        effect: {
-          stats: { tech: 18, stability: -8 },
-          chronicleResult: '頂住輿論保住怪才，跨時代黑科技繼續狂飆！',
-        },
-      },
-      {
-        id: 'go_underground',
-        label: '勸其低調轉入地下秘密工坊',
-        hint: '安定 +8、科技 +8',
-        effect: {
-          stats: { stability: 8, tech: 8 },
-          chronicleResult: `${actorName}表面安分烤肉，暗中仍偷偷畫著超前藍圖。`,
-        },
-      },
-    ],
-  };
+export interface TickYearOptions {
+  allowRegularEvents?: boolean;
 }
 
-export function tickYear(state: CityState, rng: RngFn = Math.random): CityState {
+export function tickYear(
+  state: CityState,
+  rng: RngFn = Math.random,
+  options?: TickYearOptions,
+): CityState {
   if (state.completedEndingId) return state;
 
   // Clone mutable top-level structures cleanly
   const next: CityState = {
     ...state,
     year: state.year + 1,
+    activeToast: null,
     stats: { ...state.stats },
     civTags: [...state.civTags],
     figures: state.figures.map((f) => ({ ...f })),
@@ -358,7 +331,7 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     const fTech = def.stats.tech * 0.28 * mismatch.techMultiplier * wonderCrafterMult;
     const fPros = def.stats.prosperity * 0.24;
     const fMil = def.stats.military * 0.14;
-    const fStab = (def.stats.stability - 5.2) * 0.15;
+    const fStab = (def.stats.stability - 5.2) * 0.15 - mismatch.stabilityDrag;
 
     techGain += fTech;
     prosperityGain += fPros;
@@ -380,25 +353,19 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
       fig.bubbleTimer = 4;
     }
 
-    // Trigger cross-era friction event at most once per figure's lifetime (respects global pacing)
-    const frictionCd = next.eventCooldowns['__friction'] ?? 0;
-    const globalCd = next.eventCooldowns['__global'] ?? 0;
+    // Cross-era cultural shock renders as a lively speech bubble + ticker log (ZERO repetitive witchcraft popup!)
     const figFrictionKey = `__friction_${fig.uid}`;
-    const alreadyHadFriction = (next.eventCooldowns[figFrictionKey] ?? 0) > 0;
-    if (
-      mismatch.triggerFriction &&
-      !alreadyHadFriction &&
-      frictionCd <= 0 &&
-      globalCd <= 0 &&
-      !next.activeEvent &&
-      rng() < 0.16
-    ) {
-      next.eventCooldowns['__friction'] = 36;
+    if (mismatch.triggerFriction && (next.eventCooldowns[figFrictionKey] ?? 0) <= 0) {
       next.eventCooldowns[figFrictionKey] = 999;
-      enqueueOrActivateEvent(
-        next,
-        createFrictionEvent(next, fig.uid, fig.name, def.frictionQuip),
-      );
+      fig.activeBubble = def.frictionQuip;
+      fig.bubbleTimer = 6;
+      next.logs.push({
+        id: `log_${next.nextUid++}`,
+        year: next.year,
+        era: next.era,
+        kind: 'casual',
+        text: `⚡ 跨時代奇聞：${fig.name}高呼「${def.frictionQuip}」，把街坊長老嚇得目瞪口呆！`,
+      });
     }
   }
 
@@ -641,9 +608,30 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
       next.delayedEchoes = next.delayedEchoes.filter((e) => e.id !== dueEcho.echoId);
       enqueueOrActivateEvent(next, dueEcho.modal);
     } else {
-      const triggered = checkAndTriggerEvents(next, rng);
+      const triggered = checkAndTriggerEvents(next, rng, {
+        onlyIconicDuos: options?.allowRegularEvents === false,
+      });
       if (triggered) {
-        enqueueOrActivateEvent(next, triggered);
+        if (triggered.toastOnly && triggered.choices.length > 0) {
+          const resolved = applyEventChoice(
+            { ...next, activeEvent: triggered },
+            triggered.choices[0].id,
+            rng,
+          );
+          Object.assign(next, resolved, {
+            activeToast: {
+              id: `toast_${resolved.nextUid++}`,
+              eventId: triggered.eventId,
+              title: triggered.title,
+              text: triggered.chronicleText,
+              summaryHint: triggered.choices[0].hint,
+              effect: triggered.toastEffect,
+              year: next.year,
+            },
+          });
+        } else {
+          enqueueOrActivateEvent(next, triggered);
+        }
       }
     }
   }

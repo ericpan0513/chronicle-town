@@ -25,13 +25,14 @@ import type {
 
 function fillTemplate(
   template: string,
-  vars: { city: string; year: number; actorA: string; actorB: string },
+  vars: { city: string; year: number; actorA: string; actorB: string; specialist?: string },
 ): string {
   return template
     .replaceAll('{city}', vars.city)
     .replaceAll('{year}', String(vars.year))
     .replaceAll('{actorA}', vars.actorA)
-    .replaceAll('{actorB}', vars.actorB);
+    .replaceAll('{actorB}', vars.actorB)
+    .replaceAll('{specialist}', vars.specialist ?? '城中專家');
 }
 
 function getTagWeight(state: CityState, tag: LegacyTagId): number {
@@ -48,6 +49,19 @@ function getTagWeight(state: CityState, tag: LegacyTagId): number {
     }
   }
   return weight;
+}
+
+function isFigureAllowedForEvent(fig: FigureInstance, ev: EventDef): boolean {
+  const rule = ev.actorCast;
+  if (!rule) return true;
+  if (rule.forbiddenFigureIds?.includes(fig.figureId)) return false;
+  if (rule.forbiddenPersonalities && rule.forbiddenPersonalities.length > 0) {
+    const def = FIGURE_MAP[fig.figureId];
+    if (def && rule.forbiddenPersonalities.some((p) => def.personalityTags.includes(p))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function isChoiceUnlocked(state: CityState, cond?: ChoiceUnlockCondition): boolean {
@@ -77,6 +91,32 @@ export function isChoiceUnlocked(state: CityState, cond?: ChoiceUnlockCondition)
   return false;
 }
 
+function resolveChoiceSpecialistName(state: CityState, cond?: ChoiceUnlockCondition): string {
+  if (!cond) return '城中專家';
+  const living = state.figures.filter((f) => f.alive);
+  if (cond.figureIds && cond.figureIds.length > 0) {
+    for (const id of cond.figureIds) {
+      const hit = living.find((f) => f.figureId === id);
+      if (hit) return hit.name;
+    }
+  }
+  if (cond.personalities && cond.personalities.length > 0) {
+    for (const p of cond.personalities) {
+      const hit = living.find((f) => FIGURE_MAP[f.figureId]?.personalityTags.includes(p));
+      if (hit) return hit.name;
+    }
+  }
+  if (cond.legacyTags && cond.legacyTags.length > 0) {
+    const hit = living.find(
+      (f) =>
+        cond.legacyTags!.includes(f.nativeTag) ||
+        (f.inheritedTag ? cond.legacyTags!.includes(f.inheritedTag) : false),
+    );
+    if (hit) return hit.name;
+  }
+  return '城中專家';
+}
+
 function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | null {
   const living = state.figures.filter((f) => f.alive);
   if (living.length === 0) return null;
@@ -102,6 +142,7 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
     return null;
   }
 
+  const allowedLiving = living.filter((f) => isFigureAllowedForEvent(f, ev));
   const matchedActors: FigureInstance[] = [];
 
   if (ev.requiredFigureIds && ev.requiredFigureIds.length > 0) {
@@ -113,7 +154,7 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
   }
 
   if (ev.requireTwoPersonalities && ev.requireTwoPersonalities.length > 0) {
-    const matching = living.filter((f) => {
+    const matching = allowedLiving.filter((f) => {
       const def = FIGURE_MAP[f.figureId];
       return def && ev.requireTwoPersonalities!.some((p) => def.personalityTags.includes(p));
     });
@@ -123,7 +164,7 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
 
   if (ev.requirePersonalityPair) {
     const [groupA, groupB] = ev.requirePersonalityPair;
-    const actorA = living.find((f) => {
+    const actorA = allowedLiving.find((f) => {
       const def = FIGURE_MAP[f.figureId];
       return def && groupA.some((p) => def.personalityTags.includes(p));
     });
@@ -138,6 +179,7 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
   }
 
   if (ev.requireRulerRival) {
+    const assassinTags = new Set(['ambitious', 'general', 'ruler', 'revolutionary']);
     const rulerRivalRel = state.relations.find((r) => {
       if (r.type !== 'rival') return false;
       const a = living.find((f) => f.uid === r.aUid);
@@ -145,7 +187,11 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
       if (!a || !b) return false;
       const aIsRuler = FIGURE_MAP[a.figureId]?.personalityTags.includes('ruler');
       const bIsRuler = FIGURE_MAP[b.figureId]?.personalityTags.includes('ruler');
-      return Boolean(aIsRuler || bIsRuler);
+      if (!aIsRuler && !bIsRuler) return false;
+      const assassin = aIsRuler ? b : a;
+      if (!isFigureAllowedForEvent(assassin, ev)) return false;
+      const assassinDef = FIGURE_MAP[assassin.figureId];
+      return Boolean(assassinDef?.personalityTags.some((t) => assassinTags.has(t)));
     });
     if (!rulerRivalRel) return null;
     const a = living.find((f) => f.uid === rulerRivalRel.aUid)!;
@@ -159,7 +205,7 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
     const minNeeded = ev.requiredTags.length > 1 ? 1.5 : 1.0;
     if (totalWeight < minNeeded) return null;
 
-    const tagActor = living.find(
+    const tagActor = allowedLiving.find(
       (f) =>
         ev.requiredTags!.includes(f.nativeTag) ||
         (f.inheritedTag ? ev.requiredTags!.includes(f.inheritedTag) : false),
@@ -170,10 +216,11 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
   }
 
   if (ev.requiredPersonalities && ev.requiredPersonalities.length > 0) {
-    const pActor = living.find((f) => {
-      const def = FIGURE_MAP[f.figureId];
-      return def && ev.requiredPersonalities!.some((p) => def.personalityTags.includes(p));
-    });
+    let pActor: FigureInstance | undefined;
+    for (const p of ev.requiredPersonalities) {
+      pActor = allowedLiving.find((f) => FIGURE_MAP[f.figureId]?.personalityTags.includes(p));
+      if (pActor) break;
+    }
     if (!pActor) return null;
     if (!matchedActors.includes(pActor)) matchedActors.push(pActor);
   }
@@ -191,8 +238,40 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
     matchedActors.push(a, b);
   }
 
+  // Smart Casting for macro / institutional / tag-monument events (NO blind living[0] miscast!)
   if (matchedActors.length === 0) {
-    matchedActors.push(living[0]);
+    const rule = ev.actorCast;
+    let cast: FigureInstance | undefined;
+
+    if (rule?.preferredFigureIds) {
+      for (const prefId of rule.preferredFigureIds) {
+        cast = allowedLiving.find((f) => f.figureId === prefId);
+        if (cast) break;
+      }
+    }
+    // Priority 2: any allowed living figure who unlocks a secret figure choice on this event
+    if (!cast && rule?.fallbackLabel !== '') {
+      const secretFigureIds = ev.choices.flatMap((c) => c.unlockCondition?.figureIds ?? []);
+      for (const sId of secretFigureIds) {
+        cast = allowedLiving.find((f) => f.figureId === sId);
+        if (cast) break;
+      }
+    }
+    if (!cast && rule?.preferredPersonalities) {
+      for (const p of rule.preferredPersonalities) {
+        cast = allowedLiving.find((f) => FIGURE_MAP[f.figureId]?.personalityTags.includes(p));
+        if (cast) break;
+      }
+    }
+
+    if (cast) {
+      matchedActors.push(cast);
+    } else if (rule?.fallbackLabel !== undefined) {
+      // Intentionally return [] so buildEventModal uses fallbackLabel and hides bogus "關鍵人物"
+      return [];
+    } else if (allowedLiving.length > 0) {
+      matchedActors.push(allowedLiving[0]);
+    }
   }
   return matchedActors;
 }
@@ -202,7 +281,8 @@ export function buildEventModal(
   ev: EventDef,
   actors: FigureInstance[],
 ): ActiveEventModal {
-  const actorA = actors[0]?.name ?? '城中奇士';
+  const fallbackActorA = ev.actorCast?.fallbackLabel || '城中議事會';
+  const actorA = actors[0]?.name ?? fallbackActorA;
   const actorB = actors[1]?.name ?? '眾市民';
   let chronicleText = fillTemplate(ev.chronicleTemplate, {
     city: state.cityName,
@@ -221,14 +301,33 @@ export function buildEventModal(
     }
   }
 
-  // Filter conditional secret choices & substitute {actorA}/{actorB} inside choice labels & hints
-  const choices = ev.choices
-    .filter((ch) => isChoiceUnlocked(state, ch.unlockCondition))
-    .map((ch) => ({
+  // Filter conditional secret choices & resolve dynamic {specialist} names
+  const unlockedAll = ev.choices.filter((ch) => isChoiceUnlocked(state, ch.unlockCondition));
+  const baseChoices = unlockedAll.filter((ch) => !ch.unlockCondition);
+  const secretChoices = unlockedAll
+    .filter((ch) => Boolean(ch.unlockCondition))
+    // Prioritize specific figureIds Easter eggs over generic personality archetypes if >2 unlock at once
+    .sort((a, b) => {
+      const aSpec = a.unlockCondition?.figureIds?.length ? 1 : 0;
+      const bSpec = b.unlockCondition?.figureIds?.length ? 1 : 0;
+      return bSpec - aSpec;
+    })
+    .slice(0, 2);
+
+  const choices = [...baseChoices, ...secretChoices].map((ch) => {
+    const specialist = resolveChoiceSpecialistName(state, ch.unlockCondition);
+    const vars = { city: state.cityName, year: state.year, actorA, actorB, specialist };
+    return {
       ...ch,
-      label: fillTemplate(ch.label, { city: state.cityName, year: state.year, actorA, actorB }),
-      hint: fillTemplate(ch.hint, { city: state.cityName, year: state.year, actorA, actorB }),
-    }));
+      unlockBadge: ch.unlockBadge ? fillTemplate(ch.unlockBadge, vars) : undefined,
+      label: fillTemplate(ch.label, vars),
+      hint: fillTemplate(ch.hint, vars),
+      effect: {
+        ...ch.effect,
+        chronicleResult: fillTemplate(ch.effect.chronicleResult, vars),
+      },
+    };
+  });
 
   return {
     eventId: ev.id,
@@ -237,6 +336,8 @@ export function buildEventModal(
     rarity: ev.rarity,
     isNegative: ev.isNegative || ev.category === 'negative' || ev.category === 'crisis',
     unavoidable: ev.unavoidable,
+    toastOnly: ev.toastOnly,
+    toastEffect: ev.toastEffect,
     chronicleText,
     actorNames: actors.map((a) => a.name),
     actorUids: actors.map((a) => a.uid),
@@ -252,24 +353,26 @@ export function checkDueEchoEvent(
   if (!due) return null;
   const ev = ECHO_EVENT_MAP[due.eventId];
   if (!ev) return null;
-  const living = state.figures.filter((f) => f.alive);
   return {
     echoId: due.id,
-    modal: buildEventModal(state, ev, living.slice(0, 1)),
+    modal: buildEventModal(state, ev, []),
   };
 }
 
 export const GLOBAL_EVENT_COOLDOWN_KEY = '__global';
-export const GLOBAL_EVENT_COOLDOWN_YEARS = 10;
+export const GLOBAL_EVENT_COOLDOWN_YEARS = 12;
 
 export function checkAndTriggerEvents(
   state: CityState,
   rng: RngFn,
+  options?: { onlyIconicDuos?: boolean },
 ): ActiveEventModal | null {
-  // Enforce breathing room between major event modals so players aren't interrupted every 2 seconds
-  if ((state.eventCooldowns[GLOBAL_EVENT_COOLDOWN_KEY] ?? 0) > 0) {
+  const globalCd = state.eventCooldowns[GLOBAL_EVENT_COOLDOWN_KEY] ?? 0;
+  // Hard breathing window (at least 8 years after a 12-year cooldown starts); iconic 2-figure combos can break through when <= 4 so legends don't die of old age waiting!
+  if (globalCd > 4) {
     return null;
   }
+  const onlyIconicDuos = Boolean(options?.onlyIconicDuos) || globalCd > 0;
 
   const canTrigger = (ev: EventDef) => {
     if (!ev.repeatable && state.triggeredEvents.includes(ev.id)) return false;
@@ -277,30 +380,61 @@ export function checkAndTriggerEvents(
     return cd <= 0;
   };
 
-  // 0. If currently divided, check reunification opportunity after cooldown
+  const v2NegativeEvents = V2_EVENTS.filter((e) => e.isNegative || e.category === 'negative');
+  const v2CuratedEvents = V2_EVENTS.filter((e) => !e.isNegative && e.category !== 'negative');
+  const allNegativePool = [...NEGATIVE_EVENTS, ...v2NegativeEvents];
+  const allCuratedPool = [...CURATED_EVENTS, ...v2CuratedEvents];
+
+  // 0. Iconic 2+ Figure Combos (both dramatic clashes like Empress vs Khan and iconic duos like An Lushan / French Rev / Red Cliffs) ALWAYS get top billing so player-built combos never miss!
+  const iconicDuoPool = [...allNegativePool, ...allCuratedPool].filter(
+    (ev) => ev.requiredFigureIds && ev.requiredFigureIds.length >= 2,
+  );
+  const eligibleDuos: Array<{ ev: EventDef; actors: FigureInstance[]; chance: number }> = [];
+  for (const ev of iconicDuoPool) {
+    if (!canTrigger(ev)) continue;
+    const actors = findActorsForEvent(state, ev);
+    if (!actors) continue;
+    let chance = ev.isNegative ? 0.34 : 0.4;
+    if (
+      ev.optionalBonusFigureId &&
+      state.figures.some((f) => f.alive && f.figureId === ev.optionalBonusFigureId)
+    ) {
+      chance = Math.min(0.65, chance * 1.5);
+    }
+    eligibleDuos.push({ ev, actors, chance });
+  }
+  if (eligibleDuos.length > 0) {
+    const pick = eligibleDuos[Math.floor(rng() * eligibleDuos.length)];
+    if (rng() < pick.chance) {
+      return buildEventModal(state, pick.ev, pick.actors);
+    }
+  }
+
+  if (onlyIconicDuos) {
+    return null;
+  }
+
+  // 1. If currently divided, check reunification opportunity after cooldown
   if (state.regime === 'divided' && canTrigger(REUNIFY_EVENT)) {
     const actors = findActorsForEvent(state, REUNIFY_EVENT);
-    if (actors && rng() < 0.12) {
+    if (actors && rng() < 0.14) {
       return buildEventModal(state, REUNIFY_EVENT, actors);
     }
   }
 
-  // 1. Check Negative, Conflict & Unavoidable Fate Events FIRST so drama/setbacks aren't drowned out!
-  const v2NegativeEvents = V2_EVENTS.filter((e) => e.isNegative || e.category === 'negative');
-  const allNegativePool = [...NEGATIVE_EVENTS, ...v2NegativeEvents];
+  // 2. Check remaining Negative, Conflict & Environmental Disaster Events
   const eligibleNegative: Array<{ ev: EventDef; actors: FigureInstance[]; chance: number }> = [];
   for (const ev of allNegativePool) {
+    if (ev.requiredFigureIds && ev.requiredFigureIds.length >= 2) continue;
     if (!canTrigger(ev)) continue;
     const actors = findActorsForEvent(state, ev);
     if (!actors) continue;
-    // Specific iconic clashes (Wu Zetian vs Genghis Khan, Gandhi Non-cooperation) & ruler assassinations fire with crisp priority
     const isIconicClash = Boolean(ev.requiredFigureIds?.length || ev.requireRulerRival);
-    const chance = isIconicClash ? 0.26 : 0.1;
+    const chance = isIconicClash ? 0.24 : 0.09;
     eligibleNegative.push({ ev, actors, chance });
   }
 
   if (eligibleNegative.length > 0) {
-    // Prefer iconic clash if present
     const iconic = eligibleNegative.find(
       (item) => item.ev.requiredFigureIds?.length || item.ev.requireRulerRival,
     );
@@ -310,40 +444,25 @@ export function checkAndTriggerEvents(
     }
   }
 
-  // 2. Check Curated Positive, Historical Combos & v2 Economic/Institutional Events
-  const v2CuratedEvents = V2_EVENTS.filter((e) => !e.isNegative && e.category !== 'negative');
-  const allCuratedPool = [...CURATED_EVENTS, ...v2CuratedEvents];
+  // 3. Check Curated Positive, Single-Figure & v2 Economic/Institutional Events
   const eligibleCurated: Array<{ ev: EventDef; actors: FigureInstance[]; chance: number }> = [];
   for (const ev of allCuratedPool) {
+    if (ev.requiredFigureIds && ev.requiredFigureIds.length >= 2) continue;
     if (!canTrigger(ev)) continue;
     const actors = findActorsForEvent(state, ev);
     if (!actors) continue;
-    let chance =
-      ev.requiredFigureIds && ev.requiredFigureIds.length >= 2
-        ? 0.35
-        : ev.requiredFigureIds && ev.requiredFigureIds.length === 1
-          ? 0.16
-          : 0.13;
-    if (
-      ev.optionalBonusFigureId &&
-      state.figures.some((f) => f.alive && f.figureId === ev.optionalBonusFigureId)
-    ) {
-      chance = Math.min(0.6, chance * 1.5);
-    }
+    const chance = ev.requiredFigureIds && ev.requiredFigureIds.length === 1 ? 0.16 : 0.12;
     eligibleCurated.push({ ev, actors, chance });
   }
 
   if (eligibleCurated.length > 0) {
-    const iconicDuo = eligibleCurated.find(
-      (item) => item.ev.requiredFigureIds && item.ev.requiredFigureIds.length >= 2,
-    );
-    const pick = iconicDuo ?? eligibleCurated[Math.floor(rng() * eligibleCurated.length)];
+    const pick = eligibleCurated[Math.floor(rng() * eligibleCurated.length)];
     if (rng() < pick.chance) {
       return buildEventModal(state, pick.ev, pick.actors);
     }
   }
 
-  // 3. Check Emergent Alt-History Variants
+  // 4. Check Emergent Alt-History Variants
   const eligibleEmergent: Array<{ ev: EventDef; actors: FigureInstance[] }> = [];
   for (const ev of EMERGENT_EVENTS) {
     if (!canTrigger(ev)) continue;
@@ -354,7 +473,7 @@ export function checkAndTriggerEvents(
 
   if (eligibleEmergent.length > 0) {
     const pick = eligibleEmergent[Math.floor(rng() * eligibleEmergent.length)];
-    const chance = pick.ev.id === 'era5_starship_project' ? 0.5 : 0.12;
+    const chance = pick.ev.id === 'era5_starship_project' ? 0.5 : 0.11;
     if (rng() < chance) {
       return buildEventModal(state, pick.ev, pick.actors);
     }
@@ -508,8 +627,11 @@ export function applyEventChoice(
 
   const eventCooldowns: Record<string, number> = {
     ...state.eventCooldowns,
-    [GLOBAL_EVENT_COOLDOWN_KEY]:
-      modal.category === 'friction' ? 8 : GLOBAL_EVENT_COOLDOWN_YEARS,
+    [GLOBAL_EVENT_COOLDOWN_KEY]: modal.toastOnly
+      ? 6
+      : modal.category === 'friction'
+        ? 8
+        : GLOBAL_EVENT_COOLDOWN_YEARS,
     [modal.eventId]:
       modal.eventId === 'qin_immortal_elixir'
         ? 24

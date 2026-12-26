@@ -160,16 +160,71 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     addLiving(state, 'shennong');
     state.activeEvent = buildEventModal(state, jiaozi, state.figures);
 
-    // Resolving an event starts a 10-year global breathing window
+    // Resolving an event starts a 12-year global breathing window
     state = applyEventChoice(state, 'silver_reserve_cap', () => 0.5);
-    expect(state.eventCooldowns.__global).toBeGreaterThanOrEqual(8);
+    expect(state.eventCooldowns.__global).toBe(12);
     expect(checkAndTriggerEvents(state, () => 0.001)).toBeNull();
 
-    // After ticking 10 years, events become eligible again
-    for (let i = 0; i < 10; i += 1) {
+    // After ticking 12 years, regular events become eligible again
+    for (let i = 0; i < 12; i += 1) {
       state = tickYear(state, () => 0.99);
     }
     expect(state.eventCooldowns.__global).toBe(0);
     expect(checkAndTriggerEvents(state, () => 0.01)).not.toBeNull();
+  });
+
+  it('prevents persona breaks (Einstein oracle, Gandhi assassin, Confucius bubble, Zhuge Liang coup) and injects {specialist} choices', () => {
+    // 1. Einstein must NEVER preach megalith oracle; instead gets dynamic scientist debunk choice!
+    const oracleState = createInitialState({ rng: () => 0.5 });
+    oracleState.unlockedTechNodes = ['tribal_ritual'];
+    oracleState.eventCooldowns.shell_currency_barter = 99;
+    addLiving(oracleState, 'einstein');
+    const oracleModal = checkAndTriggerEvents(oracleState, () => 0.01);
+    expect(oracleModal?.eventId).toBe('megalith_oracle_trial');
+    expect(oracleModal?.chronicleText).toContain('巨石壇大祭司');
+    expect(oracleModal?.chronicleText).not.toContain('愛因斯坦獨登');
+    expect(oracleModal?.actorNames).toEqual([]);
+    const sciChoice = oracleModal?.choices.find((c) => c.id === 'scientist_acoustic_debunk');
+    expect(sciChoice?.unlockBadge).toContain('愛因斯坦');
+    expect(sciChoice?.label).toContain('愛因斯坦');
+
+    // 2. Peaceful Gandhi rivaling a ruler must NEVER trigger assassination_ides!
+    const assassinState = createInitialState({ rng: () => 0.5 });
+    assassinState.year = 20;
+    addLiving(assassinState, 'caesar');
+    addLiving(assassinState, 'gandhi');
+    assassinState.relations.push({
+      id: 'rel_cg',
+      aUid: assassinState.figures[0].uid,
+      bUid: assassinState.figures[1].uid,
+      type: 'rival',
+      strength: 80,
+      formedYear: 5,
+    });
+    expect(checkAndTriggerEvents(assassinState, () => 0.01)?.eventId).not.toBe('assassination_ides');
+
+    // 3. Loyal Zhuge Liang / anti-war Mozi must NEVER trigger emergent_warlord_coup!
+    const coupState = createInitialState({ rng: () => 0.5 });
+    coupState.stats.military = 80;
+    coupState.stats.stability = 30;
+    addLiving(coupState, 'zhuge_liang');
+    addLiving(coupState, 'mozi');
+    expect(checkAndTriggerEvents(coupState, () => 0.01)?.eventId).not.toBe('emergent_warlord_coup');
+  });
+
+  it('delivers toastOnly environmental disasters (earthquake) as non-blocking banners instead of modal popups', () => {
+    let state = createInitialState({ rng: () => 0.5 });
+    state.year = 30;
+    state.stats.prosperity = 50;
+    state.stats.stability = 70;
+    addLiving(state, 'confucius');
+    // Force only meteor_earthquake to be eligible in negative pool by setting cooldown on early_famine_drought
+    state.eventCooldowns.early_famine_drought = 99;
+
+    state = tickYear(state, () => 0.01);
+    expect(state.activeEvent).toBeNull();
+    expect(state.activeToast?.eventId).toBe('meteor_earthquake');
+    expect(state.activeToast?.effect).toBe('quake');
+    expect(state.stats.prosperity).toBeLessThan(50);
   });
 });

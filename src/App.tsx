@@ -15,7 +15,7 @@ import {
   recordRunToMeta,
   saveMetaSave,
 } from './engine/storage';
-import type { CityState, LegacyTagId, MetaSave } from './engine/types';
+import type { ActiveToastBanner, CityState, LegacyTagId, MetaSave } from './engine/types';
 import type { HitResult } from './renderer/isoMath';
 import { TownCanvasController } from './renderer/townCanvas';
 import { BottomBook, type BottomTab, type SpeedSetting } from './ui/BottomBook';
@@ -28,6 +28,8 @@ import { StartOverlay } from './ui/StartOverlay';
 import { TechTreeDrawer } from './ui/TechTreeDrawer';
 import { TopHud } from './ui/TopHud';
 
+const MIN_EVENT_REAL_MS = 10000;
+
 export function App() {
   const [meta, setMeta] = useState<MetaSave>(() => loadMetaSave());
   const [started, setStarted] = useState(false);
@@ -37,11 +39,15 @@ export function App() {
   const [activeTab, setActiveTab] = useState<BottomTab>('town');
   const [drawerMode, setDrawerMode] = useState<BottomTab | 'chronicle' | 'help' | null>(null);
   const [inspectTarget, setInspectTarget] = useState<HitResult | null>(null);
+  const [visibleToast, setVisibleToast] = useState<ActiveToastBanner | null>(null);
+  const [slowMoActive, setSlowMoActive] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<TownCanvasController | null>(null);
   const prevEraRef = useRef(state.era);
   const prevEventRef = useRef<string | null>(null);
+  const prevToastIdRef = useRef<string | null>(null);
+  const lastEventClosedAtRef = useRef<number>(0);
   const recordedEndingRef = useRef<string | null>(null);
 
   // Mount Canvas 2D Pop-Up Storybook renderer
@@ -143,6 +149,24 @@ export function App() {
     state,
   ]);
 
+  // Watch non-blocking environmental disaster toasts -> show banner + 3s automatic 1x slow-mo
+  useEffect(() => {
+    const incoming = state.activeToast;
+    if (!incoming || incoming.id === prevToastIdRef.current) return;
+    prevToastIdRef.current = incoming.id;
+    sfx.playCrisisBell();
+    setVisibleToast(incoming);
+    setSlowMoActive(true);
+    const slowTimer = window.setTimeout(() => setSlowMoActive(false), 3000);
+    const hideTimer = window.setTimeout(() => {
+      setVisibleToast((cur) => (cur?.id === incoming.id ? null : cur));
+    }, 5200);
+    return () => {
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [state.activeToast]);
+
   // Auto-pause simulation whenever a modal/drawer/inspector is active
   const isPaused =
     !started ||
@@ -154,14 +178,17 @@ export function App() {
     Boolean(inspectTarget) ||
     Boolean(drawerMode);
 
+  const effectiveSpeed = slowMoActive && speed > 1 ? 1 : speed;
+
   useEffect(() => {
     if (isPaused) return;
-    const intervalMs = Math.round(900 / speed);
+    const intervalMs = Math.round(900 / effectiveSpeed);
     const id = window.setInterval(() => {
-      setState((prev) => tickYear(prev));
+      const allowRegularEvents = Date.now() - lastEventClosedAtRef.current >= MIN_EVENT_REAL_MS;
+      setState((prev) => tickYear(prev, Math.random, { allowRegularEvents }));
     }, intervalMs);
     return () => window.clearInterval(id);
-  }, [isPaused, speed]);
+  }, [isPaused, effectiveSpeed]);
 
   const handleStartNewRun = useCallback(
     (opts: {
@@ -175,6 +202,10 @@ export function App() {
       const fresh = createInitialState(opts);
       prevEraRef.current = 1;
       prevEventRef.current = null;
+      prevToastIdRef.current = null;
+      lastEventClosedAtRef.current = 0;
+      setVisibleToast(null);
+      setSlowMoActive(false);
       setState(fresh);
       setSpeed(1);
       setInspectTarget(null);
@@ -213,6 +244,7 @@ export function App() {
 
   const handleChooseEvent = useCallback((choiceId: string) => {
     sfx.playWaxSeal();
+    lastEventClosedAtRef.current = Date.now();
     setState((prev) => applyEventChoice(prev, choiceId, Math.random));
   }, []);
 
@@ -246,6 +278,13 @@ export function App() {
     setActiveTab('town');
   }, []);
 
+  const stageFxClass =
+    visibleToast?.effect === 'quake'
+      ? 'toast-fx-quake'
+      : visibleToast?.effect === 'snow'
+        ? 'toast-fx-snow'
+        : '';
+
   return (
     <main className="phone-shell">
       <TopHud
@@ -265,8 +304,34 @@ export function App() {
         }}
       />
 
-      <section className="stage-wrap" aria-label="紙藝等角小島舞台">
+      <section className={`stage-wrap ${stageFxClass}`} aria-label="紙藝等角小島舞台">
         <canvas ref={canvasRef} className="stage-canvas" />
+
+        {visibleToast && (
+          <button
+            type="button"
+            className={`disaster-toast-banner ${visibleToast.effect ?? ''}`}
+            onClick={() => {
+              setVisibleToast(null);
+              setSlowMoActive(false);
+            }}
+            aria-label={`天災快報：${visibleToast.title}`}
+          >
+            <div className="disaster-toast-head">
+              <span>
+                {visibleToast.effect === 'snow' ? '❄️' : '🌋'} {visibleToast.title}
+              </span>
+              <span style={{ fontSize: 10.5, opacity: 0.78 }}>
+                {slowMoActive && speed > 1 ? '慢鏡中 · 點擊關閉' : '點擊關閉'}
+              </span>
+            </div>
+            <div className="disaster-toast-text">{visibleToast.text}</div>
+            <div className="disaster-toast-meta">
+              <span>{visibleToast.summaryHint}</span>
+              <span>第 {visibleToast.year} 年</span>
+            </div>
+          </button>
+        )}
 
         {(state.civTags.length > 0 || state.emptyTownYears > 0 || state.leaderlessYears >= 10) && (
           <div className="stage-tags-overlay">
