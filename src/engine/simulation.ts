@@ -299,10 +299,10 @@ export function tickYear(
   const living = next.figures.filter((f) => f.alive);
 
   // 1. Move living figures slightly on the 7x7 island & update bubbles
-  let techGain = 0.6;
-  let prosperityGain = 0.5;
-  let militaryGain = 0.15;
-  let stabilityDelta = 0.1;
+  let techGain = living.length > 0 ? 0.6 : 0;
+  let prosperityGain = living.length > 0 ? 0.5 : 0.05;
+  let militaryGain = living.length > 0 ? 0.15 : 0;
+  let stabilityDelta = living.length > 0 ? 0.1 : -0.65;
 
   for (const fig of living) {
     const def = FIGURE_MAP[fig.figureId];
@@ -447,6 +447,38 @@ export function tickYear(
       break;
   }
 
+  // Realistic governance & population penalties:
+  // A) Empty island (0 living figures) stagnates severely unless organized as an Anarchy Commune
+  if (living.length === 0) {
+    if (next.regime === 'anarchy_commune') {
+      techGain *= 0.35;
+      prosperityGain *= 0.65;
+      militaryGain *= 0.25;
+      stabilityDelta = Math.max(stabilityDelta, 0);
+    } else {
+      techGain *= 0.25;
+      prosperityGain *= 0.25;
+      militaryGain *= 0.15;
+    }
+  } else {
+    // B) Autocratic/feudal regimes without a legitimate leader suffer a power-vacuum drag
+    const hasLivingRulerNow = living.some((f) =>
+      FIGURE_MAP[f.figureId]?.personalityTags.includes('ruler'),
+    );
+    const hasLivingWarlordNow =
+      hasLivingRulerNow ||
+      living.some((f) => FIGURE_MAP[f.figureId]?.personalityTags.includes('general'));
+    if (next.regime === 'monarchy' && !hasLivingRulerNow) {
+      stabilityDelta -= 0.45;
+      militaryGain *= 0.82;
+      prosperityGain *= 0.88;
+    } else if (next.regime === 'feudal' && !hasLivingWarlordNow) {
+      stabilityDelta -= 0.35;
+      militaryGain *= 0.9;
+      prosperityGain *= 0.9;
+    }
+  }
+
   // Apply stat changes
   next.stats.tech = Math.max(0, Number((next.stats.tech + techGain).toFixed(1)));
   next.stats.prosperity = Math.max(0, Number((next.stats.prosperity + prosperityGain).toFixed(1)));
@@ -578,7 +610,7 @@ export function tickYear(
   );
   if (hasLivingRuler) {
     next.leaderlessYears = 0;
-  } else {
+  } else if (livingAfterDeath.length > 0 || next.regime === 'anarchy_commune') {
     next.leaderlessYears += 1;
     if (
       next.leaderlessYears >= 15 &&

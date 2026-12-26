@@ -333,13 +333,29 @@ export function App() {
           </button>
         )}
 
-        {(state.civTags.length > 0 || state.emptyTownYears > 0 || state.leaderlessYears >= 10) && (
+        {(state.civTags.length > 0 ||
+          state.emptyTownYears > 0 ||
+          state.leaderlessYears >= 10 ||
+          ((state.regime === 'monarchy' || state.regime === 'feudal' || state.regime === 'divided') &&
+            state.figures.some((f) => f.alive) &&
+            state.leaderlessYears > 0)) && (
           <div className="stage-tags-overlay">
             {state.emptyTownYears > 0 && (
               <span className="civ-tag-badge" style={{ borderColor: '#9e2a2b', color: '#741b1c' }}>
-                🕯️ 空城空窗第 {state.emptyTownYears} 年（靠遺碑支撐）
+                {state.regime === 'anarchy_commune'
+                  ? `🕊️ 公社自治苦撐第 ${state.emptyTownYears} 年（研發減緩）`
+                  : state.legacyMonuments.length > 0
+                    ? `🕯️ 空城停滯第 ${state.emptyTownYears} 年（靠遺碑微弱延續・安定流失）`
+                    : `⚠️ 空城停擺第 ${state.emptyTownYears} 年（無人研發・安定流失，請招募！）`}
               </span>
             )}
+            {state.emptyTownYears === 0 &&
+              state.leaderlessYears > 0 &&
+              (state.regime === 'monarchy' || state.regime === 'feudal' || state.regime === 'divided') && (
+                <span className="civ-tag-badge" style={{ borderColor: '#b85c1b', color: '#7a380c' }}>
+                  👑 王朝無主（缺君主，安定緩降・武力受限）
+                </span>
+              )}
             {state.emptyTownYears === 0 && state.leaderlessYears >= 10 && (
               <span className="civ-tag-badge" style={{ borderColor: '#3f7350', color: '#2b5438' }}>
                 🕊️ 無君自治第 {state.leaderlessYears} 年

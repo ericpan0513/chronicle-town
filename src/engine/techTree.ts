@@ -58,6 +58,17 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
 
   // Compute specialist acceleration from living figures & legacy monuments
   const living = state.figures.filter((f) => f.alive);
+
+  // An uninhabited island with zero living figures and zero monuments cannot research tech on its own!
+  if (living.length === 0 && state.legacyMonuments.length === 0 && state.regime !== 'anarchy_commune') {
+    return {
+      status: 'waiting_conditions',
+      progress,
+      missingReasons: ['島上尚無在世名人主持研發（請點擊右下角招募人物）'],
+      speedMultiplier: 0,
+    };
+  }
+
   let bonus = 0;
 
   for (const fig of living) {
@@ -92,7 +103,9 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
     bonus += 0.18;
   }
 
-  const speedMultiplier = Math.min(2.6, 1 + bonus);
+  const baseRate =
+    living.length > 0 ? 1.0 : state.regime === 'anarchy_commune' ? 0.45 : 0.2;
+  const speedMultiplier = Math.min(2.6, Number((baseRate + bonus).toFixed(2)));
   return { status: 'researching', progress, missingReasons: [], speedMultiplier };
 }
 
