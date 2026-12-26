@@ -6,6 +6,7 @@ import {
   WONDER_MAP,
 } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { POLICY_ENTRENCH_YEARS, POLICY_MAP } from '../data/policies';
 import { CIV_SCAR_MAP, getScarHealersInCity } from '../data/scars';
 import { TECH_NODES } from '../data/techTree';
 import {
@@ -17,6 +18,7 @@ import {
   findFreeBuildTile,
 } from './events';
 import { createDraftOffer } from './gacha';
+import { computeGovernanceModifiers } from './governance';
 import { advanceLifespans } from './lifespan';
 import { evaluateEraMismatch } from './mismatch';
 import { updateRelations } from './relations';
@@ -119,6 +121,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     eventCooldowns: {},
     delayedEchoes: [],
     activeScars: [],
+    activePolicies: [],
     wondersBuilt: [],
     unlockedTechNodes: [],
     techProgress: {},
@@ -285,6 +288,7 @@ export function tickYear(
     eventCooldowns: { ...state.eventCooldowns },
     delayedEchoes: state.delayedEchoes.map((e) => ({ ...e })),
     activeScars: (state.activeScars ?? []).map((s) => ({ ...s })),
+    activePolicies: (state.activePolicies ?? []).map((p) => ({ ...p })),
     wondersBuilt: [...state.wondersBuilt],
     unlockedTechNodes: [...state.unlockedTechNodes],
     techProgress: { ...state.techProgress },
@@ -406,62 +410,43 @@ export function tickYear(
   stabilityDelta -= activeRivals * 0.25;
   militaryGain += activeRivals * 0.2;
 
-  // Distinct economic & institutional profiles across all 8 regimes
-  switch (next.regime) {
-    case 'monarchy':
-      militaryGain *= 1.15;
-      stabilityDelta += 0.35;
-      techGain *= 0.94;
-      break;
-    case 'merchant_league':
-      prosperityGain *= 1.28;
-      techGain *= 1.1;
-      militaryGain *= 0.85;
-      stabilityDelta -= 0.1;
-      break;
-    case 'republic':
-      techGain *= 1.18;
-      prosperityGain *= 1.08;
-      stabilityDelta += 0.25;
-      break;
-    case 'feudal':
-      militaryGain *= 1.28;
-      prosperityGain *= 0.88;
-      techGain *= 0.88;
-      stabilityDelta -= 0.2;
-      break;
-    case 'anarchy_commune':
-      prosperityGain *= 1.15;
-      stabilityDelta += 0.45;
-      militaryGain *= 0.72;
-      break;
-    case 'technocracy':
-      techGain *= 1.32;
-      prosperityGain *= 1.12;
-      stabilityDelta -= 0.25;
-      break;
-    case 'divided':
-      techGain *= 0.65;
-      prosperityGain *= 0.65;
-      stabilityDelta -= 0.8;
-      break;
-    case 'tribal':
-    default:
-      break;
+  // Unified institutional + ethos + policies additive layer (clamped [0.55, 1.85])
+  const gov = computeGovernanceModifiers(next);
+  let techMult = gov.techMult;
+  let prosMult = gov.prosperityMult;
+  let milMult = gov.militaryMult;
+  stabilityDelta += gov.totalStabilityDelta;
+
+  // Entrench long-standing policies (>= 25 years) into ancestral laws (百年祖制)
+  for (const pol of next.activePolicies) {
+    if (!pol.entrenched && next.year - pol.enactedYear >= POLICY_ENTRENCH_YEARS) {
+      pol.entrenched = true;
+      const pDef = POLICY_MAP[pol.id];
+      if (pDef) {
+        next.logs.push({
+          id: `log_${next.nextUid++}`,
+          year: next.year,
+          era: next.era,
+          kind: 'chronicle',
+          highlight: true,
+          text: `📜 史載：《${pDef.icon} ${pDef.name}》施行已滿 ${POLICY_ENTRENCH_YEARS} 載，漸成${next.cityName}根深蒂固之「百年祖制」！`,
+        });
+      }
+    }
   }
 
   // Realistic governance & population penalties:
   // A) Empty island (0 living figures) stagnates severely unless organized as an Anarchy Commune
   if (living.length === 0) {
     if (next.regime === 'anarchy_commune') {
-      techGain *= 0.35;
-      prosperityGain *= 0.65;
-      militaryGain *= 0.25;
+      techMult *= 0.35;
+      prosMult *= 0.65;
+      milMult *= 0.25;
       stabilityDelta = Math.max(stabilityDelta, 0);
     } else {
-      techGain *= 0.25;
-      prosperityGain *= 0.25;
-      militaryGain *= 0.15;
+      techMult *= 0.25;
+      prosMult *= 0.25;
+      milMult *= 0.15;
     }
   } else {
     // B) Autocratic/feudal regimes without a legitimate leader suffer a power-vacuum drag
@@ -473,16 +458,16 @@ export function tickYear(
       living.some((f) => FIGURE_MAP[f.figureId]?.personalityTags.includes('general'));
     if (next.regime === 'monarchy' && !hasLivingRulerNow) {
       stabilityDelta -= 0.45;
-      militaryGain *= 0.82;
-      prosperityGain *= 0.88;
+      milMult *= 0.82;
+      prosMult *= 0.88;
     } else if (next.regime === 'feudal' && !hasLivingWarlordNow) {
       stabilityDelta -= 0.35;
-      militaryGain *= 0.9;
-      prosperityGain *= 0.9;
+      milMult *= 0.9;
+      prosMult *= 0.9;
     }
   }
 
-  // Apply active dual-edged Historical Scars (文明創傷) with 0.4x safety floor
+  // Apply active dual-edged Historical Scars (文明創傷) with 0.45x safety floor
   let scarTechMult = 1;
   let scarProsMult = 1;
   let scarMilMult = 1;
@@ -518,9 +503,17 @@ export function tickYear(
   }
   next.activeScars = remainingScars;
 
-  techGain *= Math.max(0.4, scarTechMult);
-  prosperityGain *= Math.max(0.4, scarProsMult);
-  militaryGain *= Math.max(0.4, scarMilMult);
+  // Final living-town multiplier & stability guardrails (prevent runaway explosion or softlock)
+  const clampMult = (v: number) =>
+    living.length > 0 ? Math.max(0.35, Math.min(2.0, v)) : Math.max(0.15, Math.min(2.0, v));
+
+  techGain *= clampMult(techMult * Math.max(0.45, scarTechMult));
+  prosperityGain *= clampMult(prosMult * Math.max(0.45, scarProsMult));
+  militaryGain *= clampMult(milMult * Math.max(0.45, scarMilMult));
+
+  if (living.length > 0) {
+    stabilityDelta = Math.max(-1.6, Math.min(1.8, stabilityDelta));
+  }
 
   // Apply stat changes
   next.stats.tech = Math.max(0, Number((next.stats.tech + techGain).toFixed(1)));
@@ -534,9 +527,9 @@ export function tickYear(
   // 3. Autonomous building construction
   maybeBuildAutonomousBuilding(next, rng);
 
-  // 4. Draft charge accumulation (~every 15-18 years accelerated by prosperity)
-  const chargeStep =
-    (5.6 + Math.min(3.5, next.stats.prosperity * 0.025)) * Math.max(0.5, scarDraftMult);
+  // 4. Draft charge accumulation (~every 15-18 years accelerated by prosperity + policies/ethos)
+  const combinedDraftMult = Math.max(0.6, Math.min(1.5, gov.draftChargeMult * Math.max(0.5, scarDraftMult)));
+  const chargeStep = (5.6 + Math.min(3.5, next.stats.prosperity * 0.025)) * combinedDraftMult;
   next.draftProgress += chargeStep;
   if (next.draftProgress >= 100) {
     next.draftProgress -= 100;

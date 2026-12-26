@@ -314,12 +314,72 @@ export interface CivScarDef {
   curePersonalities?: PersonalityTag[];
 }
 
+export type PolicyCategory = 'property' | 'trade' | 'finance' | 'governance';
+
+export type PolicyId =
+  | 'private_land_deed'
+  | 'public_granary_ration'
+  | 'salt_iron_monopoly'
+  | 'strict_sea_ban'
+  | 'free_trade_port'
+  | 'tariff_protection_wall'
+  | 'silver_reserve_standard'
+  | 'central_bank_lender'
+  | 'free_press_charter'
+  | 'eight_hour_labor_law'
+  | 'compute_tax_ubi';
+
+export interface ActivePolicy {
+  id: PolicyId;
+  enactedYear: number;
+  enactedEra: EraId;
+  sourceTitle: string;
+  entrenched?: boolean; // becomes true once persisted >= 25 years (百年祖制)
+}
+
+export interface PolicyDef {
+  id: PolicyId;
+  category: PolicyCategory;
+  name: string;
+  icon: string;
+  summary: string;
+  benefitText: string;
+  costText: string;
+  techDelta?: number; // additive delta e.g. +0.08 or -0.10
+  prosperityDelta?: number;
+  militaryDelta?: number;
+  stabilityDelta?: number; // per-year flat delta
+  monarchyStabilityDelta?: number; // extra stability drag when under monarchy/feudal
+  techTreeSpeedDelta?: number;
+  draftChargeDelta?: number;
+}
+
+export interface CivTagDef {
+  id: CivTag;
+  name: string;
+  icon: string;
+  opposite?: CivTag;
+  benefitText: string;
+  costText: string;
+  techDelta?: number;
+  prosperityDelta?: number;
+  militaryDelta?: number;
+  stabilityDelta?: number;
+  monarchyStabilityDelta?: number;
+  techTreeSpeedDelta?: number;
+  draftChargeDelta?: number;
+}
+
 export interface ChoiceUnlockCondition {
   figureIds?: string[];
   personalities?: PersonalityTag[];
   legacyTags?: LegacyTagId[];
   regimes?: RegimeTag[];
   techNodes?: TechNodeId[];
+  civTags?: CivTag[];
+  policies?: PolicyId[];
+  forbiddenPolicies?: PolicyId[];
+  forbiddenCivTags?: CivTag[];
 }
 
 export interface DelayedEcho {
@@ -334,6 +394,10 @@ export interface EventChoiceEffect {
   setRegime?: RegimeTag;
   addCivTag?: CivTag;
   removeCivTag?: CivTag;
+  enactPolicy?: PolicyId;
+  repealPolicy?: PolicyId;
+  repealPolicyCategory?: PolicyCategory;
+  repealAnyEntrenched?: PolicyId[];
   buildWonderId?: string;
   unlockTechNodeId?: TechNodeId;
   techProgressBoost?: { nodeId: TechNodeId; amount: number };
@@ -358,6 +422,7 @@ export interface EventChoice {
   hint: string;
   unlockCondition?: ChoiceUnlockCondition;
   unlockBadge?: string;
+  badgeTone?: 'figure' | 'policy' | 'repeal' | 'civtag';
   effect: EventChoiceEffect;
 }
 
@@ -404,6 +469,13 @@ export interface EventDef {
   requireRulerRival?: boolean;
   requiredRegime?: RegimeTag;
   forbiddenRegimes?: RegimeTag[];
+  requiredCivTags?: CivTag[];
+  forbiddenCivTags?: CivTag[];
+  requiredPolicies?: PolicyId[];
+  requiredEntrenchedPolicies?: PolicyId[];
+  forbiddenPolicies?: PolicyId[];
+  civTagChanceBonus?: Partial<Record<CivTag, number>>;
+  policyChanceBonus?: Partial<Record<PolicyId, number>>;
   actorCast?: ActorCastRule;
   maxStability?: number;
   minTech?: number;
@@ -496,6 +568,7 @@ export interface CityState {
   eventCooldowns: Record<string, number>;
   delayedEchoes: DelayedEcho[];
   activeScars: ActiveCivScar[];
+  activePolicies: ActivePolicy[];
   wondersBuilt: string[];
   unlockedTechNodes: TechNodeId[];
   techProgress: Partial<Record<TechNodeId, number>>;

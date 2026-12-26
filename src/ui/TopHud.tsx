@@ -9,6 +9,7 @@ interface TopHudProps {
   onToggleMute: () => void;
   onOpenHelp: () => void;
   onOpenTechTree: () => void;
+  onOpenGovernance: () => void;
 }
 
 export function TopHud({
@@ -17,6 +18,7 @@ export function TopHud({
   onToggleMute,
   onOpenHelp,
   onOpenTechTree,
+  onOpenGovernance,
 }: TopHudProps) {
   const eraDef = getEraDef(state.era);
   const progressPct = Math.round(getEraProgressRatio(state) * 100);
@@ -30,10 +32,15 @@ export function TopHud({
         <div className="era-ribbon">
           <span className="era-title">{eraDef.name}</span>
           <span className="era-meta">第 {state.year} 年</span>
-          <span className={`regime-pill ${state.regime === 'divided' ? 'divided' : ''}`}>
+          <button
+            type="button"
+            className={`regime-pill ${state.regime === 'divided' ? 'divided' : ''}`}
+            onClick={onOpenGovernance}
+            aria-label="查看本朝政體、國策與民風"
+          >
             {state.regime === 'divided' ? '⚡ ' : ''}
-            {REGIME_LABELS[state.regime]}
-          </span>
+            {REGIME_LABELS[state.regime]} ▾
+          </button>
         </div>
         <button
           type="button"

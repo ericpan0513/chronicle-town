@@ -22,18 +22,20 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'private_property',
         label: '確立「耕者有田」私有產權',
-        hint: '繁榮 +18、科技 +8、安定 -4（刺激生產卻拉開貧富）',
+        hint: '繁榮 +18、科技 +8、安定 -4、頒布國策《🌾 耕者私有田契》',
         effect: {
           stats: { prosperity: 18, tech: 8, stability: -4 },
+          enactPolicy: 'private_land_deed',
           chronicleResult: '農戶幹勁暴漲，田產買賣就此誕生，貧富差距亦悄然萌芽。',
         },
       },
       {
         id: 'public_granary',
         label: '全數入公倉，由長老統一配給',
-        hint: '安定 +16、繁榮 +8、武力 +6',
+        hint: '安定 +16、繁榮 +8、武力 +6、頒布國策《🏯 公倉統籌配給》',
         effect: {
           stats: { stability: 16, prosperity: 8, military: 6 },
+          enactPolicy: 'public_granary_ration',
           chronicleResult: '公倉大門上鎖，人人有飯吃，長老順手成了初代官僚。',
         },
       },
@@ -133,10 +135,11 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'state_monopoly',
         label: '收歸鹽鐵官營！立刻充實國庫與軍備',
-        hint: '繁榮 +24、武力 +20、安定 -8（⚠️ 12 年後恐引發私鹽黑市反噬！）',
+        hint: '繁榮 +24、武力 +20、安定 -8、頒布國策《🧂 鹽鐵官營專賣》（⚠️ 12 年後恐引發私鹽黑市！）',
         effect: {
           stats: { prosperity: 24, military: 20, stability: -8 },
           scheduleEcho: { eventId: 'echo_salt_smugglers', delayYears: 12 },
+          enactPolicy: 'salt_iron_monopoly',
           chronicleResult: '國庫瞬間賺得盆滿缽滿，然而街角已有人悄悄挖起私鹽地道…',
         },
       },
@@ -179,6 +182,7 @@ export const V2_EVENTS: EventDef[] = [
     category: 'curated',
     rarity: 'SR',
     requiredTechNodeId: 'city_state_law',
+    policyChanceBonus: { private_land_deed: 0.08 },
     actorCast: {
       preferredFigureIds: ['lincoln', 'confucius', 'shang_yang', 'gandhi', 'marx'],
       preferredPersonalities: ['philosopher', 'revolutionary'],
@@ -272,9 +276,10 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'silver_reserve_cap',
         label: '嚴守十足白銀準備金，違印者斬',
-        hint: '安定 +18、繁榮 +14、科技 +10',
+        hint: '安定 +18、繁榮 +14、科技 +10、頒布國策《🪙 白銀十足準備金》',
         effect: {
           stats: { stability: 18, prosperity: 14, tech: 10 },
+          enactPolicy: 'silver_reserve_standard',
           chronicleResult: '交子信用堅如磐石，四海商旅皆願以紙鈔結算！',
         },
       },
@@ -290,7 +295,7 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'double_entry_bank',
         label: '導入「複式記帳與國債票號」制度！',
-        hint: '政體→商業聯邦、繁榮 +34、科技 +22、安定 +12（零通膨風險！）',
+        hint: '政體→商業聯邦、繁榮 +34、科技 +22、安定 +12、頒布國策《🏦 中央銀行最後貸款人》',
         unlockBadge: '🏦 麥第奇 / 王安石 / 銀行信用 專屬',
         unlockCondition: {
           figureIds: ['lorenzo_medici', 'wang_anshi'],
@@ -299,6 +304,7 @@ export const V2_EVENTS: EventDef[] = [
         effect: {
           stats: { prosperity: 34, tech: 22, stability: 12 },
           setRegime: 'merchant_league',
+          enactPolicy: 'central_bank_lender',
           chronicleResult: '精準帳本鎖住信用底線，金融槓桿完美驅動繁榮，堪稱跨時代奇蹟！',
         },
       },
@@ -321,19 +327,21 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'open_free_port',
         label: '全面開港通商！打造自由貿易島',
-        hint: '政體→商業聯邦、繁榮 +32、科技 +20、安定 -8',
+        hint: '政體→商業聯邦、繁榮 +32、科技 +20、安定 -8、頒布國策《⛵ 萬國自由通商港》',
         effect: {
           stats: { prosperity: 32, tech: 20, stability: -8 },
           setRegime: 'merchant_league',
+          enactPolicy: 'free_trade_port',
           chronicleResult: '千帆競發、萬國來朝，小島碼頭晝夜燈火不熄！',
         },
       },
       {
         id: 'strict_sea_ban',
         label: '下達嚴厲海禁令，以安靖內政為先',
-        hint: '安定 +22、武力 +14、繁榮 -16、科技 -10',
+        hint: '安定 +22、武力 +14、繁榮 -16、科技 -10、頒布國策《⚓ 百年海禁鎖國》',
         effect: {
           stats: { stability: 22, military: 14, prosperity: -16, tech: -10 },
+          enactPolicy: 'strict_sea_ban',
           chronicleResult: '海面一片死寂，再無海盜侵擾，然外界新知亦就此斷絕。',
         },
       },
@@ -349,12 +357,13 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'armed_trade_armada',
         label: '由{specialist}組織「黃金護航寶船／跨洲商隊」稱霸航路！',
-        hint: '繁榮 +38、武力 +26、科技 +16、贈招募 +1',
+        hint: '繁榮 +38、武力 +26、科技 +16、贈招募 +1、頒布國策《⛵ 萬國自由通商港》',
         unlockBadge: '⛵ {specialist} 專屬',
         unlockCondition: { figureIds: ['zheng_he', 'genghis_khan', 'lorenzo_medici'] },
         effect: {
           stats: { prosperity: 38, military: 26, tech: 16 },
           grantDraftCharges: 1,
+          enactPolicy: 'free_trade_port',
           chronicleResult: '既握巨砲又掌商路，四海海盜聞風喪膽，珍寶與奇才源源入島！',
         },
       },
@@ -403,6 +412,19 @@ export const V2_EVENTS: EventDef[] = [
           chronicleResult: '農忙種田、農閒紡紗，意外走出一條溫和的手工繁榮路線！',
         },
       },
+      {
+        id: 'land_deed_equity',
+        label: '憑百年《耕者私有田契》推行「田契作價入股織布廠」！',
+        hint: '「蒸汽動力」研發進度 +38%、繁榮 +32、科技 +22、安定 -4（產權清晰大幅減痛！）',
+        unlockBadge: '🌾 沿用祖制：耕者私有田契',
+        badgeTone: 'policy',
+        unlockCondition: { policies: ['private_land_deed'] },
+        effect: {
+          stats: { prosperity: 32, tech: 22, stability: -4 },
+          techProgressBoost: { nodeId: 'steam_power', amount: 38 },
+          chronicleResult: '小農憑早年確立的田契直接換取工坊股權，流血圈地竟變成了和平工業化！',
+        },
+      },
     ],
   },
   {
@@ -433,10 +455,11 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'eight_hour_law',
         label: '立法確立「八小時工時與工傷保險」',
-        hint: '安定 +22、科技 +12、繁榮 -10',
+        hint: '安定 +22、科技 +12、繁榮 -10、頒布國策《⚙️ 八小時工時與社保》',
         effect: {
           stats: { stability: 22, tech: 12, prosperity: -10 },
           addCivTag: 'enlightened',
+          enactPolicy: 'eight_hour_labor_law',
           chronicleResult: '工人歡呼散場，工傷率暴跌，工廠反而迎來更高良率！',
         },
       },
@@ -464,11 +487,12 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'ford_five_dollar_day',
         label: '推行「日薪五元＋流水線」讓工人買得起自家產品！',
-        hint: '繁榮 +40、科技 +22、安定 +18（史上最強雙贏！）',
+        hint: '繁榮 +40、科技 +22、安定 +18、頒布國策《⚙️ 八小時工時與社保》',
         unlockBadge: '🚗 福特 / 流水線量產 專屬',
         unlockCondition: { figureIds: ['henry_ford'], legacyTags: ['mass_production'] },
         effect: {
           stats: { prosperity: 40, tech: 22, stability: 18 },
+          enactPolicy: 'eight_hour_labor_law',
           chronicleResult: '高薪留住熟練工、量產壓低售價，全島步入史無前例的消費黃金期！',
         },
       },
@@ -491,18 +515,20 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'found_central_bank',
         label: '成立「紙島中央銀行」擔當最後貸款人！',
-        hint: '安定 +20、科技 +18、繁榮 +16',
+        hint: '安定 +20、科技 +18、繁榮 +16、頒布國策《🏦 中央銀行最後貸款人》',
         effect: {
           stats: { stability: 20, tech: 18, prosperity: 16 },
+          enactPolicy: 'central_bank_lender',
           chronicleResult: '央行大門敞開保證兌付，恐慌奇蹟般在日落前煙消雲散！',
         },
       },
       {
         id: 'gold_standard_lock',
         label: '強制凍結提款三日，全面回歸金本位',
-        hint: '安定 -12、繁榮 +10、武力 +8',
+        hint: '安定 -12、繁榮 +10、武力 +8、頒布國策《🪙 白銀十足準備金》',
         effect: {
           stats: { stability: -12, prosperity: 10, military: 8 },
+          enactPolicy: 'silver_reserve_standard',
           chronicleResult: '存戶罵聲連連，卻硬生生把貴金屬留在了島內金庫。',
         },
       },
@@ -576,6 +602,31 @@ export const V2_EVENTS: EventDef[] = [
         },
       },
       {
+        id: 'break_silver_fetters',
+        label: '打破「黃金鐐銬」！果斷廢除《白銀十足準備金》貶值救市！',
+        hint: '廢除白銀準備金、繁榮 +32、安定 +16、科技 +10（零創傷、無停滯通膨迴力鏢！）',
+        unlockBadge: '🔨 破除祖制：脫鉤白銀準備金',
+        badgeTone: 'repeal',
+        unlockCondition: { policies: ['silver_reserve_standard'] },
+        effect: {
+          stats: { prosperity: 32, stability: 16, tech: 10 },
+          repealPolicy: 'silver_reserve_standard',
+          chronicleResult: '毅然斬斷百年前立下的銀本位枷鎖，流動性重回市場、工廠迅速復工！',
+        },
+      },
+      {
+        id: 'central_bank_qe_cut',
+        label: '啟動「央行降息＋公開市場操作」精準注入流動性！',
+        hint: '繁榮 +36、安定 +20、科技 +14（靠前朝央行祖制穩控，零迴力鏢！）',
+        unlockBadge: '🏦 沿用祖制：中央銀行最後貸款人',
+        badgeTone: 'policy',
+        unlockCondition: { policies: ['central_bank_lender'] },
+        effect: {
+          stats: { prosperity: 36, stability: 20, tech: 14 },
+          chronicleResult: '幸賴前朝立下中央銀行體制，緊急降息即刻止血、景氣平穩反彈！',
+        },
+      },
+      {
         id: 'keynes_new_deal',
         label: '啟動「凱因斯超級新政」：狂印赤字挖坑再填坑！',
         hint: '繁榮 +55、安定 +24、科技 +20（⚠️ 14 年後將觸發「停滯性通膨」迴力鏢！）',
@@ -590,12 +641,13 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'marx_planned_economy',
         label: '宣告資本主義失靈，改採全面計畫經濟！',
-        hint: '政體→無君公社、安定 +20、科技 +24、繁榮 +16',
+        hint: '政體→無君公社、安定 +20、科技 +24、繁榮 +16、頒布國策《🏯 公倉統籌配給》',
         unlockBadge: '📕 馬克思 專屬',
         unlockCondition: { figureIds: ['marx'] },
         effect: {
           stats: { stability: 20, tech: 24, prosperity: 16 },
           setRegime: 'anarchy_commune',
+          enactPolicy: 'public_granary_ration',
           chronicleResult: '取消股市、統一調撥物資，從此沒有股災，也沒有投機客！',
         },
       },
@@ -619,9 +671,10 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'retaliatory_tariff',
         label: '以牙還牙！對等加徵報復關稅保護本土',
-        hint: '武力 +18、安定 +10、繁榮 -20',
+        hint: '武力 +18、安定 +10、繁榮 -20、頒布國策《🧱 重商關稅壁壘》',
         effect: {
           stats: { military: 18, stability: 10, prosperity: -20 },
+          enactPolicy: 'tariff_protection_wall',
           chronicleResult: '本土工坊歡呼雀躍，但島民發現進口咖啡與晶片貴到買不起！',
         },
       },
@@ -647,11 +700,17 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'free_trade_pact',
         label: '單邊零關稅＋締結跨海自貿協定！（比較利益大勝）',
-        hint: '繁榮 +48、科技 +22、安定 +14',
-        unlockBadge: '🪙 亞當・斯密 / 商業聯邦 專屬',
-        unlockCondition: { figureIds: ['adam_smith'], regimes: ['merchant_league'] },
+        hint: '繁榮 +48、科技 +22、安定 +14、鞏固國策《⛵ 萬國自由通商港》',
+        unlockBadge: '⛵ 亞當・斯密 / 商業聯邦 / 自由通商港 專屬',
+        badgeTone: 'policy',
+        unlockCondition: {
+          figureIds: ['adam_smith'],
+          regimes: ['merchant_league'],
+          policies: ['free_trade_port'],
+        },
         effect: {
           stats: { prosperity: 48, tech: 22, stability: 14 },
+          enactPolicy: 'free_trade_port',
           chronicleResult: '四海貨輪改道湧向零關稅自由港，反而把發起關稅戰的鄰邦邊緣化！',
         },
       },
@@ -674,10 +733,11 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'universal_basic_income',
         label: '開徵「算力稅」發放全民基本收入（UBI）！',
-        hint: '安定 +26、繁榮 +32、科技 +18',
+        hint: '安定 +26、繁榮 +32、科技 +18、頒布國策《🤖 算力稅與全民基本收入》',
         effect: {
           stats: { stability: 26, prosperity: 32, tech: 18 },
           addCivTag: 'enlightened',
+          enactPolicy: 'compute_tax_ubi',
           chronicleResult: '機器負責打工、人類負責喝茶寫詩，全民生活滿意度飆上天花板！',
         },
       },
@@ -700,6 +760,20 @@ export const V2_EVENTS: EventDef[] = [
           stats: { stability: 18, prosperity: 18, tech: 10 },
           addCivTag: 'poetic',
           chronicleResult: '「純手工無 AI」成了最潮奢侈品標籤，匠人反而身價百倍！',
+        },
+      },
+      {
+        id: 'four_day_workweek_pact',
+        label: '承襲《八小時工時》祖制，推行「週休三日＋算力分紅協議」！',
+        hint: '安定 +30、繁榮 +34、科技 +24、升級國策《🤖 算力稅與全民基本收入》',
+        unlockBadge: '⚙️ 沿用祖制：八小時工時與社保',
+        badgeTone: 'policy',
+        unlockCondition: { policies: ['eight_hour_labor_law'] },
+        effect: {
+          stats: { stability: 30, prosperity: 34, tech: 24 },
+          enactPolicy: 'compute_tax_ubi',
+          addCivTag: 'enlightened',
+          chronicleResult: '百年勞權傳統無縫銜接 AI 時代，每週上四天班還領算力紅利，羨煞全宇宙！',
         },
       },
       {
@@ -970,13 +1044,14 @@ export const V2_EVENTS: EventDef[] = [
     rarity: 'SSR',
     requiredTechNodeId: 'movable_type_academy',
     requiredFigureIds: ['galileo'],
+    civTagChanceBonus: { superstitious: 0.1, enlightened: -0.04 },
     chronicleTemplate:
       '史載：{year}年，{actorA}架起銅管望遠鏡直指蒼穹，高呼「大地繞日而行」！保守長老震怒開庭審判，逼其公開認錯，否則立刻砸毀觀星台！',
     choices: [
       {
         id: 'defy_inquisition',
         label: '硬剛長老團！堅守日心說與科學自由',
-        hint: '科技 +34、安定 -12、加入「啟蒙」風氣',
+        hint: '科技 +34、安定 -12、加入「啟蒙」風氣（若城內有迷信則將驅散！）',
         effect: {
           stats: { tech: 34, stability: -12, prosperity: 10 },
           addCivTag: 'enlightened',
@@ -1076,6 +1151,7 @@ export const V2_EVENTS: EventDef[] = [
     rarity: 'SR',
     requiredTechNodeId: 'modern_public_health',
     requiredPersonalities: ['medical', 'scientist'],
+    civTagChanceBonus: { superstitious: 0.1, enlightened: -0.04 },
     actorCast: {
       preferredPersonalities: ['medical', 'scientist'],
     },
@@ -1103,7 +1179,7 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'science_comic_pamphlet',
         label: '印製白話科普漫畫，逐戶講解免疫原理',
-        hint: '科技 +20、安定 +16、加入「啟蒙」風氣',
+        hint: '科技 +20、安定 +16、加入「啟蒙」風氣（可驅散迷信！）',
         effect: {
           stats: { tech: 20, stability: 16, prosperity: 8 },
           addCivTag: 'enlightened',
@@ -1242,6 +1318,7 @@ export const V2_EVENTS: EventDef[] = [
     maxEra: 3,
     requiredTechNodeId: 'silk_road_maritime',
     forbiddenTechNodeId: 'steam_power',
+    policyChanceBonus: { strict_sea_ban: 0.14 },
     actorCast: { fallbackLabel: '' },
     chronicleTemplate:
       '史載：{year}年，海平線驟現數艘噴吐黑煙的鋼鐵巨艦，鳴砲震碎{city}港口茶杯！外邦艦隊遞上開港通商書，千年孤島面臨開放維新或死守海防的歷史分岔！',
@@ -1259,11 +1336,40 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'coastal_fortress_defense',
         label: '緊急鑄砲修築海防要塞，僅開放單一商港周旋！',
-        hint: '武力 +26、安定 +6、科技 +14、繁榮 -18',
+        hint: '武力 +26、安定 +6、科技 +14、繁榮 -18、頒布國策《🧱 重商關稅壁壘》',
         effect: {
           stats: { military: 26, stability: 6, tech: 14, prosperity: -18 },
           addCivTag: 'martial',
+          enactPolicy: 'tariff_protection_wall',
           chronicleResult: '火速築起海岸砲陣並有限通商，雖耗盡庫銀，卻守住了談判尊嚴！',
+        },
+      },
+      {
+        id: 'repeal_sea_ban_meiji',
+        label: '震撼覺醒！毅然廢除《百年海禁鎖國》啟動全面大政維新！',
+        hint: '廢海禁→改頒《⛵ 萬國自由通商港》、科技 +44、「蒸汽動力」+22%、加入「啟蒙」、安定 -14',
+        unlockBadge: '🔨 廢除百年祖制：開海大政維新',
+        badgeTone: 'repeal',
+        unlockCondition: { policies: ['strict_sea_ban'] },
+        effect: {
+          stats: { tech: 44, military: 14, stability: -14 },
+          repealPolicy: 'strict_sea_ban',
+          enactPolicy: 'free_trade_port',
+          addCivTag: 'enlightened',
+          techProgressBoost: { nodeId: 'steam_power', amount: 22 },
+          chronicleResult: '百年鎖國一朝破冰！屈辱瞬間化作排山倒海的維新狂潮！',
+        },
+      },
+      {
+        id: 'free_port_equal_treaty',
+        label: '笑死！我們早就是《萬國自由通商港》了——直接鳴禮砲簽對等商約！',
+        hint: '繁榮 +26、科技 +24、安定 +10（靠前朝開港遠見，黑船秒變大客戶！）',
+        unlockBadge: '⛵ 沿用祖制：萬國自由通商港',
+        badgeTone: 'policy',
+        unlockCondition: { policies: ['free_trade_port'] },
+        effect: {
+          stats: { prosperity: 26, tech: 24, stability: 10 },
+          chronicleResult: '外邦艦隊本想武力叩關，上岸一看碼頭比自己老家還現代，只好乖乖排隊進貨！',
         },
       },
     ],
@@ -1278,18 +1384,20 @@ export const V2_EVENTS: EventDef[] = [
     requiredTechNodeId: 'steam_power',
     requiredFigureIds: ['gandhi'],
     requiredRegime: 'monarchy',
+    policyChanceBonus: { salt_iron_monopoly: 0.14 },
     chronicleTemplate:
       '史載：{year}年，{actorA}手拄竹杖率萬民步行赴海邊自製粗鹽，面對衛兵刀槍既不還手也不退讓！宮廷稅令徹底失靈，連禁軍都默默放下長矛坐在路邊一起紡紗！',
     choices: [
       {
         id: 'peaceful_regime_shift',
         label: '（大勢所趨）王權體面退場，和平移交共和議會！',
-        hint: '無法阻止！政體強制→共和體制、安定 +14、繁榮 -12、加入「啟蒙」風氣',
+        hint: '無法阻止！政體強制→共和體制、廢除鹽鐵專賣、安定 +14、繁榮 -12、加入「啟蒙」風氣',
         effect: {
           stats: { stability: 14, prosperity: -12, tech: 16 },
           setRegime: 'republic',
+          repealPolicy: 'salt_iron_monopoly',
           addCivTag: 'enlightened',
-          chronicleResult: '未流一滴血便終結千年專制，史官驚嘆此乃古今最溫柔的政變！',
+          chronicleResult: '未流一滴血便終結千年專制與官鹽稅令，史官驚嘆此乃古今最溫柔的政變！',
         },
       },
     ],
@@ -1349,10 +1457,11 @@ export const ECHO_EVENTS: EventDef[] = [
       {
         id: 'abolish_monopoly',
         label: '痛定思痛廢除官營專賣，還鹽於民',
-        hint: '政體→商業聯邦、繁榮 -16、安定 +12',
+        hint: '政體→商業聯邦、廢除《🧂 鹽鐵官營專賣》、繁榮 -16、安定 +12',
         effect: {
           stats: { prosperity: -16, stability: 12 },
           setRegime: 'merchant_league',
+          repealPolicy: 'salt_iron_monopoly',
           chronicleResult: '鹽價一夜回落，黑幫瞬間失業，只好轉行開合法海產店！',
         },
       },
@@ -1372,10 +1481,11 @@ export const ECHO_EVENTS: EventDef[] = [
       {
         id: 'grant_labor_charter',
         label: '緊急讓步簽署《勞工大憲章》並賠償薪資',
-        hint: '繁榮 -28、安定 +10、政體→共和體制',
+        hint: '繁榮 -28、安定 +10、政體→共和體制、頒布國策《⚙️ 八小時工時與社保》',
         effect: {
           stats: { prosperity: -28, stability: 10 },
           setRegime: 'republic',
+          enactPolicy: 'eight_hour_labor_law',
           chronicleResult: '工廠重新開工，勞工代表昂首走進議會，血汗時代一去不返！',
         },
       },

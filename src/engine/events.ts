@@ -1,3 +1,4 @@
+import { CIV_TAG_MAP, applyCivTagChange } from '../data/civTags';
 import {
   CURATED_EVENTS,
   ECHO_EVENT_MAP,
@@ -9,6 +10,8 @@ import {
   WONDER_MAP,
 } from '../data/events';
 import { FIGURE_MAP } from '../data/figures';
+import { POLICY_MAP, applyPolicyMutation } from '../data/policies';
+import { POLICY_RECKONING_EVENTS } from '../data/policyEvents';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { crystallizeOrRelayLegacy } from './lifespan';
 import { unlockTechNodeImmediately } from './techTree';
@@ -65,10 +68,44 @@ function isFigureAllowedForEvent(fig: FigureInstance, ev: EventDef): boolean {
   return true;
 }
 
+function hasPositiveUnlockGate(cond?: ChoiceUnlockCondition): boolean {
+  if (!cond) return false;
+  return Boolean(
+    cond.figureIds?.length ||
+      cond.personalities?.length ||
+      cond.legacyTags?.length ||
+      cond.regimes?.length ||
+      cond.techNodes?.length ||
+      cond.civTags?.length ||
+      cond.policies?.length,
+  );
+}
+
 export function isChoiceUnlocked(state: CityState, cond?: ChoiceUnlockCondition): boolean {
   if (!cond) return true;
+  const activePolicyIds = (state.activePolicies ?? []).map((p) => p.id);
+
+  // Hard AND-NOT exclusions checked first
+  if (cond.forbiddenPolicies?.some((pid) => activePolicyIds.includes(pid))) {
+    return false;
+  }
+  if (cond.forbiddenCivTags?.some((tag) => state.civTags.includes(tag))) {
+    return false;
+  }
+
+  // If the condition only has exclusions and no positive unlock gates, it's unlocked
+  if (!hasPositiveUnlockGate(cond)) {
+    return true;
+  }
+
   const living = state.figures.filter((f) => f.alive);
 
+  if (cond.policies && cond.policies.length > 0) {
+    if (cond.policies.some((pid) => activePolicyIds.includes(pid))) return true;
+  }
+  if (cond.civTags && cond.civTags.length > 0) {
+    if (cond.civTags.some((tag) => state.civTags.includes(tag))) return true;
+  }
   if (cond.figureIds && cond.figureIds.length > 0) {
     if (living.some((f) => cond.figureIds!.includes(f.figureId))) return true;
   }
@@ -134,6 +171,30 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
   }
   if (ev.requiredRegime && state.regime !== ev.requiredRegime) return null;
   if (ev.forbiddenRegimes && ev.forbiddenRegimes.includes(state.regime)) return null;
+
+  const activePolicies = state.activePolicies ?? [];
+  const activePolicyIds = activePolicies.map((p) => p.id);
+  if (ev.requiredCivTags && !ev.requiredCivTags.some((t) => state.civTags.includes(t))) {
+    return null;
+  }
+  if (ev.forbiddenCivTags && ev.forbiddenCivTags.some((t) => state.civTags.includes(t))) {
+    return null;
+  }
+  if (ev.requiredPolicies && !ev.requiredPolicies.some((pid) => activePolicyIds.includes(pid))) {
+    return null;
+  }
+  if (
+    ev.requiredEntrenchedPolicies &&
+    !ev.requiredEntrenchedPolicies.some((pid) =>
+      activePolicies.some((p) => p.id === pid && p.entrenched),
+    )
+  ) {
+    return null;
+  }
+  if (ev.forbiddenPolicies && ev.forbiddenPolicies.some((pid) => activePolicyIds.includes(pid))) {
+    return null;
+  }
+
   if (ev.maxStability !== undefined && state.stats.stability > ev.maxStability) return null;
   if (ev.minTech !== undefined && state.stats.tech < ev.minTech) return null;
   if (ev.minMilitary !== undefined && state.stats.military < ev.minMilitary) return null;
@@ -304,25 +365,41 @@ export function buildEventModal(
 
   // Filter conditional secret choices & resolve dynamic {specialist} names
   const unlockedAll = ev.choices.filter((ch) => isChoiceUnlocked(state, ch.unlockCondition));
-  const baseChoices = unlockedAll.filter((ch) => !ch.unlockCondition);
+  const baseChoices = unlockedAll.filter((ch) => !hasPositiveUnlockGate(ch.unlockCondition));
   const secretChoices = unlockedAll
-    .filter((ch) => Boolean(ch.unlockCondition))
-    // Prioritize specific figureIds Easter eggs over generic personality archetypes if >2 unlock at once
+    .filter((ch) => hasPositiveUnlockGate(ch.unlockCondition))
+    // Prioritize Policy/Ancestral choices (3) > specific Figure Easter eggs (2) > generic archetypes/ethos (1)
     .sort((a, b) => {
-      const aSpec = a.unlockCondition?.figureIds?.length ? 1 : 0;
-      const bSpec = b.unlockCondition?.figureIds?.length ? 1 : 0;
-      return bSpec - aSpec;
+      const score = (c: typeof a) => {
+        if (c.unlockCondition?.policies?.length) return 3;
+        if (c.unlockCondition?.figureIds?.length) return 2;
+        return 1;
+      };
+      return score(b) - score(a);
     })
     .slice(0, 2);
 
+  const activePolicies = state.activePolicies ?? [];
   const choices = [...baseChoices, ...secretChoices].map((ch) => {
     const specialist = resolveChoiceSpecialistName(state, ch.unlockCondition);
     const vars = { city: state.cityName, year: state.year, actorA, actorB, specialist };
+    let hintText = fillTemplate(ch.hint, vars);
+    if (ch.effect.enactPolicy) {
+      const targetDef = POLICY_MAP[ch.effect.enactPolicy];
+      if (targetDef) {
+        const sameCat = activePolicies.find(
+          (p) => p.id !== targetDef.id && POLICY_MAP[p.id]?.category === targetDef.category,
+        );
+        if (sameCat) {
+          hintText += `（將取代現行《${POLICY_MAP[sameCat.id].name}》）`;
+        }
+      }
+    }
     return {
       ...ch,
       unlockBadge: ch.unlockBadge ? fillTemplate(ch.unlockBadge, vars) : undefined,
       label: fillTemplate(ch.label, vars),
-      hint: fillTemplate(ch.hint, vars),
+      hint: hintText,
       effect: {
         ...ch.effect,
         chronicleResult: fillTemplate(ch.effect.chronicleResult, vars),
@@ -345,6 +422,21 @@ export function buildEventModal(
     choices,
     isCrisis: ev.category === 'crisis',
   };
+}
+
+function adjustEventChance(state: CityState, ev: EventDef, baseChance: number): number {
+  let chance = baseChance;
+  if (ev.civTagChanceBonus) {
+    for (const tag of state.civTags) {
+      chance += ev.civTagChanceBonus[tag] ?? 0;
+    }
+  }
+  if (ev.policyChanceBonus) {
+    for (const pol of state.activePolicies ?? []) {
+      chance += ev.policyChanceBonus[pol.id] ?? 0;
+    }
+  }
+  return Math.max(0.03, Math.min(0.55, chance));
 }
 
 export function checkDueEchoEvent(
@@ -383,8 +475,15 @@ export function checkAndTriggerEvents(
 
   const v2NegativeEvents = V2_EVENTS.filter((e) => e.isNegative || e.category === 'negative');
   const v2CuratedEvents = V2_EVENTS.filter((e) => !e.isNegative && e.category !== 'negative');
-  const allNegativePool = [...NEGATIVE_EVENTS, ...v2NegativeEvents];
+  const policyNegativeEvents = POLICY_RECKONING_EVENTS.filter(
+    (e) => e.isNegative || e.category === 'negative',
+  );
+  const policyEmergentEvents = POLICY_RECKONING_EVENTS.filter(
+    (e) => !e.isNegative && e.category !== 'negative',
+  );
+  const allNegativePool = [...NEGATIVE_EVENTS, ...v2NegativeEvents, ...policyNegativeEvents];
   const allCuratedPool = [...CURATED_EVENTS, ...v2CuratedEvents];
+  const allEmergentPool = [...EMERGENT_EVENTS, ...policyEmergentEvents];
 
   // 0. Iconic 2+ Figure Combos (both dramatic clashes like Empress vs Khan and iconic duos like An Lushan / French Rev / Red Cliffs) ALWAYS get top billing so player-built combos never miss!
   const iconicDuoPool = [...allNegativePool, ...allCuratedPool].filter(
@@ -431,8 +530,8 @@ export function checkAndTriggerEvents(
     const actors = findActorsForEvent(state, ev);
     if (!actors) continue;
     const isIconicClash = Boolean(ev.requiredFigureIds?.length || ev.requireRulerRival);
-    const chance = isIconicClash ? 0.24 : 0.09;
-    eligibleNegative.push({ ev, actors, chance });
+    const base = isIconicClash ? 0.24 : 0.09;
+    eligibleNegative.push({ ev, actors, chance: adjustEventChance(state, ev, base) });
   }
 
   if (eligibleNegative.length > 0) {
@@ -452,8 +551,8 @@ export function checkAndTriggerEvents(
     if (!canTrigger(ev)) continue;
     const actors = findActorsForEvent(state, ev);
     if (!actors) continue;
-    const chance = ev.requiredFigureIds && ev.requiredFigureIds.length === 1 ? 0.16 : 0.12;
-    eligibleCurated.push({ ev, actors, chance });
+    const base = ev.requiredFigureIds && ev.requiredFigureIds.length === 1 ? 0.16 : 0.12;
+    eligibleCurated.push({ ev, actors, chance: adjustEventChance(state, ev, base) });
   }
 
   if (eligibleCurated.length > 0) {
@@ -463,19 +562,24 @@ export function checkAndTriggerEvents(
     }
   }
 
-  // 4. Check Emergent Alt-History Variants
-  const eligibleEmergent: Array<{ ev: EventDef; actors: FigureInstance[] }> = [];
-  for (const ev of EMERGENT_EVENTS) {
+  // 4. Check Emergent Alt-History & Entrenched Policy Reckoning Variants
+  const eligibleEmergent: Array<{ ev: EventDef; actors: FigureInstance[]; chance: number }> = [];
+  for (const ev of allEmergentPool) {
     if (!canTrigger(ev)) continue;
     const actors = findActorsForEvent(state, ev);
     if (!actors) continue;
-    eligibleEmergent.push({ ev, actors });
+    const base =
+      ev.id === 'era5_starship_project'
+        ? 0.5
+        : ev.requiredEntrenchedPolicies?.length
+          ? 0.16
+          : 0.11;
+    eligibleEmergent.push({ ev, actors, chance: adjustEventChance(state, ev, base) });
   }
 
   if (eligibleEmergent.length > 0) {
     const pick = eligibleEmergent[Math.floor(rng() * eligibleEmergent.length)];
-    const chance = pick.ev.id === 'era5_starship_project' ? 0.5 : 0.11;
-    if (rng() < chance) {
+    if (rng() < pick.chance) {
       return buildEventModal(state, pick.ev, pick.actors);
     }
   }
@@ -522,19 +626,64 @@ export function applyEventChoice(
     regimeFlipCount += 1;
   }
 
-  let civTags = [...state.civTags];
-  if (eff.removeCivTag) {
-    civTags = civTags.filter((t) => t !== eff.removeCivTag);
-  }
-  if (eff.addCivTag && !civTags.includes(eff.addCivTag)) {
-    civTags.push(eff.addCivTag);
-    if (civTags.length > 3) civTags = civTags.slice(-3);
-  }
+  const { nextTags: civTags, dispelledTag } = applyCivTagChange(
+    state.civTags,
+    eff.addCivTag,
+    eff.removeCivTag,
+  );
 
   let buildings = [...state.buildings];
   let wondersBuilt = [...state.wondersBuilt];
   const logs = [...state.logs];
   let nextUid = state.nextUid;
+
+  if (dispelledTag && eff.addCivTag) {
+    const newDef = CIV_TAG_MAP[eff.addCivTag];
+    const oldDef = CIV_TAG_MAP[dispelledTag];
+    logs.push({
+      id: `log_${nextUid++}`,
+      year: state.year,
+      era: state.era,
+      kind: 'chronicle',
+      highlight: true,
+      text: `⚖️ 民風更迭：「${newDef.icon} ${newDef.name}」風氣席捲全島，徹底驅散了舊日「${oldDef.icon} ${oldDef.name}」心態！`,
+    });
+  }
+
+  const policyResult = applyPolicyMutation(state.activePolicies ?? [], {
+    enact: eff.enactPolicy,
+    repeal: eff.repealPolicy,
+    repealCategory: eff.repealPolicyCategory,
+    repealAnyEntrenched: eff.repealAnyEntrenched,
+    year: state.year,
+    era: state.era,
+    sourceTitle: modal.title,
+  });
+  const activePolicies = policyResult.nextPolicies;
+
+  if (policyResult.repealed && !policyResult.enacted) {
+    logs.push({
+      id: `log_${nextUid++}`,
+      year: state.year,
+      era: state.era,
+      kind: 'chronicle',
+      highlight: true,
+      text: `🔨 廢法革故：本朝正式廢除舊制《${policyResult.repealed.icon} ${policyResult.repealed.name}》！`,
+    });
+  }
+  if (policyResult.enacted) {
+    const replaceNote = policyResult.replaced
+      ? `（取代舊制《${policyResult.replaced.name}》）`
+      : '';
+    logs.push({
+      id: `log_${nextUid++}`,
+      year: state.year,
+      era: state.era,
+      kind: 'chronicle',
+      highlight: true,
+      text: `📜 頒布國策：《${policyResult.enacted.icon} ${policyResult.enacted.name}》正式寫入本朝法典${replaceNote}！`,
+    });
+  }
 
   if (eff.destroyHousingCount && eff.destroyHousingCount > 0) {
     let removed = 0;
@@ -707,6 +856,7 @@ export function applyEventChoice(
     eventCooldowns,
     delayedEchoes,
     activeScars,
+    activePolicies,
     activeEvent: null,
   };
 

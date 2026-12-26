@@ -1,6 +1,7 @@
 import { FIGURE_MAP } from '../data/figures';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { TECH_NODE_MAP, TECH_NODES } from '../data/techTree';
+import { computeGovernanceModifiers } from './governance';
 import type { CityState, EraId, LogEntry, TechNodeDef, TechNodeId } from './types';
 
 export type TechNodeStatus = 'unlocked' | 'researching' | 'waiting_conditions' | 'locked';
@@ -104,6 +105,10 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
     bonus += 0.18;
   }
 
+  // Apply active ethos (civTags) and policies research speed delta (clamped [-0.25, +0.40])
+  const gov = computeGovernanceModifiers(state);
+  bonus += gov.techTreeSpeedDelta;
+
   // Apply active historical scar research drag (e.g. cultural_rupture) & upside node boosts (e.g. plague_shadow -> public health)
   let scarSpeedMult = 1.0;
   for (const scar of state.activeScars ?? []) {
@@ -119,9 +124,10 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
 
   const baseRate =
     living.length > 0 ? 1.0 : state.regime === 'anarchy_commune' ? 0.45 : 0.2;
+  const minFloor = living.length > 0 ? 0.35 : 0.15;
   const speedMultiplier = Math.max(
-    0.15,
-    Math.min(2.6, Number(((baseRate + bonus) * Math.max(0.4, scarSpeedMult)).toFixed(2))),
+    minFloor,
+    Math.min(2.6, Number(((baseRate + bonus) * Math.max(0.45, scarSpeedMult)).toFixed(2))),
   );
   return { status: 'researching', progress, missingReasons: [], speedMultiplier };
 }

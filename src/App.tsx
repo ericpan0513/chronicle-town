@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sfx } from './audio/sfx';
+import { CIV_TAG_MAP } from './data/civTags';
 import { CIV_TAG_LABELS } from './data/eras';
+import { POLICY_MAP } from './data/policies';
 import { CIV_SCAR_MAP, getScarHealersInCity } from './data/scars';
 import { applyEventChoice } from './engine/events';
 import { cancelDraftWithRefund, rerollDraft, selectDraftFigure, skipDraft } from './engine/gacha';
@@ -24,6 +26,7 @@ import { CodexDrawer } from './ui/CodexDrawer';
 import { DraftModal } from './ui/DraftModal';
 import { EndingModal } from './ui/EndingModal';
 import { EventModal } from './ui/EventModal';
+import { GovernanceModal } from './ui/GovernanceModal';
 import { InspectorSheet } from './ui/InspectorSheet';
 import { StartOverlay } from './ui/StartOverlay';
 import { TechTreeDrawer } from './ui/TechTreeDrawer';
@@ -41,6 +44,7 @@ export function App() {
   const [drawerMode, setDrawerMode] = useState<BottomTab | 'chronicle' | 'help' | null>(null);
   const [inspectTarget, setInspectTarget] = useState<HitResult | null>(null);
   const [inspectScarId, setInspectScarId] = useState<CivScarId | null>(null);
+  const [governanceOpen, setGovernanceOpen] = useState(false);
   const [visibleToast, setVisibleToast] = useState<ActiveToastBanner | null>(null);
   const [slowMoActive, setSlowMoActive] = useState(false);
 
@@ -183,6 +187,7 @@ export function App() {
     Boolean(state.completedEndingId) ||
     Boolean(inspectTarget) ||
     Boolean(inspectedScar) ||
+    governanceOpen ||
     Boolean(drawerMode);
 
   const effectiveSpeed = slowMoActive && speed > 1 ? 1 : speed;
@@ -217,6 +222,7 @@ export function App() {
       setSpeed(1);
       setInspectTarget(null);
       setInspectScarId(null);
+      setGovernanceOpen(false);
       setDrawerMode(null);
       setActiveTab('town');
       setStarted(true);
@@ -286,6 +292,12 @@ export function App() {
     setActiveTab('town');
   }, []);
 
+  const handleOpenGovernance = useCallback(() => {
+    sfx.unlock();
+    sfx.playPaperFlip();
+    setGovernanceOpen(true);
+  }, []);
+
   const stageFxClass =
     visibleToast?.effect === 'quake'
       ? 'toast-fx-quake'
@@ -294,6 +306,7 @@ export function App() {
         : '';
 
   const activeScars = state.activeScars ?? [];
+  const activePolicies = state.activePolicies ?? [];
   const hasOverlayBadges =
     activeScars.length > 0 ||
     state.civTags.length > 0 ||
@@ -320,6 +333,7 @@ export function App() {
           setActiveTab('tech');
           setDrawerMode('tech');
         }}
+        onOpenGovernance={handleOpenGovernance}
       />
 
       <section className={`stage-wrap ${stageFxClass}`} aria-label="紙藝等角小島舞台">
@@ -348,6 +362,18 @@ export function App() {
               <span>{visibleToast.summaryHint}</span>
               <span>第 {visibleToast.year} 年</span>
             </div>
+          </button>
+        )}
+
+        {activePolicies.length > 0 && (
+          <button
+            type="button"
+            className="policy-seal-pill"
+            onClick={handleOpenGovernance}
+            aria-label={`查看現行 ${activePolicies.length} 條本朝國策`}
+          >
+            <span>📜</span>
+            <span>{activePolicies.map((p) => POLICY_MAP[p.id]?.icon ?? '⚖️').join('')}</span>
           </button>
         )}
 
@@ -393,16 +419,24 @@ export function App() {
                 🕊️ 無君自治第 {state.leaderlessYears} 年
               </span>
             )}
-            {state.civTags.map((tag) => (
-              <span key={tag} className="civ-tag-badge">
-                ✦ {CIV_TAG_LABELS[tag]}
-              </span>
-            ))}
+            {state.civTags.map((tag) => {
+              const tDef = CIV_TAG_MAP[tag];
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  className="civ-tag-badge clickable"
+                  onClick={handleOpenGovernance}
+                >
+                  {tDef?.icon ?? '✦'} {CIV_TAG_LABELS[tag]}
+                </button>
+              );
+            })}
           </div>
         )}
 
         <div className="stage-hint-pill">
-          點擊小島紙片人物、奇觀或創傷標籤查看詳情
+          點擊人物、政體、國策或民風標籤查看詳情
         </div>
       </section>
 
@@ -439,6 +473,12 @@ export function App() {
         endingOffer={state.pendingEndingOffer}
         onChooseEvent={handleChooseEvent}
         onResolveEndingOffer={handleResolveEndingOffer}
+      />
+
+      <GovernanceModal
+        state={state}
+        open={governanceOpen}
+        onClose={() => setGovernanceOpen(false)}
       />
 
       {inspectedScar && (() => {
@@ -520,6 +560,7 @@ export function App() {
             sfx.playPaperFlip();
             setStarted(false);
             setInspectScarId(null);
+            setGovernanceOpen(false);
             setState(createInitialState());
           }}
         />

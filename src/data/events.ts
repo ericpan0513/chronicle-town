@@ -1,7 +1,8 @@
 import type { EventDef, WonderDef } from '../engine/types';
 import { ECHO_EVENT_MAP, ECHO_EVENTS, V2_EVENTS } from './eventsV2';
+import { POLICY_RECKONING_EVENTS } from './policyEvents';
 
-export { ECHO_EVENT_MAP, ECHO_EVENTS, V2_EVENTS };
+export { ECHO_EVENT_MAP, ECHO_EVENTS, POLICY_RECKONING_EVENTS, V2_EVENTS };
 
 export const WONDERS_CATALOG: WonderDef[] = [
   {
@@ -800,11 +801,12 @@ export const CURATED_EVENTS: EventDef[] = [
       {
         id: 'press_freedom',
         label: '開放言論自由與市民辯論',
-        hint: '建「啟蒙大報社」、科技 +22、繁榮 +16、安定 -6',
+        hint: '建「啟蒙大報社」、科技 +22、繁榮 +16、安定 -6、頒布國策《📰 言論報業自由法》',
         effect: {
           stats: { tech: 22, prosperity: 16, stability: -6 },
           buildWonderId: 'printing_press',
           addCivTag: 'enlightened',
+          enactPolicy: 'free_press_charter',
           chronicleResult: '新思想如野火燎原，人人爭當評論家！',
         },
       },
@@ -1252,6 +1254,8 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     minYear: 12,
     requiredTechNodeId: 'writing_chronicles',
     forbiddenRegimes: ['republic', 'anarchy_commune'],
+    policyChanceBonus: { free_press_charter: -0.09 },
+    civTagChanceBonus: { enlightened: -0.06, superstitious: 0.06 },
     requirePersonalityPair: [
       ['ambitious'],
       ['philosopher', 'scientist', 'poet'],
@@ -1389,6 +1393,18 @@ export const NEGATIVE_EVENTS: EventDef[] = [
         },
       },
       {
+        id: 'open_ancestral_granary',
+        label: '啟用前朝《公倉統籌配給》常平儲糧，平價放糧安民！',
+        hint: '繁榮 -6、安定 +12、科技 +6（幸賴早期公倉祖制完美擋下饑荒！）',
+        unlockBadge: '🏯 沿用祖制：公倉統籌配給',
+        badgeTone: 'policy',
+        unlockCondition: { policies: ['public_granary_ration'] },
+        effect: {
+          stats: { prosperity: -6, stability: 12, tech: 6 },
+          chronicleResult: '百年常平公倉大開，災年竟無一人餓殍，百姓紛紛感念前朝遠見！',
+        },
+      },
+      {
         id: 'irrigation_relief_plan',
         label: '由{specialist}親自主持引水灌溉與施粥救荒！',
         hint: '繁榮 -8、安定 +10、科技 +10（以工代賑、化災為機！）',
@@ -1411,6 +1427,7 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     minYear: 35,
     minProsperity: 90,
     requiredTechNodeId: 'bronze_metallurgy',
+    policyChanceBonus: { free_trade_port: 0.05, silver_reserve_standard: -0.04 },
     actorCast: {
       preferredFigureIds: ['newton', 'lorenzo_medici', 'keynes', 'musk', 'cleopatra', 'tang_xuanzong'],
       preferredPersonalities: ['merchant', 'hedonist'],
@@ -1450,6 +1467,18 @@ export const NEGATIVE_EVENTS: EventDef[] = [
           destroyAnyBuildingCount: 1,
           applyScar: { id: 'credit_collapse' },
           chronicleResult: '投機商舖紛紛拉下鐵門倒閉，繁華街景瞬間冷清大半！',
+        },
+      },
+      {
+        id: 'central_bank_discount_window',
+        label: '開啟《中央銀行》貼現窗口接管壞帳，保住商街信用！',
+        hint: '繁榮 -14、安定 +6、科技 +8（靠前朝央行祖制免除毀建築與信用崩盤創傷！）',
+        unlockBadge: '🏦 沿用祖制：中央銀行最後貸款人',
+        badgeTone: 'policy',
+        unlockCondition: { policies: ['central_bank_lender'] },
+        effect: {
+          stats: { prosperity: -14, stability: 6, tech: 8 },
+          chronicleResult: '中央銀行火速接管違約票號並穩定拆款利率，危機成功軟著陸！',
         },
       },
       {
@@ -1602,10 +1631,11 @@ export const LEADERLESS_COMMUNE_EVENT: EventDef = {
   ],
 };
 
-// Unified catalog of curated, v2, and negative events for Codex tracking & tech-node coverage
+// Unified catalog of curated, v2, reckoning, and negative events for Codex tracking & tech-node coverage
 export const ALL_TRACKED_EVENTS: EventDef[] = [
   ...CURATED_EVENTS,
   ...V2_EVENTS,
+  ...POLICY_RECKONING_EVENTS,
   ...NEGATIVE_EVENTS,
 ];
 
