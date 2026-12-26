@@ -1,0 +1,323 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { sfx } from './audio/sfx';
+import { CIV_TAG_LABELS } from './data/eras';
+import { applyEventChoice } from './engine/events';
+import { rerollDraft, selectDraftFigure, skipDraft } from './engine/gacha';
+import {
+  createInitialState,
+  openNextDraft,
+  resolveEndingOffer,
+  tickYear,
+} from './engine/simulation';
+import { loadMetaSave, recordRunToMeta, saveMetaSave } from './engine/storage';
+import type { CityState, LegacyTagId, MetaSave } from './engine/types';
+import type { HitResult } from './renderer/isoMath';
+import { TownCanvasController } from './renderer/townCanvas';
+import { BottomBook, type BottomTab, type SpeedSetting } from './ui/BottomBook';
+import { CodexDrawer } from './ui/CodexDrawer';
+import { DraftModal } from './ui/DraftModal';
+import { EndingModal } from './ui/EndingModal';
+import { EventModal } from './ui/EventModal';
+import { InspectorSheet } from './ui/InspectorSheet';
+import { StartOverlay } from './ui/StartOverlay';
+import { TopHud } from './ui/TopHud';
+
+export function App() {
+  const [meta, setMeta] = useState<MetaSave>(() => loadMetaSave());
+  const [started, setStarted] = useState(false);
+  const [state, setState] = useState<CityState>(() => createInitialState());
+  const [speed, setSpeed] = useState<SpeedSetting>(1);
+  const [muted, setMuted] = useState(false);
+  const [activeTab, setActiveTab] = useState<BottomTab>('town');
+  const [drawerMode, setDrawerMode] = useState<BottomTab | 'chronicle' | 'help' | null>(null);
+  const [inspectTarget, setInspectTarget] = useState<HitResult | null>(null);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const controllerRef = useRef<TownCanvasController | null>(null);
+  const prevEraRef = useRef(state.era);
+  const prevEventRef = useRef<string | null>(null);
+  const recordedEndingRef = useRef<string | null>(null);
+
+  // Mount Canvas 2D Pop-Up Storybook renderer
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctrl = new TownCanvasController();
+    controllerRef.current = ctrl;
+    ctrl.mount(canvas, (hit) => {
+      sfx.unlock();
+      if (hit) {
+        sfx.playPaperFlip();
+        setInspectTarget(hit);
+      } else {
+        setInspectTarget(null);
+      }
+    });
+    return () => {
+      ctrl.destroy();
+      controllerRef.current = null;
+    };
+  }, []);
+
+  // Sync CityState into Canvas renderer
+  useEffect(() => {
+    controllerRef.current?.syncState(
+      state,
+      inspectTarget?.type === 'figure' ? inspectTarget.id : null,
+    );
+  }, [state, inspectTarget]);
+
+  // Audio cues on era upgrade & major events + incremental MetaSave sync
+  useEffect(() => {
+    if (state.era > prevEraRef.current) {
+      sfx.playEraFanfare();
+      prevEraRef.current = state.era;
+    }
+    const currEvId = state.activeEvent?.eventId ?? null;
+    if (currEvId && currEvId !== prevEventRef.current) {
+      if (state.activeEvent?.isCrisis) sfx.playCrisisBell();
+      else sfx.playPaperFlip();
+    }
+    prevEventRef.current = currEvId;
+  }, [state.era, state.activeEvent]);
+
+  // Persist meta progression when figures/wonders/events unlock or run finishes
+  useEffect(() => {
+    if (!started) return;
+    if (state.completedEndingId && recordedEndingRef.current !== state.completedEndingId) {
+      recordedEndingRef.current = state.completedEndingId;
+      sfx.playEraFanfare();
+      setMeta((prev) => recordRunToMeta(prev, state, state.completedEndingId!));
+      return;
+    }
+
+    // Live-sync codex sightings so players see unlocks immediately in CodexDrawer
+    setMeta((prev) => {
+      const seenFigs = new Set([...prev.seenFigureIds, ...state.appearedFigureIds]);
+      const seenTags = new Set([
+        ...prev.unlockedLegacyTags,
+        ...state.figures.map((f) => f.nativeTag),
+      ]);
+      const seenEvents = new Set([...prev.triggeredEventIds, ...state.triggeredEvents]);
+      const seenWonders = new Set([...prev.builtWonderIds, ...state.wondersBuilt]);
+      const highestEra = Math.max(prev.highestEra, state.era) as MetaSave['highestEra'];
+
+      if (
+        seenFigs.size === prev.seenFigureIds.length &&
+        seenTags.size === prev.unlockedLegacyTags.length &&
+        seenEvents.size === prev.triggeredEventIds.length &&
+        seenWonders.size === prev.builtWonderIds.length &&
+        highestEra === prev.highestEra
+      ) {
+        return prev;
+      }
+
+      const nextMeta: MetaSave = {
+        ...prev,
+        highestEra,
+        seenFigureIds: Array.from(seenFigs),
+        unlockedLegacyTags: Array.from(seenTags),
+        triggeredEventIds: Array.from(seenEvents),
+        builtWonderIds: Array.from(seenWonders),
+      };
+      saveMetaSave(nextMeta);
+      return nextMeta;
+    });
+  }, [
+    started,
+    state.appearedFigureIds,
+    state.triggeredEvents,
+    state.wondersBuilt,
+    state.era,
+    state.completedEndingId,
+    state.figures,
+    state,
+  ]);
+
+  // Auto-pause simulation whenever a modal/drawer/inspector is active
+  const isPaused =
+    !started ||
+    speed === 0 ||
+    Boolean(state.activeDraft) ||
+    Boolean(state.activeEvent) ||
+    Boolean(state.pendingEndingOffer) ||
+    Boolean(state.completedEndingId) ||
+    Boolean(inspectTarget) ||
+    Boolean(drawerMode);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const intervalMs = Math.round(1200 / speed);
+    const id = window.setInterval(() => {
+      setState((prev) => tickYear(prev));
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [isPaused, speed]);
+
+  const handleStartNewRun = useCallback(
+    (opts: {
+      cityName: string;
+      startingTabletTag: LegacyTagId | null;
+      startingPerkId: string | null;
+    }) => {
+      sfx.unlock();
+      sfx.playWaxSeal();
+      recordedEndingRef.current = null;
+      const fresh = createInitialState(opts);
+      prevEraRef.current = 1;
+      prevEventRef.current = null;
+      setState(fresh);
+      setSpeed(1);
+      setInspectTarget(null);
+      setDrawerMode(null);
+      setActiveTab('town');
+      setStarted(true);
+    },
+    [],
+  );
+
+  const handlePressDraft = useCallback(() => {
+    sfx.unlock();
+    sfx.playWaxSeal();
+    setState((prev) => openNextDraft(prev));
+  }, []);
+
+  const handleSelectFigure = useCallback((figureId: string) => {
+    sfx.playPopUp();
+    setState((prev) => selectDraftFigure(prev, figureId, Math.random));
+  }, []);
+
+  const handleSkipDraft = useCallback(() => {
+    sfx.playPaperFlip();
+    setState((prev) => skipDraft(prev));
+  }, []);
+
+  const handleRerollDraft = useCallback(() => {
+    sfx.playPaperFlip();
+    setState((prev) => rerollDraft(prev, Math.random));
+  }, []);
+
+  const handleChooseEvent = useCallback((choiceId: string) => {
+    sfx.playWaxSeal();
+    setState((prev) => applyEventChoice(prev, choiceId, Math.random));
+  }, []);
+
+  const handleResolveEndingOffer = useCallback((accept: boolean) => {
+    sfx.playPaperFlip();
+    setState((prev) => resolveEndingOffer(prev, accept));
+  }, []);
+
+  const handleToggleMute = useCallback(() => {
+    sfx.unlock();
+    setMuted((prev) => {
+      const next = !prev;
+      sfx.setMuted(next);
+      return next;
+    });
+  }, []);
+
+  const handleSelectTab = useCallback((tab: BottomTab) => {
+    sfx.unlock();
+    sfx.playPaperFlip();
+    setActiveTab(tab);
+    if (tab === 'town') {
+      setDrawerMode(null);
+    } else {
+      setDrawerMode(tab);
+    }
+  }, []);
+
+  const handleCloseDrawer = useCallback(() => {
+    setDrawerMode(null);
+    setActiveTab('town');
+  }, []);
+
+  return (
+    <main className="phone-shell">
+      <TopHud
+        state={state}
+        muted={muted}
+        onToggleMute={handleToggleMute}
+        onOpenHelp={() => {
+          sfx.unlock();
+          sfx.playPaperFlip();
+          setDrawerMode('help');
+        }}
+      />
+
+      <section className="stage-wrap" aria-label="紙藝等角小島舞台">
+        <canvas ref={canvasRef} className="stage-canvas" />
+
+        {state.civTags.length > 0 && (
+          <div className="stage-tags-overlay">
+            {state.civTags.map((tag) => (
+              <span key={tag} className="civ-tag-badge">
+                ✦ {CIV_TAG_LABELS[tag]}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="stage-hint-pill">
+          點擊小島紙片人物或奇觀查看關係與遺產
+        </div>
+      </section>
+
+      <BottomBook
+        state={state}
+        speed={speed}
+        activeTab={activeTab}
+        onSelectSpeed={(s) => {
+          sfx.unlock();
+          sfx.playPaperFlip();
+          setSpeed(s);
+        }}
+        onPressDraft={handlePressDraft}
+        onSelectTab={handleSelectTab}
+        onOpenChronicle={() => {
+          sfx.unlock();
+          sfx.playPaperFlip();
+          setDrawerMode('chronicle');
+        }}
+      />
+
+      {!started && <StartOverlay meta={meta} onStart={handleStartNewRun} />}
+
+      <DraftModal
+        state={state}
+        onSelect={handleSelectFigure}
+        onSkip={handleSkipDraft}
+        onReroll={handleRerollDraft}
+      />
+
+      <EventModal
+        event={state.activeEvent}
+        endingOffer={state.pendingEndingOffer}
+        onChooseEvent={handleChooseEvent}
+        onResolveEndingOffer={handleResolveEndingOffer}
+      />
+
+      <InspectorSheet
+        state={state}
+        target={inspectTarget}
+        onClose={() => setInspectTarget(null)}
+      />
+
+      <CodexDrawer
+        mode={drawerMode}
+        state={state}
+        meta={meta}
+        onInspectFigure={(uid) => setInspectTarget({ type: 'figure', id: uid })}
+        onClose={handleCloseDrawer}
+      />
+
+      <EndingModal
+        state={state}
+        onRestart={() => {
+          sfx.playPaperFlip();
+          setStarted(false);
+        }}
+      />
+    </main>
+  );
+}
