@@ -380,10 +380,21 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
       fig.bubbleTimer = 4;
     }
 
-    // Trigger cross-era friction event occasionally (cooldown-gated)
+    // Trigger cross-era friction event at most once per figure's lifetime (respects global pacing)
     const frictionCd = next.eventCooldowns['__friction'] ?? 0;
-    if (mismatch.triggerFriction && frictionCd <= 0 && !next.activeEvent && rng() < 0.35) {
-      next.eventCooldowns['__friction'] = 24;
+    const globalCd = next.eventCooldowns['__global'] ?? 0;
+    const figFrictionKey = `__friction_${fig.uid}`;
+    const alreadyHadFriction = (next.eventCooldowns[figFrictionKey] ?? 0) > 0;
+    if (
+      mismatch.triggerFriction &&
+      !alreadyHadFriction &&
+      frictionCd <= 0 &&
+      globalCd <= 0 &&
+      !next.activeEvent &&
+      rng() < 0.16
+    ) {
+      next.eventCooldowns['__friction'] = 36;
+      next.eventCooldowns[figFrictionKey] = 999;
       enqueueOrActivateEvent(
         next,
         createFrictionEvent(next, fig.uid, fig.name, def.frictionQuip),

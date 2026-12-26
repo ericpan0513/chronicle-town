@@ -26,13 +26,17 @@ export function evaluateEraMismatch(
   const eraGap = getEraGap(def, city.era);
 
   if (eraGap >= 2) {
+    const isShockProne =
+      eraGap >= 3 ||
+      def.personalityTags.some(
+        (t) => t === 'scientist' || t === 'visionary' || t === 'revolutionary',
+      );
     const hasSuperstition = city.civTags.includes('superstitious');
-    const lowStabilityPenalty = city.stats.stability < 45 ? 0.05 : 0;
-    const frictionChance = Math.min(
-      0.28,
-      eraGap * 0.04 + (hasSuperstition ? 0.05 : 0) + lowStabilityPenalty,
-    );
-    const triggerFriction = rng() < frictionChance;
+    const lowStabilityPenalty = city.stats.stability < 45 ? 0.04 : 0;
+    const frictionChance = isShockProne
+      ? Math.min(0.16, (eraGap - 1) * 0.025 + (hasSuperstition ? 0.04 : 0) + lowStabilityPenalty)
+      : 0;
+    const triggerFriction = frictionChance > 0 && rng() < frictionChance;
     return {
       eraGap,
       techMultiplier: 1.45,

@@ -259,10 +259,18 @@ export function checkDueEchoEvent(
   };
 }
 
+export const GLOBAL_EVENT_COOLDOWN_KEY = '__global';
+export const GLOBAL_EVENT_COOLDOWN_YEARS = 10;
+
 export function checkAndTriggerEvents(
   state: CityState,
   rng: RngFn,
 ): ActiveEventModal | null {
+  // Enforce breathing room between major event modals so players aren't interrupted every 2 seconds
+  if ((state.eventCooldowns[GLOBAL_EVENT_COOLDOWN_KEY] ?? 0) > 0) {
+    return null;
+  }
+
   const canTrigger = (ev: EventDef) => {
     if (!ev.repeatable && state.triggeredEvents.includes(ev.id)) return false;
     const cd = state.eventCooldowns[ev.id] ?? 0;
@@ -287,7 +295,7 @@ export function checkAndTriggerEvents(
     if (!actors) continue;
     // Specific iconic clashes (Wu Zetian vs Genghis Khan, Gandhi Non-cooperation) & ruler assassinations fire with crisp priority
     const isIconicClash = Boolean(ev.requiredFigureIds?.length || ev.requireRulerRival);
-    const chance = isIconicClash ? 0.42 : 0.16;
+    const chance = isIconicClash ? 0.26 : 0.1;
     eligibleNegative.push({ ev, actors, chance });
   }
 
@@ -312,15 +320,15 @@ export function checkAndTriggerEvents(
     if (!actors) continue;
     let chance =
       ev.requiredFigureIds && ev.requiredFigureIds.length >= 2
-        ? 0.55
+        ? 0.35
         : ev.requiredFigureIds && ev.requiredFigureIds.length === 1
-          ? 0.28
-          : 0.24;
+          ? 0.16
+          : 0.13;
     if (
       ev.optionalBonusFigureId &&
       state.figures.some((f) => f.alive && f.figureId === ev.optionalBonusFigureId)
     ) {
-      chance = Math.min(0.85, chance * 1.6);
+      chance = Math.min(0.6, chance * 1.5);
     }
     eligibleCurated.push({ ev, actors, chance });
   }
@@ -346,7 +354,7 @@ export function checkAndTriggerEvents(
 
   if (eligibleEmergent.length > 0) {
     const pick = eligibleEmergent[Math.floor(rng() * eligibleEmergent.length)];
-    const chance = pick.ev.id === 'era5_starship_project' ? 0.65 : 0.22;
+    const chance = pick.ev.id === 'era5_starship_project' ? 0.5 : 0.12;
     if (rng() < chance) {
       return buildEventModal(state, pick.ev, pick.actors);
     }
@@ -500,12 +508,14 @@ export function applyEventChoice(
 
   const eventCooldowns: Record<string, number> = {
     ...state.eventCooldowns,
+    [GLOBAL_EVENT_COOLDOWN_KEY]:
+      modal.category === 'friction' ? 8 : GLOBAL_EVENT_COOLDOWN_YEARS,
     [modal.eventId]:
       modal.eventId === 'qin_immortal_elixir'
-        ? 18
+        ? 24
         : modal.category === 'negative'
-          ? 24
-          : 26,
+          ? 36
+          : 40,
   };
   // Give reunification event a 12-year grace cooldown right after splitting so division actually bites!
   if (eff.setRegime === 'divided') {

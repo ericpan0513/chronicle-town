@@ -45,10 +45,11 @@ export function createDraftOffer(
     const weights = candidates.map((f) => {
       const gap = Math.abs(f.nativeEra - state.era);
       let w = 1.0;
-      if (gap === 0) w = 1.4;
-      else if (gap === 1) w = 1.15;
-      else if (timeRiftBoost) w = 2.0; // boost cross-era chaos
-      else w = 0.85;
+      if (gap === 0) w = 4.5;
+      else if (gap === 1) w = 2.8;
+      else if (timeRiftBoost) w = 2.5; // boost cross-era chaos when Time Rift perk active
+      else if (gap === 2) w = 0.75;
+      else w = 0.35;
       return w;
     });
     const idx = weightedPickIndex(weights, rng);

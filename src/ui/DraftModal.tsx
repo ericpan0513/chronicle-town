@@ -77,7 +77,12 @@ export function DraftModal({
                   </span>
                   {eraGap >= 2 && (
                     <span className="mismatch-tag">
-                      ⚡ 超前 {eraGap} 時代！降維加速＋摩擦梗
+                      {eraGap >= 3 ||
+                      def.personalityTags.some(
+                        (t) => t === 'scientist' || t === 'visionary' || t === 'revolutionary',
+                      )
+                        ? `⚡ 超前 ${eraGap} 時代！降維加速＋偶發摩擦`
+                        : `✨ 超前 ${eraGap} 時代！降維加速（無摩擦）`}
                     </span>
                   )}
                   {eraGap <= -2 && (

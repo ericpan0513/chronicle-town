@@ -150,4 +150,26 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     const ev = checkAndTriggerEvents(repState, () => 0.01);
     expect(ev?.eventId).not.toBe('book_burning_purge');
   });
+
+  it('enforces a global breathing cooldown after resolving an event so modals do not spam back-to-back', () => {
+    const jiaozi = V2_EVENTS.find((e) => e.id === 'jiaozi_hyperinflation')!;
+    let state = createInitialState({ rng: () => 0.5 });
+    state.year = 40;
+    state.unlockedTechNodes = ['movable_type_academy', 'agriculture', 'bronze_metallurgy'];
+    addLiving(state, 'wang_anshi');
+    addLiving(state, 'shennong');
+    state.activeEvent = buildEventModal(state, jiaozi, state.figures);
+
+    // Resolving an event starts a 10-year global breathing window
+    state = applyEventChoice(state, 'silver_reserve_cap', () => 0.5);
+    expect(state.eventCooldowns.__global).toBeGreaterThanOrEqual(8);
+    expect(checkAndTriggerEvents(state, () => 0.001)).toBeNull();
+
+    // After ticking 10 years, events become eligible again
+    for (let i = 0; i < 10; i += 1) {
+      state = tickYear(state, () => 0.99);
+    }
+    expect(state.eventCooldowns.__global).toBe(0);
+    expect(checkAndTriggerEvents(state, () => 0.01)).not.toBeNull();
+  });
 });

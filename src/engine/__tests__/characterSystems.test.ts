@@ -89,6 +89,13 @@ describe('Cross-Era Mismatch Engine', () => {
     const highRoll = evaluateEraMismatch(musk, state, () => 0.99);
     expect(highRoll.techMultiplier).toBe(1.45);
     expect(highRoll.triggerFriction).toBe(false);
+
+    // Non-shock-prone Era 3 poet (Li Bai) in Era 1 gets 1.45x boost without witchcraft friction
+    const liBai = makeFigure('f_lb', 'li_bai');
+    const lbState = makeTestState({ era: 1, figures: [liBai] });
+    const lbEval = evaluateEraMismatch(liBai, lbState, () => 0.001);
+    expect(lbEval.techMultiplier).toBe(1.45);
+    expect(lbEval.triggerFriction).toBe(false);
   });
 
   it('triggers reverse culture shock when Qin Shi Huang lives in Era 5', () => {
