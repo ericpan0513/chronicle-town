@@ -14,12 +14,12 @@ export const ENDINGS: EndingDef[] = [
   {
     id: 'singularity_leap',
     title: '奇點飛升',
-    subtitle: '跨代思想接力創造奇蹟，220 年內光速登月！',
+    subtitle: '跨代思想接力創造奇蹟，315 年內光速登月！',
     stampText: '光速飛升',
     isHidden: true,
     isVictory: true,
     chronicleEpilogue:
-      '史載：自石器燃火至星艦升空竟未滿二百廿載，先賢遺念代代相傳，史官筆墨幾欲燃燒，世稱奇點飛升。',
+      '史載：自石器燃火至星艦升空竟未滿三百一十五載，先賢遺念代代相傳，史官筆墨幾欲燃燒，世稱奇點飛升。',
   },
   {
     id: 'dynasty_collapse',
@@ -64,12 +64,12 @@ export const ENDINGS: EndingDef[] = [
   {
     id: 'chronicle_epilogue',
     title: '史冊終章',
-    subtitle: '三百五十載歲月流轉，紙上王國化為永恆傳說',
+    subtitle: '四百二十載歲月流轉，紙上王國化為永恆傳說',
     stampText: '青史留名',
     isHidden: false,
     isVictory: true,
     chronicleEpilogue:
-      '史載：三百五十載轉瞬即逝，雖未乘舟登星，然島上諸賢交會、奇觀林立，已足令萬世讀者拍案叫絕。',
+      '史載：四百二十載轉瞬即逝，雖未乘舟登星，然島上諸賢交會、奇觀林立，已足令萬世讀者拍案叫絕。',
   },
 ];
 

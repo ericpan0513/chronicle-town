@@ -63,20 +63,27 @@ describe('Simulation, Hybrid Events, Gacha & Storage', () => {
     expect(state.legacyMonuments[0].tagId).toBe('starship_dream');
   });
 
-  it('triggers curated combos (An Lushan Rebellion & French Revolution flipping regime)', () => {
+  it('triggers curated combos (An Lushan Rebellion & French Revolution flipping regime & unlocking tech)', () => {
     const state = createInitialState({ rng: makeSeededRng(7) });
     state.regime = 'monarchy';
     state.stats.stability = 40;
+    state.unlockedTechNodes = ['iron_and_waterwheel'];
     addLivingFigure(state, 'tang_xuanzong');
     addLivingFigure(state, 'an_lushan');
 
     const ev1 = checkAndTriggerEvents(state, () => 0.01);
     expect(ev1?.eventId).toBe('an_lushan_rebellion');
 
-    // French revolution flips monarchy -> republic
+    // Stone Age Jobs MUST NOT trigger modern Glass Cube keynote before electricity_semiconductors!
+    const stoneState = createInitialState({ rng: makeSeededRng(77) });
+    addLivingFigure(stoneState, 'jobs');
+    expect(checkAndTriggerEvents(stoneState, () => 0.01)).toBeNull();
+
+    // French revolution flips monarchy -> republic AND breaks through enlightenment_constitution!
     const state2 = createInitialState({ rng: makeSeededRng(8) });
     state2.regime = 'monarchy';
     state2.stats.stability = 40;
+    state2.unlockedTechNodes = ['movable_type_academy'];
     addLivingFigure(state2, 'louis_xvi');
     addLivingFigure(state2, 'robespierre');
 
@@ -87,6 +94,7 @@ describe('Simulation, Hybrid Events, Gacha & Storage', () => {
     expect(afterRev.regime).toBe('republic');
     expect(afterRev.regimeFlipCount).toBe(1);
     expect(afterRev.wondersBuilt).toContain('liberty_plaza');
+    expect(afterRev.unlockedTechNodes).toContain('enlightenment_constitution');
   });
 
   it('triggers emergent alt-history revolution dynamically using tags & half-weight monuments', () => {
@@ -207,11 +215,11 @@ describe('Simulation, Hybrid Events, Gacha & Storage', () => {
     expect(state.completedEndingId).toBe('dynasty_collapse');
   });
 
-  it('completes a full deterministic 350-year headless run without NaN or exceptions', () => {
+  it('completes a full deterministic 420-year headless run progressing through the tech tree without NaN or exceptions', () => {
     const rng = makeSeededRng(99);
     let state = createInitialState({ cityName: '自動試玩城', rng });
 
-    for (let step = 0; step < 360 && !state.completedEndingId; step += 1) {
+    for (let step = 0; step < 430 && !state.completedEndingId; step += 1) {
       if (state.activeEvent) {
         state = applyEventChoice(state, state.activeEvent.choices[0].id, rng);
       }
@@ -231,6 +239,7 @@ describe('Simulation, Hybrid Events, Gacha & Storage', () => {
 
     expect(state.completedEndingId).not.toBeNull();
     expect(state.era).toBeGreaterThanOrEqual(2);
+    expect(state.unlockedTechNodes.length).toBeGreaterThanOrEqual(4);
     expect(state.logs.length).toBeGreaterThan(10);
   });
 });

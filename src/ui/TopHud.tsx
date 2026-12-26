@@ -1,5 +1,6 @@
 import { getEraDef, REGIME_LABELS } from '../data/eras';
 import { getEraProgressRatio } from '../engine/simulation';
+import { getPrimaryNextNode } from '../engine/techTree';
 import type { CityState } from '../engine/types';
 
 interface TopHudProps {
@@ -7,13 +8,21 @@ interface TopHudProps {
   muted: boolean;
   onToggleMute: () => void;
   onOpenHelp: () => void;
+  onOpenTechTree: () => void;
 }
 
-export function TopHud({ state, muted, onToggleMute, onOpenHelp }: TopHudProps) {
+export function TopHud({
+  state,
+  muted,
+  onToggleMute,
+  onOpenHelp,
+  onOpenTechTree,
+}: TopHudProps) {
   const eraDef = getEraDef(state.era);
   const progressPct = Math.round(getEraProgressRatio(state) * 100);
   const livingCount = state.figures.filter((f) => f.alive).length;
   const stabilityDanger = state.stats.stability <= 25;
+  const primaryNext = getPrimaryNextNode(state);
 
   return (
     <header className="top-hud">
@@ -41,9 +50,34 @@ export function TopHud({ state, muted, onToggleMute, onOpenHelp }: TopHudProps) 
         </button>
       </div>
 
-      <div className="era-progress-track" title={`時代進度 ${progressPct}%`}>
-        <div className="era-progress-fill" style={{ width: `${progressPct}%` }} />
-      </div>
+      <button
+        type="button"
+        className="hud-tech-strip"
+        onClick={onOpenTechTree}
+        aria-label="開啟文明發展樹"
+      >
+        <div className="era-progress-track" style={{ marginBottom: 3 }}>
+          <div className="era-progress-fill" style={{ width: `${progressPct}%` }} />
+        </div>
+        <div className="hud-tech-caption">
+          {primaryNext ? (
+            primaryNext.evaluation.status === 'researching' ? (
+              <span>
+                🌳 研發中：{primaryNext.node.icon} {primaryNext.node.name}（
+                {primaryNext.evaluation.progress}% · {primaryNext.evaluation.speedMultiplier.toFixed(1)}x）
+              </span>
+            ) : (
+              <span>
+                ⏳ 下階段：{primaryNext.node.icon} {primaryNext.node.name}（
+                {primaryNext.evaluation.missingReasons[0]}）
+              </span>
+            )
+          ) : (
+            <span>🌳 文明發展樹 15/15 全數點亮！</span>
+          )}
+          <span style={{ fontWeight: 800 }}>查看 ↗</span>
+        </div>
+      </button>
 
       <div className="stats-strip">
         <div className="stat-chip">

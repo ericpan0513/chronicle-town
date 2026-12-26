@@ -232,12 +232,54 @@ export interface WonderDef {
     | 'printing_press';
 }
 
+export type TechNodeId =
+  | 'fire_and_tools'
+  | 'agriculture'
+  | 'tribal_ritual'
+  | 'bronze_metallurgy'
+  | 'writing_chronicles'
+  | 'city_state_law'
+  | 'iron_and_waterwheel'
+  | 'movable_type_academy'
+  | 'silk_road_maritime'
+  | 'steam_power'
+  | 'enlightenment_constitution'
+  | 'modern_public_health'
+  | 'electricity_semiconductors'
+  | 'universal_computing'
+  | 'liquid_rocketry';
+
+export interface TechNodeDef {
+  id: TechNodeId;
+  era: EraId;
+  branch: 'gate' | 'left' | 'right';
+  name: string;
+  icon: string;
+  description: string;
+  prereqs: TechNodeId[];
+  minYear: number;
+  baseResearchYears: number;
+  conditions: {
+    minTech?: number;
+    minProsperity?: number;
+    minMilitary?: number;
+    minStability?: number;
+    minBuildings?: number;
+  };
+  acceleratorPersonalities: PersonalityTag[];
+  acceleratorTags?: LegacyTagId[];
+  advancesToEra?: EraId;
+  rewardStats?: Partial<CityStats>;
+  chronicleOnUnlock: string;
+}
+
 export interface EventChoiceEffect {
   stats?: Partial<CityStats>;
   setRegime?: RegimeTag;
   addCivTag?: CivTag;
   removeCivTag?: CivTag;
   buildWonderId?: string;
+  unlockTechNodeId?: TechNodeId;
   destroyHousingCount?: number;
   grantDraftCharges?: number;
   advanceEraBoost?: number;
@@ -262,6 +304,7 @@ export interface EventDef {
   repeatable?: boolean;
   minEra?: EraId;
   maxEra?: EraId;
+  requiredTechNodeId?: TechNodeId;
   requiredFigureIds?: string[];
   optionalBonusFigureId?: string;
   requiredTags?: LegacyTagId[];
@@ -353,6 +396,8 @@ export interface CityState {
   triggeredEvents: string[];
   eventCooldowns: Record<string, number>;
   wondersBuilt: string[];
+  unlockedTechNodes: TechNodeId[];
+  techProgress: Partial<Record<TechNodeId, number>>;
   logs: LogEntry[];
   draftCharges: number;
   draftProgress: number; // 0-100

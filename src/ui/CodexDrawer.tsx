@@ -24,7 +24,7 @@ export function CodexDrawer({
 }: CodexDrawerProps) {
   const [codexSub, setCodexSub] = useState<'figures' | 'wonders' | 'events' | 'endings'>('figures');
 
-  if (!mode || mode === 'town') return null;
+  if (!mode || mode === 'town' || mode === 'tech') return null;
   const curatedEventCount = CURATED_EVENTS.filter((e) =>
     meta.triggeredEventIds.includes(e.id),
   ).length;
@@ -90,54 +90,6 @@ export function CodexDrawer({
                     </div>
                   ))}
               </>
-            )}
-          </>
-        )}
-
-        {mode === 'legacies' && (
-          <>
-            <h3 className="modal-title">
-              <span>🪨 城市思想遺碑（{state.legacyMonuments.length}/5）</span>
-              <button type="button" className="secondary-btn" onClick={onClose}>
-                關閉
-              </button>
-            </h3>
-            <p className="modal-subtitle">
-              名人老死時若有徒弟會直接傳承衣缽；無徒弟則凝結為岸畔永久石碑（最多 5 座）。
-            </p>
-            {state.legacyMonuments.length === 0 ? (
-              <div className="item-card">島畔尚未立碑。隨著先賢老去或開局帶入石碑，遺產將永留小島！</div>
-            ) : (
-              state.legacyMonuments.map((m) => {
-                const t = LEGACY_TAG_DEFS[m.tagId];
-                return (
-                  <div key={m.id} className="item-card">
-                    <strong>
-                      {t.icon} {t.name}
-                    </strong>{' '}
-                    — {m.inscription}
-                    <div style={{ fontSize: 11.5, color: '#6b5239', marginTop: 2 }}>
-                      永久效果：{t.shortBuff}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-
-            <h4 style={{ margin: '12px 0 6px', fontSize: 13, color: '#6b5239' }}>
-              🏛️ 本局已建奇觀（{state.wondersBuilt.length} 座）
-            </h4>
-            {state.wondersBuilt.length === 0 ? (
-              <div className="item-card">尚未建成奇觀，快招募名人觸發大事件吧！</div>
-            ) : (
-              state.wondersBuilt.map((wid) => {
-                const w = WONDERS_CATALOG.find((x) => x.id === wid);
-                return (
-                  <div key={wid} className="item-card">
-                    <strong>{w?.name}</strong> — {w?.description}
-                  </div>
-                );
-              })
             )}
           </>
         )}

@@ -1,7 +1,8 @@
 import { ENDING_MAP } from '../data/endings';
-import { ERAS, getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
+import { getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
 import { WONDER_MAP } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { TECH_NODES } from '../data/techTree';
 import {
   checkAndTriggerEvents,
   createCrisisModal,
@@ -11,6 +12,7 @@ import { createDraftOffer } from './gacha';
 import { advanceLifespans } from './lifespan';
 import { evaluateEraMismatch } from './mismatch';
 import { updateRelations } from './relations';
+import { advanceTechTree } from './techTree';
 import type {
   ActiveEventModal,
   BuildingInstance,
@@ -108,6 +110,8 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     triggeredEvents: [],
     eventCooldowns: {},
     wondersBuilt: [],
+    unlockedTechNodes: [],
+    techProgress: {},
     logs: [
       {
         id: 'log_0',
@@ -115,7 +119,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
         era: 1,
         kind: 'chronicle',
         highlight: true,
-        text: `史載：紀元元年，${cityName}於古地圖紙面拔地而起，等待跨時代奇人改寫命運！`,
+        text: `史載：紀元元年，${cityName}於古地圖紙面拔地而起，尚處蠻荒，等待跨時代奇人點亮火種！`,
       },
     ],
     draftCharges: 2 + extraDrafts,
@@ -296,6 +300,8 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     triggeredEvents: [...state.triggeredEvents],
     eventCooldowns: { ...state.eventCooldowns },
     wondersBuilt: [...state.wondersBuilt],
+    unlockedTechNodes: [...state.unlockedTechNodes],
+    techProgress: { ...state.techProgress },
     logs: [...state.logs],
     pendingEvents: [...state.pendingEvents],
     dismissedEndings: [...state.dismissedEndings],
@@ -429,38 +435,40 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     next.draftCharges += 1;
   }
 
-  // 5. Era advancement check
-  if (next.era < 5) {
-    const nextEraDef = ERAS[next.era]; // next.era is 1-based, so index next.era is next era
-    if (next.stats.tech >= nextEraDef.techThreshold) {
-      next.era = nextEraDef.id;
-      next.draftCharges += 1;
-      // Upgrade generic building labels for new era
-      for (const b of next.buildings) {
-        if (b.kind !== 'campfire' && b.kind !== 'wonder') {
-          b.name = GENERIC_BUILDING_NAMES[next.era][b.kind];
-          b.eraBuilt = next.era;
-          b.popAnim = 0;
-        }
+  // 5. Civilization Development Tree progression & Era Gate check
+  const techRes = advanceTechTree(next);
+  next.logs.push(...techRes.logs);
+
+  if (techRes.advancedToEra && techRes.advancedToEra > next.era) {
+    const newEra = techRes.advancedToEra;
+    const nextEraDef = getEraDef(newEra);
+    next.era = newEra;
+    next.draftCharges += 1;
+    // Upgrade generic building labels for new era
+    for (const b of next.buildings) {
+      if (b.kind !== 'campfire' && b.kind !== 'wonder') {
+        b.name = GENERIC_BUILDING_NAMES[next.era][b.kind];
+        b.eraBuilt = next.era;
+        b.popAnim = 0;
       }
-      // Track immortal era crossings
-      for (const fig of next.figures) {
-        if (fig.alive && fig.immortal) {
-          next.immortalCrossedEras[fig.uid] = (next.immortalCrossedEras[fig.uid] ?? 0) + 1;
-        }
-      }
-      if (next.era === 2 && next.regime === 'tribal') {
-        next.regime = 'monarchy';
-      }
-      next.logs.push({
-        id: `log_${next.nextUid++}`,
-        year: next.year,
-        era: next.era,
-        kind: 'era',
-        highlight: true,
-        text: `史載：${next.cityName}邁入「${nextEraDef.name}」！城內屋宇翻頁煥然一新，並獲贈免費招募 1 次！`,
-      });
     }
+    // Track immortal era crossings
+    for (const fig of next.figures) {
+      if (fig.alive && fig.immortal) {
+        next.immortalCrossedEras[fig.uid] = (next.immortalCrossedEras[fig.uid] ?? 0) + 1;
+      }
+    }
+    if (next.era === 2 && next.regime === 'tribal') {
+      next.regime = 'monarchy';
+    }
+    next.logs.push({
+      id: `log_${next.nextUid++}`,
+      year: next.year,
+      era: next.era,
+      kind: 'era',
+      highlight: true,
+      text: `史載：${next.cityName}正式跨入「${nextEraDef.name}」！城內屋宇翻頁升級，並獲贈免費招募 1 次！`,
+    });
   }
 
   // 6. Relations & Lifespans
@@ -515,12 +523,15 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     next.poetryStreakYears += 1;
   }
 
-  // 10b. Standard / Speedrun Era 5 Victory (immediate ending)
+  // 10b. Standard / Speedrun Era 5 Victory (requires Starship Pad OR both Era 5 pillar nodes unlocked + high tech)
+  const bothEra5Pillars =
+    next.unlockedTechNodes.includes('universal_computing') &&
+    next.unlockedTechNodes.includes('liquid_rocketry');
   if (
     next.era === 5 &&
-    (next.wondersBuilt.includes('starship_pad') || next.stats.tech >= 620)
+    (next.wondersBuilt.includes('starship_pad') || (bothEra5Pillars && next.stats.tech >= 600))
   ) {
-    next.completedEndingId = next.year <= 220 ? 'singularity_leap' : 'starship_ascension';
+    next.completedEndingId = next.year <= 315 ? 'singularity_leap' : 'starship_ascension';
     return next;
   }
 
@@ -551,8 +562,8 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     }
   }
 
-  // 10d. Soft Year 350 fallback ending
-  if (next.year >= 350) {
+  // 10d. Soft Year 420 fallback ending
+  if (next.year >= 420) {
     next.completedEndingId = 'chronicle_epilogue';
     return next;
   }
@@ -568,10 +579,15 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
 }
 
 export function getEraProgressRatio(state: CityState): number {
-  if (state.era >= 5) {
-    return Math.min(1, Math.max(0, (state.stats.tech - 480) / (620 - 480)));
-  }
-  const curr = getEraDef(state.era).techThreshold;
-  const next = ERAS[state.era].techThreshold;
-  return Math.min(1, Math.max(0, (state.stats.tech - curr) / (next - curr)));
+  // Progress across the 3 nodes of the current era + next era's gate node
+  const currentEraNodes = TECH_NODES.filter((n) => n.era === state.era);
+  const nextGate = TECH_NODES.find((n) => n.advancesToEra === state.era + 1);
+  const tracked = nextGate ? [...currentEraNodes, nextGate] : currentEraNodes;
+  if (tracked.length === 0) return 1;
+
+  const totalPct = tracked.reduce((sum, n) => {
+    if (state.unlockedTechNodes.includes(n.id)) return sum + 100;
+    return sum + (state.techProgress[n.id] ?? 0);
+  }, 0);
+  return Math.min(1, Math.max(0, totalPct / (tracked.length * 100)));
 }

@@ -6,6 +6,7 @@ import {
 } from '../data/events';
 import { FIGURE_MAP } from '../data/figures';
 import { crystallizeOrRelayLegacy } from './lifespan';
+import { unlockTechNodeImmediately } from './techTree';
 import type {
   ActiveEventModal,
   BuildingInstance,
@@ -49,6 +50,9 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
 
   if (ev.minEra && state.era < ev.minEra) return null;
   if (ev.maxEra && state.era > ev.maxEra) return null;
+  if (ev.requiredTechNodeId && !state.unlockedTechNodes.includes(ev.requiredTechNodeId)) {
+    return null;
+  }
   if (ev.requiredRegime && state.regime !== ev.requiredRegime) return null;
   if (ev.maxStability !== undefined && state.stats.stability > ev.maxStability) return null;
   if (ev.minTech !== undefined && state.stats.tech < ev.minTech) return null;
@@ -321,6 +325,8 @@ export function applyEventChoice(
     civTags,
     buildings,
     wondersBuilt,
+    unlockedTechNodes: [...state.unlockedTechNodes],
+    techProgress: { ...state.techProgress },
     figures,
     legacyMonuments: state.legacyMonuments.map((m) => ({ ...m })),
     logs,
@@ -334,6 +340,26 @@ export function applyEventChoice(
     },
     activeEvent: null,
   };
+
+  if (eff.unlockTechNodeId) {
+    const breakLog = unlockTechNodeImmediately(
+      nextStateWorking,
+      eff.unlockTechNodeId,
+      modal.title,
+    );
+    if (breakLog) nextStateWorking.logs.push(breakLog);
+  } else if (
+    modal.eventId === 'emergent_revolution' &&
+    choice.id === 'flip_republic' &&
+    nextStateWorking.unlockedTechNodes.includes('steam_power')
+  ) {
+    const breakLog = unlockTechNodeImmediately(
+      nextStateWorking,
+      'enlightenment_constitution',
+      modal.title,
+    );
+    if (breakLog) nextStateWorking.logs.push(breakLog);
+  }
 
   if (eff.alchemyGamble) {
     const target =

@@ -1,6 +1,6 @@
 import type { CityState } from '../engine/types';
 
-export type BottomTab = 'town' | 'figures' | 'legacies' | 'codex';
+export type BottomTab = 'town' | 'tech' | 'figures' | 'codex';
 export type SpeedSetting = 0 | 1 | 2 | 4;
 
 interface BottomBookProps {
@@ -125,17 +125,17 @@ export function BottomBook({
         </button>
         <button
           type="button"
+          className={`bookmark-btn ${activeTab === 'tech' ? 'active' : ''}`}
+          onClick={() => onSelectTab('tech')}
+        >
+          🌳發展({state.unlockedTechNodes.length}/15)
+        </button>
+        <button
+          type="button"
           className={`bookmark-btn ${activeTab === 'figures' ? 'active' : ''}`}
           onClick={() => onSelectTab('figures')}
         >
           👤人物({livingCount})
-        </button>
-        <button
-          type="button"
-          className={`bookmark-btn ${activeTab === 'legacies' ? 'active' : ''}`}
-          onClick={() => onSelectTab('legacies')}
-        >
-          🪨遺產({state.legacyMonuments.length})
         </button>
         <button
           type="button"

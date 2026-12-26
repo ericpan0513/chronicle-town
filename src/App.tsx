@@ -25,6 +25,7 @@ import { EndingModal } from './ui/EndingModal';
 import { EventModal } from './ui/EventModal';
 import { InspectorSheet } from './ui/InspectorSheet';
 import { StartOverlay } from './ui/StartOverlay';
+import { TechTreeDrawer } from './ui/TechTreeDrawer';
 import { TopHud } from './ui/TopHud';
 
 export function App() {
@@ -155,7 +156,7 @@ export function App() {
 
   useEffect(() => {
     if (isPaused) return;
-    const intervalMs = Math.round(1200 / speed);
+    const intervalMs = Math.round(900 / speed);
     const id = window.setInterval(() => {
       setState((prev) => tickYear(prev));
     }, intervalMs);
@@ -256,6 +257,12 @@ export function App() {
           sfx.playPaperFlip();
           setDrawerMode('help');
         }}
+        onOpenTechTree={() => {
+          sfx.unlock();
+          sfx.playPaperFlip();
+          setActiveTab('tech');
+          setDrawerMode('tech');
+        }}
       />
 
       <section className="stage-wrap" aria-label="紙藝等角小島舞台">
@@ -316,6 +323,10 @@ export function App() {
         target={inspectTarget}
         onClose={() => setInspectTarget(null)}
       />
+
+      {drawerMode === 'tech' && (
+        <TechTreeDrawer state={state} onClose={handleCloseDrawer} />
+      )}
 
       <CodexDrawer
         mode={drawerMode}
