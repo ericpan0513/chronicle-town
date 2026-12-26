@@ -140,10 +140,11 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     expect(nextFeudal.stats.military).toBeGreaterThan(nextMerchant.stats.military);
     expect(nextMerchant.stats.tech).toBeGreaterThan(nextFeudal.stats.tech);
 
-    // Republic is immune to book_burning_purge!
+    // Republic is immune to book_burning_purge even after writing_chronicles!
     const repState = createInitialState({ rng: () => 0.5 });
     repState.regime = 'republic';
     repState.year = 25;
+    repState.unlockedTechNodes = ['writing_chronicles'];
     addLiving(repState, 'qin_shihuang');
     addLiving(repState, 'confucius');
     const ev = checkAndTriggerEvents(repState, () => 0.01);

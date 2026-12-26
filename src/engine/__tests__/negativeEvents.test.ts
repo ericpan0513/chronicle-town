@@ -75,11 +75,28 @@ describe('Negative Events, Ruler Clashes & Nation Split', () => {
     expect(afterWar.stats.stability).toBeLessThan(60);
   });
 
-  it('book burning purge rolls back active techProgress and reduces tech', () => {
+  it('book burning purge requires writing_chronicles + ambitious figure (never Gandhi or Stone Age) and rolls back techProgress', () => {
+    // Stone Age without writing_chronicles cannot burn books
+    const stoneAge = createInitialState({ rng: () => 0.5 });
+    stoneAge.year = 18;
+    addFigure(stoneAge, 'qin_shihuang');
+    addFigure(stoneAge, 'confucius');
+    expect(checkAndTriggerEvents(stoneAge, () => 0.01)?.eventId).not.toBe('book_burning_purge');
+
+    // Peaceful Gandhi + Marx must NEVER trigger book burning even after writing exists!
+    const gandhiState = createInitialState({ rng: () => 0.5 });
+    gandhiState.year = 31;
+    gandhiState.unlockedTechNodes = ['writing_chronicles'];
+    addFigure(gandhiState, 'gandhi');
+    addFigure(gandhiState, 'marx');
+    expect(checkAndTriggerEvents(gandhiState, () => 0.01)?.eventId).not.toBe('book_burning_purge');
+
+    // Ambitious Qin Shi Huang + Confucius after writing_chronicles triggers book burning
     const state = createInitialState({ rng: () => 0.5 });
     state.year = 18;
+    state.unlockedTechNodes = ['writing_chronicles'];
     state.stats.tech = 50;
-    state.techProgress.fire_and_tools = 60;
+    state.techProgress.city_state_law = 60;
     addFigure(state, 'qin_shihuang');
     addFigure(state, 'confucius');
 
@@ -89,7 +106,7 @@ describe('Negative Events, Ruler Clashes & Nation Split', () => {
 
     const afterBurn = applyEventChoice(state, 'burn_books', () => 0.5);
     expect(afterBurn.stats.tech).toBeLessThan(50);
-    expect(afterBurn.techProgress.fire_and_tools ?? 0).toBeLessThan(60);
+    expect(afterBurn.techProgress.city_state_law ?? 0).toBeLessThan(60);
   });
 
   it('plague outbreak slashes living figure lifespans and can kill elders', () => {

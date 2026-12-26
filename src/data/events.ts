@@ -1148,7 +1148,7 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     isNegative: true,
     repeatable: true,
     minYear: 14,
-    requireTwoPersonalities: ['ruler', 'ambitious', 'general'],
+    requireTwoPersonalities: ['ambitious', 'general'],
     chronicleTemplate:
       '史載：{year}年，一山不容二虎！{actorA}與{actorB}為爭奪{city}霸權於街頭布陣交鋒，火光映紅紙頁，全城被迫選邊站！',
     choices: [
@@ -1186,9 +1186,10 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     isNegative: true,
     repeatable: true,
     minYear: 12,
+    requiredTechNodeId: 'writing_chronicles',
     forbiddenRegimes: ['republic', 'anarchy_commune'],
     requirePersonalityPair: [
-      ['ruler', 'ambitious'],
+      ['ambitious'],
       ['philosopher', 'scientist', 'poet'],
     ],
     chronicleTemplate:
