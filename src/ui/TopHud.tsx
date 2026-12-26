@@ -30,7 +30,10 @@ export function TopHud({
         <div className="era-ribbon">
           <span className="era-title">{eraDef.name}</span>
           <span className="era-meta">第 {state.year} 年</span>
-          <span className="regime-pill">{REGIME_LABELS[state.regime]}</span>
+          <span className={`regime-pill ${state.regime === 'divided' ? 'divided' : ''}`}>
+            {state.regime === 'divided' ? '⚡ ' : ''}
+            {REGIME_LABELS[state.regime]}
+          </span>
         </div>
         <button
           type="button"

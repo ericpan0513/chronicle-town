@@ -14,17 +14,27 @@ export function EventModal({
   onResolveEndingOffer,
 }: EventModalProps) {
   if (event) {
+    const isDanger = Boolean(event.isNegative || event.isCrisis);
     return (
       <div className="modal-backdrop">
-        <div className="parchment-modal" role="dialog" aria-label={event.title}>
+        <div
+          className={`parchment-modal ${isDanger ? 'negative' : ''}`}
+          role="dialog"
+          aria-label={event.title}
+        >
           <h2 className="modal-title">
-            <span>{event.isCrisis ? '🔥' : '📜'} {event.title}</span>
-            <span className={`rarity-badge ${event.rarity}`}>{event.rarity}</span>
+            <span>
+              {event.unavoidable ? '⚡' : isDanger ? '🔥' : '📜'} {event.title}
+            </span>
+            <span className={`rarity-badge ${isDanger ? 'DANGER' : event.rarity}`}>
+              {event.unavoidable ? '無力回天' : isDanger ? '災厄' : event.rarity}
+            </span>
           </h2>
 
           {event.actorNames.length > 0 && (
             <p className="modal-subtitle">
               關鍵人物：{event.actorNames.join(' × ')}
+              {event.unavoidable ? ' · 歷史不可抗力' : ''}
             </p>
           )}
 
@@ -35,7 +45,7 @@ export function EventModal({
               <button
                 key={ch.id}
                 type="button"
-                className="choice-btn"
+                className={`choice-btn ${event.unavoidable ? 'unavoidable' : ''}`}
                 onClick={() => onChooseEvent(ch.id)}
               >
                 <span className="choice-label">{ch.label}</span>

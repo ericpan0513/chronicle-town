@@ -986,3 +986,295 @@ export const STABILITY_CRISIS_EVENT: EventDef = {
     },
   ],
 };
+
+// Negative, Conflict & Unavoidable Fate Events (real setbacks, nation splits, purges, plagues!)
+export const NEGATIVE_EVENTS: EventDef[] = [
+  {
+    id: 'empress_vs_khan',
+    title: '女皇大戰天可汗・帝國強行分裂！',
+    category: 'negative',
+    rarity: 'SSR',
+    isNegative: true,
+    unavoidable: true,
+    requiredFigureIds: ['wu_zetian', 'genghis_khan'],
+    chronicleTemplate:
+      '史載：{year}年，{actorA}欲立無字碑號令{city}，{actorB}卻策馬闖入大殿直言「石碑與城牆皆該踏平」！二人一言不合全面開戰，玩家根本攔不住，半座紙島當場分裂為南北二朝！',
+    choices: [
+      {
+        id: 'accept_split',
+        label: '（無奈嘆氣）史官含淚記下：帝國正式一分為二！',
+        hint: '無法阻止！政體→國家分裂、毀建築 2 座、繁榮 -30、安定 -20、研發進度倒退 15%',
+        effect: {
+          stats: { prosperity: -30, stability: -20, tech: -12, military: 10 },
+          setRegime: 'divided',
+          addCivTag: 'martial',
+          destroyAnyBuildingCount: 2,
+          techProgressPenalty: 15,
+          chronicleResult: '女皇與可汗各據半壁紙島，城內從此陷入分裂內耗，直到後世重歸一統！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'assassination_ides',
+    title: '元老院血案・突襲刺殺！',
+    category: 'negative',
+    rarity: 'SSR',
+    isNegative: true,
+    unavoidable: true,
+    repeatable: true,
+    requireRulerRival: true,
+    chronicleTemplate:
+      '史載：{year}年，議事廳暗影晃動，宿敵{actorB}竟趁眾人不備拔出匕首直刺{actorA}！{actorA}回首驚呼：「連你也要背叛我嗎？！」一切發生得太快，無人來得及阻止！',
+    choices: [
+      {
+        id: 'witness_assassination',
+        label: '（無力回天）眼睜睜看著君主殞命於血泊之中……',
+        hint: '無法阻止！{actorA} 當場遇刺身亡（觸發遺產）、政體翻轉、安定 -18、繁榮 -18',
+        effect: {
+          stats: { stability: -18, prosperity: -18 },
+          setRegime: 'feudal',
+          killActorRole: 'primary',
+          chronicleResult: '一代君主命喪議事廳，群龍無首之下，小島陷入動盪與權力洗牌！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'empire_civil_war',
+    title: '雙雄爭霸・全面內戰！',
+    category: 'negative',
+    rarity: 'SSR',
+    isNegative: true,
+    repeatable: true,
+    minYear: 14,
+    requireTwoPersonalities: ['ruler', 'ambitious', 'general'],
+    chronicleTemplate:
+      '史載：{year}年，一山不容二虎！{actorA}與{actorB}為爭奪{city}霸權於街頭布陣交鋒，火光映紅紙頁，全城被迫選邊站！',
+    choices: [
+      {
+        id: 'split_empire',
+        label: '承認南北分治，割地停火保命',
+        hint: '政體→國家分裂（產出下降）、毀建築 1 座、繁榮 -28、安定 -18、研發倒退 12%',
+        effect: {
+          stats: { prosperity: -28, stability: -18, tech: -10 },
+          setRegime: 'divided',
+          addCivTag: 'martial',
+          destroyAnyBuildingCount: 1,
+          techProgressPenalty: 12,
+          chronicleResult: '雙方畫街而治，小島正式分裂，商旅斷絕、民心惶惶！',
+        },
+      },
+      {
+        id: 'blood_war',
+        label: '血戰到底！決出唯一霸主（極慘烈）',
+        hint: '毀建築 2 座、繁榮 -24、安定 -22，且 {actorB} 戰敗陣亡／遭放逐！',
+        effect: {
+          stats: { prosperity: -24, stability: -22, military: 14 },
+          destroyAnyBuildingCount: 2,
+          killActorRole: 'secondary',
+          chronicleResult: '血戰三日三夜，勝者踏過瓦礫獨掌大權，敗者黯然退出歷史舞台！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'book_burning_purge',
+    title: '焚書坑儒・思想大肅清！',
+    category: 'negative',
+    rarity: 'SR',
+    isNegative: true,
+    repeatable: true,
+    minYear: 12,
+    requirePersonalityPair: [
+      ['ruler', 'ambitious'],
+      ['philosopher', 'scientist', 'poet'],
+    ],
+    chronicleTemplate:
+      '史載：{year}年，{actorA}怒斥{actorB}「以古非今、妖言惑眾」，下令查封工坊與書肆，於廣場架起大火堆焚燒全城手稿與藍圖！',
+    choices: [
+      {
+        id: 'burn_books',
+        label: '執行焚書令，以高壓鐵腕換秩序',
+        hint: '科技 -28、研發進度倒退 25%、毀建築 1 座，換得安定 +8、武力 +10',
+        effect: {
+          stats: { tech: -28, stability: 8, military: 10 },
+          destroyAnyBuildingCount: 1,
+          techProgressPenalty: 25,
+          chronicleResult: '熊熊烈火吞噬數代手稿，全城科技大幅倒退，學者噤若寒蟬！',
+        },
+      },
+      {
+        id: 'resist_purge',
+        label: '學者連夜抗命搶救典籍（民亂四起）',
+        hint: '安定 -22、繁榮 -16，保住大半科技但朝野徹底撕裂',
+        effect: {
+          stats: { stability: -22, prosperity: -16, tech: -6 },
+          chronicleResult: '眾人拼死從火場搶出殘卷，然城內對立激化、秩序大亂！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'black_plague_outbreak',
+    title: '黑死病來襲・大瘟疫席捲紙島！',
+    category: 'negative',
+    rarity: 'SR',
+    isNegative: true,
+    repeatable: true,
+    minYear: 22,
+    minLivingPop: 3,
+    forbiddenTechNodeId: 'modern_public_health',
+    chronicleTemplate:
+      '史載：{year}年，異國商船帶來惡疾，{city}街巷驟起黑斑熱病！現代公衛未立，群醫束手無策，城內人心惶惶！',
+    choices: [
+      {
+        id: 'lockdown_city',
+        label: '果斷封城隔離，全面停工抗疫',
+        hint: '繁榮 -32、科技 -14、安定 -10，但可保住名人壽命',
+        effect: {
+          stats: { prosperity: -32, tech: -14, stability: -10 },
+          chronicleResult: '市集空無一人、工坊全面熄火，經濟元氣大傷，總算熬過疫潮。',
+        },
+      },
+      {
+        id: 'ignore_quarantine',
+        label: '硬撐不停市，設壇祈求神明保佑',
+        hint: '安定 -18、加入「迷信」、全體在世名人折壽 12 年（高齡者恐病逝！）',
+        effect: {
+          stats: { stability: -18, prosperity: -10 },
+          addCivTag: 'superstitious',
+          lifePenaltyAll: 12,
+          chronicleResult: '疫病在人潮中迅速蔓延，多位先賢染疾折壽，街頭哀鴻遍野！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'early_famine_drought',
+    title: '赤地千里・大旱饑荒！',
+    category: 'negative',
+    rarity: 'R',
+    isNegative: true,
+    repeatable: true,
+    minYear: 10,
+    maxEra: 3,
+    forbiddenTechNodeId: 'steam_power',
+    chronicleTemplate:
+      '史載：{year}年，天降酷旱百日無雨，{city}河床龜裂、田畝顆粒無收，饑民湧上街頭搶糧！',
+    choices: [
+      {
+        id: 'open_granary',
+        label: '傾庫開倉賑災（經濟大失血）',
+        hint: '繁榮 -26、科技 -8、安定 -4',
+        effect: {
+          stats: { prosperity: -26, tech: -8, stability: -4 },
+          chronicleResult: '庫存銀糧見底、諸多工程被迫停擺，所幸未釀成大規模民變。',
+        },
+      },
+      {
+        id: 'levy_rations',
+        label: '強徵口糧保住研發與軍備',
+        hint: '安定 -22、毀建築 1 座、全體在世名人折壽 5 年',
+        effect: {
+          stats: { stability: -22 },
+          destroyAnyBuildingCount: 1,
+          lifePenaltyAll: 5,
+          chronicleResult: '饑民憤而焚毀糧倉，城內怨聲載道，民生凋敝！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'financial_bubble_crash',
+    title: '鬱金香泡沫・金融大崩盤！',
+    category: 'negative',
+    rarity: 'SR',
+    isNegative: true,
+    repeatable: true,
+    minYear: 35,
+    minProsperity: 90,
+    chronicleTemplate:
+      '史載：{year}年，{actorA}帶頭炒作「奇異球莖與紙島期貨」，全民借貸梭哈，不料一夜泡沫破滅，市集哀號震天！',
+    choices: [
+      {
+        id: 'print_money',
+        label: '官府硬印紙鈔救市（惡性通膨）',
+        hint: '繁榮 -42、安定 -16、科技 -8',
+        effect: {
+          stats: { prosperity: -42, stability: -16, tech: -8 },
+          chronicleResult: '物價一夜暴漲十倍，買塊烤肉得推一車紙幣！',
+        },
+      },
+      {
+        id: 'let_bankrupt',
+        label: '任其破產清算（商號接連倒閉）',
+        hint: '繁榮 -28、毀建築 2 座、安定 -14',
+        effect: {
+          stats: { prosperity: -28, stability: -14 },
+          destroyAnyBuildingCount: 2,
+          chronicleResult: '商舖紛紛拉下鐵門倒閉，繁華街景瞬間冷清大半！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'meteor_earthquake',
+    title: '天降災厄・地動山搖！',
+    category: 'negative',
+    rarity: 'SR',
+    isNegative: true,
+    unavoidable: true,
+    repeatable: true,
+    minYear: 28,
+    maxEra: 4,
+    chronicleTemplate:
+      '史載：{year}年，地底忽傳雷鳴，整座{city}紙島劇烈震顫、折痕迸裂！天災無情，縱有千古奇才亦無力回天！',
+    choices: [
+      {
+        id: 'endure_quake',
+        label: '（咬牙承受）天災難違，全城含淚清理瓦礫',
+        hint: '無法阻止！毀建築 2 座、繁榮 -22、安定 -16',
+        effect: {
+          stats: { prosperity: -22, stability: -16 },
+          destroyAnyBuildingCount: 2,
+          chronicleResult: '屋舍倒塌、煙塵漫天，幸存島民於廢墟中重新點起火把。',
+        },
+      },
+    ],
+  },
+];
+
+// Reunification event to recover from 'divided' nation split
+export const REUNIFY_EVENT: EventDef = {
+  id: 'reunify_divided_nation',
+  title: '分久必合・重歸一統之機！',
+  category: 'emergent',
+  rarity: 'SR',
+  repeatable: true,
+  requiredRegime: 'divided',
+  chronicleTemplate:
+    '史載：{year}年，{city}歷經分裂內耗，百姓厭戰已久！{actorA}見時機成熟，提出結束南北對峙的最終方案。',
+  choices: [
+    {
+      id: 'military_reunify',
+      label: '以武力雷霆統一！（恢復中央集權）',
+      hint: '政體→君主專制、安定 +18、武力 -10、結束分裂減益',
+      effect: {
+        stats: { stability: 18, military: -10 },
+        setRegime: 'monarchy',
+        chronicleResult: '鐵騎掃平割據，破碎紙島終於重歸一統！',
+      },
+    },
+    {
+      id: 'peace_federation',
+      label: '簽訂和平聯邦條約',
+      hint: '政體→共和體制、安定 +16、繁榮 -14、結束分裂減益',
+      effect: {
+        stats: { stability: 16, prosperity: -14, tech: 10 },
+        setRegime: 'republic',
+        chronicleResult: '南北雙方握手言和，化干戈為玉帛，共同重建家園！',
+      },
+    },
+  ],
+};

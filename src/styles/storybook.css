@@ -973,3 +973,25 @@ body,
   border-right: 2px solid #7a5c3d;
   border-radius: 0 0 4px 4px;
 }
+
+/* ===== NEGATIVE / UNAVOIDABLE FATE & DIVIDED REGIME ALERTS ===== */
+.regime-pill.divided {
+  background: #a42222;
+  color: #fff4e0;
+  animation: gentle-pulse 1.2s infinite;
+}
+
+.parchment-modal.negative {
+  border-color: #8f1f1f;
+  background: linear-gradient(180deg, #fcf0e6 0%, #efd3be 100%);
+  box-shadow: 0 0 0 2px rgba(158, 42, 43, 0.35), 0 12px 32px rgba(40, 10, 8, 0.55);
+}
+
+.rarity-badge.DANGER {
+  background: linear-gradient(135deg, #b82525, #5e1111);
+}
+
+.choice-btn.unavoidable {
+  border-color: #8f1f1f;
+  background: linear-gradient(180deg, #fdeee4 0%, #f1cfc0 100%);
+}

@@ -4,6 +4,7 @@ export type RegimeTag =
   | 'tribal'
   | 'monarchy'
   | 'feudal'
+  | 'divided'
   | 'republic'
   | 'merchant_league'
   | 'technocracy';
@@ -281,10 +282,14 @@ export interface EventChoiceEffect {
   buildWonderId?: string;
   unlockTechNodeId?: TechNodeId;
   destroyHousingCount?: number;
+  destroyAnyBuildingCount?: number;
   grantDraftCharges?: number;
   advanceEraBoost?: number;
   alchemyGamble?: boolean; // Qin Shi Huang repeatable immortality gamble
-  killActorRole?: 'secondary';
+  killActorRole?: 'primary' | 'secondary';
+  lifePenaltyAll?: number;
+  lifePenaltyActor?: number;
+  techProgressPenalty?: number;
   sacrificeWonder?: boolean;
   chronicleResult: string;
 }
@@ -299,16 +304,24 @@ export interface EventChoice {
 export interface EventDef {
   id: string;
   title: string;
-  category: 'curated' | 'emergent' | 'crisis' | 'friction';
+  category: 'curated' | 'emergent' | 'crisis' | 'friction' | 'negative';
   rarity: Rarity;
+  isNegative?: boolean;
+  unavoidable?: boolean;
   repeatable?: boolean;
   minEra?: EraId;
   maxEra?: EraId;
+  minYear?: number;
+  minLivingPop?: number;
   requiredTechNodeId?: TechNodeId;
+  forbiddenTechNodeId?: TechNodeId;
   requiredFigureIds?: string[];
   optionalBonusFigureId?: string;
   requiredTags?: LegacyTagId[];
   requiredPersonalities?: PersonalityTag[];
+  requireTwoPersonalities?: PersonalityTag[];
+  requirePersonalityPair?: [PersonalityTag[], PersonalityTag[]];
+  requireRulerRival?: boolean;
   requiredRegime?: RegimeTag;
   maxStability?: number;
   minTech?: number;
@@ -325,6 +338,8 @@ export interface ActiveEventModal {
   title: string;
   category: EventDef['category'];
   rarity: Rarity;
+  isNegative?: boolean;
+  unavoidable?: boolean;
   chronicleText: string;
   actorNames: string[];
   actorUids: string[];

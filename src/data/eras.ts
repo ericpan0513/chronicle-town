@@ -66,6 +66,7 @@ export const REGIME_LABELS: Record<RegimeTag, string> = {
   tribal: '部落制',
   monarchy: '君主專制',
   feudal: '藩鎮割據',
+  divided: '國家分裂',
   republic: '共和體制',
   merchant_league: '商業聯邦',
   technocracy: '科技烏托邦',

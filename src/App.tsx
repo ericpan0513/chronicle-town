@@ -81,7 +81,7 @@ export function App() {
     }
     const currEvId = state.activeEvent?.eventId ?? null;
     if (currEvId && currEvId !== prevEventRef.current) {
-      if (state.activeEvent?.isCrisis) sfx.playCrisisBell();
+      if (state.activeEvent?.isCrisis || state.activeEvent?.isNegative) sfx.playCrisisBell();
       else sfx.playPaperFlip();
     }
     prevEventRef.current = currEvId;

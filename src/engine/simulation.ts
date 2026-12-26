@@ -415,6 +415,13 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
   stabilityDelta -= activeRivals * 0.25;
   militaryGain += activeRivals * 0.2;
 
+  // Divided nation suffers ongoing civil-split drag until reunified
+  if (next.regime === 'divided') {
+    techGain *= 0.65;
+    prosperityGain *= 0.65;
+    stabilityDelta -= 0.8;
+  }
+
   // Apply stat changes
   next.stats.tech = Math.max(0, Number((next.stats.tech + techGain).toFixed(1)));
   next.stats.prosperity = Math.max(0, Number((next.stats.prosperity + prosperityGain).toFixed(1)));
