@@ -145,26 +145,27 @@ export function renderChroniclePoster(
   // Selected 5 Historical Chronicle Highlights
   ctx.textAlign = 'left';
   ctx.fillStyle = '#7c2b22';
-  ctx.font = 'bold 30px "Noto Serif TC", serif';
-  ctx.fillText('📜 本局歪史大事記', 78, 622);
+  ctx.font = 'bold 28px "Noto Serif TC", serif';
+  ctx.fillText('📜 本局歪史大事記', 78, 610);
 
   const chronicleLogs = state.logs
     .filter((l) => l.highlight || l.kind === 'chronicle' || l.kind === 'wonder' || l.kind === 'era')
     .slice(-5);
 
-  let cy = 668;
+  let cy = 652;
   for (const log of chronicleLogs) {
+    if (cy > 975) break;
     ctx.fillStyle = '#9e2a2b';
-    ctx.font = 'bold 22px "Noto Serif TC", serif';
+    ctx.font = 'bold 21px "Noto Serif TC", serif';
     ctx.fillText(`【第 ${log.year} 年】`, 78, cy);
 
     ctx.fillStyle = '#332215';
-    ctx.font = '22px "Noto Serif TC", serif';
+    ctx.font = '21px "Noto Serif TC", serif';
     const lines = wrapChineseLines(ctx, log.text, 620, 2);
     lines.forEach((ln, idx) => {
-      ctx.fillText(ln, 206, cy + idx * 30);
+      ctx.fillText(ln, 206, cy + idx * 26);
     });
-    cy += Math.max(58, lines.length * 30 + 22);
+    cy += Math.max(50, lines.length * 26 + 14);
   }
 
   // MVP Figure & Wonders Footer Card

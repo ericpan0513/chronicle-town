@@ -22,13 +22,17 @@ export function BottomBook({
   onSelectTab,
   onOpenChronicle,
 }: BottomBookProps) {
-  const recentLogs = state.logs.slice(-3).reverse();
+  const recentLogs = state.logs.slice(-2).reverse();
   const livingCount = state.figures.filter((f) => f.alive).length;
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const pct = state.draftCharges > 0 ? 1 : Math.min(1, state.draftProgress / 100);
   const dashOffset = circumference * (1 - pct);
-  const canDraft = state.draftCharges > 0 && !state.completedEndingId;
+  const canDraft =
+    state.draftCharges > 0 &&
+    !state.completedEndingId &&
+    !state.activeEvent &&
+    !state.pendingEndingOffer;
 
   return (
     <section className="bottom-book-wrap">
@@ -44,7 +48,7 @@ export function BottomBook({
         >
           <div className="chronicle-header">
             <span>📖 {state.cityName}編年史</span>
-            <span>點擊展開 ↗</span>
+            <span>全部 ↗</span>
           </div>
           {recentLogs.map((log) => (
             <div
@@ -95,20 +99,20 @@ export function BottomBook({
               <span className="wax-charge-badge">{state.draftCharges}</span>
             )}
           </button>
-
-          <div className="speed-bar" role="group" aria-label="時間倍速">
-            {([0, 1, 2, 4] as SpeedSetting[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`speed-btn ${speed === s ? 'active' : ''}`}
-                onClick={() => onSelectSpeed(s)}
-              >
-                {s === 0 ? '⏸' : `${s}x`}
-              </button>
-            ))}
-          </div>
         </div>
+      </div>
+
+      <div className="speed-bar" role="group" aria-label="時間倍速">
+        {([0, 1, 2, 4] as SpeedSetting[]).map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`speed-btn ${speed === s ? 'active' : ''}`}
+            onClick={() => onSelectSpeed(s)}
+          >
+            {s === 0 ? '⏸ 暫停' : `${s}x 速`}
+          </button>
+        ))}
       </div>
 
       <nav className="bookmark-nav" aria-label="底部功能書籤">

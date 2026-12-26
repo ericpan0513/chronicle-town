@@ -25,6 +25,9 @@ export function CodexDrawer({
   const [codexSub, setCodexSub] = useState<'figures' | 'wonders' | 'events' | 'endings'>('figures');
 
   if (!mode || mode === 'town') return null;
+  const curatedEventCount = CURATED_EVENTS.filter((e) =>
+    meta.triggeredEventIds.includes(e.id),
+  ).length;
 
   return (
     <div className="modal-backdrop sheet-align" onClick={onClose}>
@@ -33,7 +36,7 @@ export function CodexDrawer({
           <>
             <h3 className="modal-title">
               <span>👤 城內歷史名人</span>
-              <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+              <button type="button" className="secondary-btn" onClick={onClose}>
                 關閉
               </button>
             </h3>
@@ -95,7 +98,7 @@ export function CodexDrawer({
           <>
             <h3 className="modal-title">
               <span>🪨 城市思想遺碑（{state.legacyMonuments.length}/5）</span>
-              <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+              <button type="button" className="secondary-btn" onClick={onClose}>
                 關閉
               </button>
             </h3>
@@ -143,7 +146,7 @@ export function CodexDrawer({
           <>
             <h3 className="modal-title">
               <span>📚 局外歪史博物館</span>
-              <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+              <button type="button" className="secondary-btn" onClick={onClose}>
                 關閉
               </button>
             </h3>
@@ -167,7 +170,7 @@ export function CodexDrawer({
                 className={`pill-tab ${codexSub === 'events' ? 'active' : ''}`}
                 onClick={() => setCodexSub('events')}
               >
-                事件 {meta.triggeredEventIds.length}/18
+                事件 {curatedEventCount}/18
               </button>
               <button
                 type="button"
@@ -264,7 +267,7 @@ export function CodexDrawer({
           <>
             <h3 className="modal-title">
               <span>📖 {state.cityName}・完整歪史編年史</span>
-              <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+              <button type="button" className="secondary-btn" onClick={onClose}>
                 關閉
               </button>
             </h3>
@@ -288,7 +291,7 @@ export function CodexDrawer({
           <>
             <h3 className="modal-title">
               <span>📜 《紙上歪史》快速指南</span>
-              <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+              <button type="button" className="secondary-btn" onClick={onClose}>
                 開始吃瓜
               </button>
             </h3>

@@ -52,7 +52,7 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
                 {def?.title} · 原生{def ? getEraDef(def.nativeEra).shortName : ''}
               </small>
             </span>
-            <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+            <button type="button" className="secondary-btn" onClick={onClose}>
               關閉
             </button>
           </h3>
@@ -129,7 +129,7 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
         <div className="parchment-sheet" onClick={(e) => e.stopPropagation()}>
           <h3 className="modal-title">
             <span>{wDef ? '🏛️ 歷史奇觀' : '🏠 紙藝建築'}：{b.name}</span>
-            <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+            <button type="button" className="secondary-btn" onClick={onClose}>
               關閉
             </button>
           </h3>
@@ -156,7 +156,7 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
       <div className="parchment-sheet" onClick={(e) => e.stopPropagation()}>
         <h3 className="modal-title">
           <span>🪨 思想遺碑：{tDef.icon} {tDef.name}</span>
-          <button type="button" className="secondary-btn" style={{ minHeight: 34, padding: '4px 10px' }} onClick={onClose}>
+          <button type="button" className="secondary-btn" onClick={onClose}>
             關閉
           </button>
         </h3>

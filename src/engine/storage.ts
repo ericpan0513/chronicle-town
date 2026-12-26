@@ -1,3 +1,4 @@
+import { LEGACY_TAG_DEFS } from '../data/figures';
 import type { CityState, EraId, LegacyTagId, MetaSave } from './types';
 
 export const META_STORAGE_KEY = 'chronicle_town_meta_v1';
@@ -16,6 +17,20 @@ export function createDefaultMetaSave(): MetaSave {
   };
 }
 
+function sanitizeNonNegInt(val: unknown, fallback = 0): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(0, Math.trunc(val));
+}
+
+function sanitizeStringArray(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  return val.filter((item): item is string => typeof item === 'string');
+}
+
+export function isPersistableEventId(id: string): boolean {
+  return !id.startsWith('friction_');
+}
+
 export function loadMetaSave(): MetaSave {
   try {
     if (typeof localStorage === 'undefined') return createDefaultMetaSave();
@@ -23,24 +38,29 @@ export function loadMetaSave(): MetaSave {
     if (!raw) return createDefaultMetaSave();
     const parsed = JSON.parse(raw) as Partial<MetaSave>;
     if (!parsed || typeof parsed !== 'object') return createDefaultMetaSave();
+
+    const rawEra =
+      typeof parsed.highestEra === 'number' && Number.isFinite(parsed.highestEra)
+        ? Math.trunc(parsed.highestEra)
+        : 1;
+    const highestEra = Math.max(1, Math.min(5, rawEra)) as EraId;
+
+    const unlockedLegacyTags = sanitizeStringArray(parsed.unlockedLegacyTags).filter(
+      (id): id is LegacyTagId => Object.prototype.hasOwnProperty.call(LEGACY_TAG_DEFS, id),
+    );
+
     return {
       version: 1,
-      runsCompleted: typeof parsed.runsCompleted === 'number' ? parsed.runsCompleted : 0,
-      highestEra: (typeof parsed.highestEra === 'number'
-        ? Math.max(1, Math.min(5, parsed.highestEra))
-        : 1) as EraId,
-      seenFigureIds: Array.isArray(parsed.seenFigureIds) ? parsed.seenFigureIds : [],
-      unlockedLegacyTags: Array.isArray(parsed.unlockedLegacyTags)
-        ? (parsed.unlockedLegacyTags as LegacyTagId[])
-        : [],
-      triggeredEventIds: Array.isArray(parsed.triggeredEventIds)
-        ? parsed.triggeredEventIds
-        : [],
-      builtWonderIds: Array.isArray(parsed.builtWonderIds) ? parsed.builtWonderIds : [],
-      unlockedEndingIds: Array.isArray(parsed.unlockedEndingIds)
-        ? parsed.unlockedEndingIds
-        : [],
-      bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
+      runsCompleted: sanitizeNonNegInt(parsed.runsCompleted, 0),
+      highestEra,
+      seenFigureIds: sanitizeStringArray(parsed.seenFigureIds),
+      unlockedLegacyTags,
+      triggeredEventIds: sanitizeStringArray(parsed.triggeredEventIds).filter(
+        isPersistableEventId,
+      ),
+      builtWonderIds: sanitizeStringArray(parsed.builtWonderIds),
+      unlockedEndingIds: sanitizeStringArray(parsed.unlockedEndingIds),
+      bestScore: sanitizeNonNegInt(parsed.bestScore, 0),
     };
   } catch {
     return createDefaultMetaSave();
@@ -62,7 +82,7 @@ export function computeRunScore(state: CityState): number {
       state.stats.prosperity * 1.5 +
       state.stats.military +
       state.wondersBuilt.length * 120 +
-      state.triggeredEvents.length * 80 +
+      state.triggeredEvents.filter(isPersistableEventId).length * 80 +
       state.era * 150,
   );
 }
@@ -84,9 +104,13 @@ export function recordRunToMeta(
     ...meta.unlockedLegacyTags,
     ...state.figures.map((f) => f.nativeTag),
     ...state.legacyMonuments.map((m) => m.tagId),
-  ]);
+  ]).filter((id) => Object.prototype.hasOwnProperty.call(LEGACY_TAG_DEFS, id));
 
-  const triggeredEventIds = uniq([...meta.triggeredEventIds, ...state.triggeredEvents]);
+  const triggeredEventIds = uniq([
+    ...meta.triggeredEventIds,
+    ...state.triggeredEvents,
+  ]).filter(isPersistableEventId);
+
   const builtWonderIds = uniq([...meta.builtWonderIds, ...state.wondersBuilt]);
   const unlockedEndingIds = uniq([...meta.unlockedEndingIds, endingId]);
   const score = computeRunScore(state);

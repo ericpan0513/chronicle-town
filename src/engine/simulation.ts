@@ -137,8 +137,14 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
 }
 
 export function openNextDraft(state: CityState, rng: RngFn = Math.random): CityState {
-  // Guard against double-tap or calling without charges
-  if (state.activeDraft || state.draftCharges <= 0 || state.completedEndingId) {
+  // Guard against double-tap, concurrent event/ending modals, or empty charges
+  if (
+    state.activeDraft ||
+    state.activeEvent ||
+    state.pendingEndingOffer ||
+    state.draftCharges <= 0 ||
+    state.completedEndingId
+  ) {
     return state;
   }
   const livingCount = state.figures.filter((f) => f.alive).length;
@@ -160,14 +166,16 @@ export function resolveEndingOffer(state: CityState, accept: boolean): CityState
       completedEndingId: endingId,
     };
   }
+  const logUid = state.nextUid;
   return {
     ...state,
+    nextUid: logUid + 1,
     pendingEndingOffer: null,
     dismissedEndings: [...state.dismissedEndings, endingId],
     logs: [
       ...state.logs,
       {
-        id: `log_${state.nextUid++}`,
+        id: `log_${logUid}`,
         year: state.year,
         era: state.era,
         kind: 'casual',
@@ -393,8 +401,11 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     stabilityDelta += (tDef.statBonus.stability ?? 0) * 0.12;
   }
 
-  // Rivals boost drama (tech/mil) while slightly stressing stability
-  const activeRivals = next.relations.filter((r) => r.type === 'rival').length;
+  // Living rivals boost drama (tech/mil) while slightly stressing stability
+  const livingUids = new Set(living.map((f) => f.uid));
+  const activeRivals = next.relations.filter(
+    (r) => r.type === 'rival' && livingUids.has(r.aUid) && livingUids.has(r.bUid),
+  ).length;
   stabilityDelta -= activeRivals * 0.25;
   militaryGain += activeRivals * 0.2;
 

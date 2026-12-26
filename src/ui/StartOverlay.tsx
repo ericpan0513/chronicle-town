@@ -96,6 +96,7 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
             </button>
             {meta.unlockedLegacyTags.slice(0, 5).map((tagId) => {
               const t = LEGACY_TAG_DEFS[tagId];
+              if (!t) return null;
               return (
                 <button
                   key={tagId}

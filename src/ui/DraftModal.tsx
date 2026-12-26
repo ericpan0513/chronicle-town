@@ -7,16 +7,23 @@ interface DraftModalProps {
   onSelect: (figureId: string) => void;
   onSkip: () => void;
   onReroll: () => void;
+  onCancelRefund: () => void;
 }
 
-export function DraftModal({ state, onSelect, onSkip, onReroll }: DraftModalProps) {
+export function DraftModal({
+  state,
+  onSelect,
+  onSkip,
+  onReroll,
+  onCancelRefund,
+}: DraftModalProps) {
   const offer = state.activeDraft;
   if (!offer) return null;
 
   const eraDef = getEraDef(state.era);
   const livingCount = state.figures.filter((f) => f.alive).length;
   const isPopFull = livingCount >= eraDef.popCap && !offer.isEmergency;
-  const canReroll = state.freeRerolls > 0 || state.stats.prosperity >= 15;
+  const canReroll = !isPopFull && (state.freeRerolls > 0 || state.stats.prosperity >= 15);
 
   return (
     <div className="modal-backdrop">
@@ -29,7 +36,7 @@ export function DraftModal({ state, onSelect, onSkip, onReroll }: DraftModalProp
         </h2>
         <p className="modal-subtitle">
           {isPopFull
-            ? '小島人口已達本時代上限！可先跳過換取繁榮與安定，等時代升級再擴編。'
+            ? '小島人口已達本時代上限！可保留招募令先返回，或換取 +15 繁榮與安定。'
             : offer.isEmergency
               ? '時空裂縫開啟！快選一位名人空降紙島延續香火！'
               : '請挑選一位歷史人物放上紙藝小島，看他們如何改寫歷史：'}
@@ -90,16 +97,22 @@ export function DraftModal({ state, onSelect, onSkip, onReroll }: DraftModalProp
         </div>
 
         <div className="draft-footer-row">
-          <button
-            type="button"
-            className="secondary-btn"
-            disabled={!canReroll}
-            onClick={onReroll}
-          >
-            🎲 重骰（{state.freeRerolls > 0 ? `免費剩 ${state.freeRerolls}` : '15 繁榮'}）
-          </button>
+          {isPopFull ? (
+            <button type="button" className="secondary-btn" onClick={onCancelRefund}>
+              ↩️ 保留招募令返回
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="secondary-btn"
+              disabled={!canReroll}
+              onClick={onReroll}
+            >
+              🎲 重骰（{state.freeRerolls > 0 ? `免費剩 ${state.freeRerolls}` : '15 繁榮'}）
+            </button>
+          )}
           <button type="button" className="secondary-btn" onClick={onSkip}>
-            跳過（+15 繁榮/安定）
+            換獎勵（+15 繁榮/安定）
           </button>
         </div>
       </div>

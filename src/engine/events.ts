@@ -254,6 +254,7 @@ export function applyEventChoice(
   let buildings = [...state.buildings];
   let wondersBuilt = [...state.wondersBuilt];
   const logs = [...state.logs];
+  let nextUid = state.nextUid;
 
   if (eff.destroyHousingCount && eff.destroyHousingCount > 0) {
     let removed = 0;
@@ -281,7 +282,7 @@ export function applyEventChoice(
       }
       if (tile) {
         const wonderBuilding: BuildingInstance = {
-          id: `bld_${state.nextUid++}`,
+          id: `bld_${nextUid++}`,
           kind: 'wonder',
           name: wDef.name,
           wonderId: wDef.id,
@@ -295,7 +296,7 @@ export function applyEventChoice(
         buildings.push(wonderBuilding);
       }
       logs.push({
-        id: `log_${state.nextUid++}`,
+        id: `log_${nextUid++}`,
         year: state.year,
         era: state.era,
         kind: 'wonder',
@@ -308,8 +309,12 @@ export function applyEventChoice(
   // Handle Qin Shi Huang repeatable immortality alchemy gamble
   const figures = state.figures.map((f) => ({ ...f }));
   let extraResultText = '';
+  const shouldRecordEvent =
+    !modal.eventId.startsWith('friction_') && !state.triggeredEvents.includes(modal.eventId);
+
   const nextStateWorking: CityState = {
     ...state,
+    nextUid,
     stats: nextStats,
     regime,
     regimeFlipCount,
@@ -317,11 +322,12 @@ export function applyEventChoice(
     buildings,
     wondersBuilt,
     figures,
+    legacyMonuments: state.legacyMonuments.map((m) => ({ ...m })),
     logs,
     draftCharges: state.draftCharges + (eff.grantDraftCharges ?? 0),
-    triggeredEvents: state.triggeredEvents.includes(modal.eventId)
-      ? state.triggeredEvents
-      : [...state.triggeredEvents, modal.eventId],
+    triggeredEvents: shouldRecordEvent
+      ? [...state.triggeredEvents, modal.eventId]
+      : [...state.triggeredEvents],
     eventCooldowns: {
       ...state.eventCooldowns,
       [modal.eventId]: modal.eventId === 'qin_immortal_elixir' ? 18 : 26,

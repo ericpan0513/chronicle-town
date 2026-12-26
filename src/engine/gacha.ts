@@ -117,9 +117,10 @@ export function selectDraftFigure(
   const maxLifespan = computeInitialLifespan(def, state.era, perkLifespanBonus);
   const tile = findFreeWalkTile(state, rng);
   const initialAge = 18 + Math.floor(rng() * 10);
+  let nextUid = state.nextUid;
 
   const inst: FigureInstance = {
-    uid: `fig_${state.nextUid++}`,
+    uid: `fig_${nextUid++}`,
     figureId: def.id,
     name: option.displayName,
     generation: option.generation,
@@ -157,6 +158,7 @@ export function selectDraftFigure(
 
   return {
     ...state,
+    nextUid: nextUid + 1,
     figures: [...state.figures, inst],
     appearedFigureIds,
     figureAppearCount,
@@ -164,7 +166,7 @@ export function selectDraftFigure(
     logs: [
       ...state.logs,
       {
-        id: `log_${state.nextUid++}`,
+        id: `log_${nextUid}`,
         year: state.year,
         era: state.era,
         kind: 'casual',
@@ -176,8 +178,10 @@ export function selectDraftFigure(
 
 export function skipDraft(state: CityState): CityState {
   if (!state.activeDraft) return state;
+  const logUid = state.nextUid;
   return {
     ...state,
+    nextUid: logUid + 1,
     activeDraft: null,
     stats: {
       ...state.stats,
@@ -187,13 +191,22 @@ export function skipDraft(state: CityState): CityState {
     logs: [
       ...state.logs,
       {
-        id: `log_${state.nextUid++}`,
+        id: `log_${logUid}`,
         year: state.year,
         era: state.era,
         kind: 'casual',
         text: '本次暫不招募新人，改為發放市民加菜金（繁榮 +15、安定 +15）。',
       },
     ],
+  };
+}
+
+export function cancelDraftWithRefund(state: CityState): CityState {
+  if (!state.activeDraft) return state;
+  return {
+    ...state,
+    activeDraft: null,
+    draftCharges: state.draftCharges + 1,
   };
 }
 

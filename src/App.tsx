@@ -2,14 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sfx } from './audio/sfx';
 import { CIV_TAG_LABELS } from './data/eras';
 import { applyEventChoice } from './engine/events';
-import { rerollDraft, selectDraftFigure, skipDraft } from './engine/gacha';
+import { cancelDraftWithRefund, rerollDraft, selectDraftFigure, skipDraft } from './engine/gacha';
 import {
   createInitialState,
   openNextDraft,
   resolveEndingOffer,
   tickYear,
 } from './engine/simulation';
-import { loadMetaSave, recordRunToMeta, saveMetaSave } from './engine/storage';
+import {
+  isPersistableEventId,
+  loadMetaSave,
+  recordRunToMeta,
+  saveMetaSave,
+} from './engine/storage';
 import type { CityState, LegacyTagId, MetaSave } from './engine/types';
 import type { HitResult } from './renderer/isoMath';
 import { TownCanvasController } from './renderer/townCanvas';
@@ -98,7 +103,10 @@ export function App() {
         ...prev.unlockedLegacyTags,
         ...state.figures.map((f) => f.nativeTag),
       ]);
-      const seenEvents = new Set([...prev.triggeredEventIds, ...state.triggeredEvents]);
+      const seenEvents = new Set([
+        ...prev.triggeredEventIds,
+        ...state.triggeredEvents.filter(isPersistableEventId),
+      ]);
       const seenWonders = new Set([...prev.builtWonderIds, ...state.wondersBuilt]);
       const highestEra = Math.max(prev.highestEra, state.era) as MetaSave['highestEra'];
 
@@ -197,6 +205,11 @@ export function App() {
     setState((prev) => rerollDraft(prev, Math.random));
   }, []);
 
+  const handleCancelDraftRefund = useCallback(() => {
+    sfx.playPaperFlip();
+    setState((prev) => cancelDraftWithRefund(prev));
+  }, []);
+
   const handleChooseEvent = useCallback((choiceId: string) => {
     sfx.playWaxSeal();
     setState((prev) => applyEventChoice(prev, choiceId, Math.random));
@@ -288,6 +301,7 @@ export function App() {
         onSelect={handleSelectFigure}
         onSkip={handleSkipDraft}
         onReroll={handleRerollDraft}
+        onCancelRefund={handleCancelDraftRefund}
       />
 
       <EventModal
@@ -311,13 +325,16 @@ export function App() {
         onClose={handleCloseDrawer}
       />
 
-      <EndingModal
-        state={state}
-        onRestart={() => {
-          sfx.playPaperFlip();
-          setStarted(false);
-        }}
-      />
+      {started && (
+        <EndingModal
+          state={state}
+          onRestart={() => {
+            sfx.playPaperFlip();
+            setStarted(false);
+            setState(createInitialState());
+          }}
+        />
+      )}
     </main>
   );
 }
