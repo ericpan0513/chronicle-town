@@ -1,0 +1,566 @@
+import { ENDING_MAP } from '../data/endings';
+import { ERAS, getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
+import { WONDER_MAP } from '../data/events';
+import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import {
+  checkAndTriggerEvents,
+  createCrisisModal,
+  findFreeBuildTile,
+} from './events';
+import { createDraftOffer } from './gacha';
+import { advanceLifespans } from './lifespan';
+import { evaluateEraMismatch } from './mismatch';
+import { updateRelations } from './relations';
+import type {
+  ActiveEventModal,
+  BuildingInstance,
+  BuildingKind,
+  CityState,
+  EraId,
+  LegacyTagId,
+  RngFn,
+} from './types';
+
+export interface CreateInitialOptions {
+  cityName?: string;
+  startingTabletTag?: LegacyTagId | null;
+  startingPerkId?: string | null;
+  rng?: RngFn;
+}
+
+const GENERIC_BUILDING_NAMES: Record<EraId, Record<Exclude<BuildingKind, 'campfire' | 'wonder'>, string>> = {
+  1: { housing: '茅草屋', workshop: '打石工坊', market: '以物易物攤', barracks: '木柵哨塔', academy: '營火講壇' },
+  2: { housing: '夯土民居', workshop: '青銅鑄坊', market: '古道市集', barracks: '青銅兵營', academy: '竹簡書院' },
+  3: { housing: '飛簷宅邸', workshop: '鐵匠工坊', market: '繁華酒肆', barracks: '石堡衛所', academy: '翰林學堂' },
+  4: { housing: '紅磚聯排', workshop: '蒸汽廠房', market: '證券商會', barracks: '砲兵要塞', academy: '皇家學會' },
+  5: { housing: '極簡公寓', workshop: '超導實驗室', market: '金融塔樓', barracks: '軌道防禦站', academy: '未來研究院' },
+};
+
+export function createInitialState(options: CreateInitialOptions = {}): CityState {
+  const rng = options.rng ?? Math.random;
+  const cityName =
+    options.cityName?.trim() ||
+    RANDOM_CITY_NAMES[Math.floor(rng() * RANDOM_CITY_NAMES.length)];
+
+  const perk = options.startingPerkId ?? null;
+  const startingTabletTag = options.startingTabletTag ?? null;
+
+  const extraDrafts = perk === 'extra_recruit' ? 1 : 0;
+  const startProsperity = perk === 'golden_treasury' ? 45 : 15;
+  const startStability = perk === 'golden_treasury' ? 80 : 65;
+  const freeRerolls = perk === 'lucky_dice' ? 2 : 0;
+
+  const legacyMonuments = startingTabletTag
+    ? [
+        {
+          id: 'mon_start',
+          tagId: startingTabletTag,
+          founderName: '前世遺碑',
+          year: 1,
+          inscription: `開局石碑・${LEGACY_TAG_DEFS[startingTabletTag].name}`,
+          isStartingTablet: true,
+        },
+      ]
+    : [];
+
+  const buildings: BuildingInstance[] = [
+    {
+      id: 'bld_campfire',
+      kind: 'campfire',
+      name: '始祖營火',
+      eraBuilt: 1,
+      gridX: 3,
+      gridY: 3,
+      builtYear: 1,
+      popAnim: 1,
+    },
+    {
+      id: 'bld_hut_1',
+      kind: 'housing',
+      name: '茅草屋',
+      eraBuilt: 1,
+      gridX: 2,
+      gridY: 2,
+      builtYear: 1,
+      popAnim: 1,
+    },
+  ];
+
+  return {
+    cityName,
+    year: 1,
+    era: 1,
+    stats: {
+      tech: 0,
+      prosperity: startProsperity,
+      military: 10,
+      stability: startStability,
+    },
+    regime: 'tribal',
+    civTags: [],
+    regimeFlipCount: 0,
+    figures: [],
+    appearedFigureIds: [],
+    figureAppearCount: {},
+    buildings,
+    relations: [],
+    legacyMonuments,
+    triggeredEvents: [],
+    eventCooldowns: {},
+    wondersBuilt: [],
+    logs: [
+      {
+        id: 'log_0',
+        year: 1,
+        era: 1,
+        kind: 'chronicle',
+        highlight: true,
+        text: `史載：紀元元年，${cityName}於古地圖紙面拔地而起，等待跨時代奇人改寫命運！`,
+      },
+    ],
+    draftCharges: 2 + extraDrafts,
+    draftProgress: 0,
+    freeRerolls,
+    activeDraft: null,
+    activeEvent: null,
+    pendingEvents: [],
+    pendingEndingOffer: null,
+    dismissedEndings: [],
+    completedEndingId: null,
+    stabilityCrisisUsed: false,
+    startingTabletTag,
+    startingPerkId: perk,
+    immortalCrossedEras: {},
+    poetryStreakYears: 0,
+    nextUid: 10,
+  };
+}
+
+export function openNextDraft(state: CityState, rng: RngFn = Math.random): CityState {
+  // Guard against double-tap or calling without charges
+  if (state.activeDraft || state.draftCharges <= 0 || state.completedEndingId) {
+    return state;
+  }
+  const livingCount = state.figures.filter((f) => f.alive).length;
+  const offer = createDraftOffer(state, rng, livingCount === 0);
+  return {
+    ...state,
+    draftCharges: state.draftCharges - 1,
+    activeDraft: offer,
+  };
+}
+
+export function resolveEndingOffer(state: CityState, accept: boolean): CityState {
+  if (!state.pendingEndingOffer) return state;
+  const endingId = state.pendingEndingOffer.endingId;
+  if (accept) {
+    return {
+      ...state,
+      pendingEndingOffer: null,
+      completedEndingId: endingId,
+    };
+  }
+  return {
+    ...state,
+    pendingEndingOffer: null,
+    dismissedEndings: [...state.dismissedEndings, endingId],
+    logs: [
+      ...state.logs,
+      {
+        id: `log_${state.nextUid++}`,
+        year: state.year,
+        era: state.era,
+        kind: 'casual',
+        text: `玩家決定先不收官「${state.pendingEndingOffer.title}」，繼續把歷史玩更歪！`,
+      },
+    ],
+  };
+}
+
+function enqueueOrActivateEvent(state: CityState, modal: ActiveEventModal): void {
+  if (!state.activeEvent) {
+    state.activeEvent = modal;
+  } else {
+    state.pendingEvents.push(modal);
+  }
+}
+
+function maybeBuildAutonomousBuilding(state: CityState, rng: RngFn): void {
+  const maxBuildings = 4 + state.era * 3;
+  if (state.buildings.length >= maxBuildings) return;
+  const living = state.figures.filter((f) => f.alive);
+  if (living.length === 0) return;
+
+  if (rng() > 0.14) return;
+  const tile = findFreeBuildTile(state, rng);
+  if (!tile) return;
+
+  const builder = living[Math.floor(rng() * living.length)];
+  const def = FIGURE_MAP[builder.figureId];
+  const kinds: Array<Exclude<BuildingKind, 'campfire' | 'wonder'>> = [
+    'housing',
+    'workshop',
+    'market',
+    'barracks',
+    'academy',
+  ];
+  let chosen: Exclude<BuildingKind, 'campfire' | 'wonder'> = 'housing';
+  if (def) {
+    if (def.stats.tech >= 8) chosen = 'workshop';
+    else if (def.stats.prosperity >= 8) chosen = 'market';
+    else if (def.stats.military >= 8) chosen = 'barracks';
+    else if (def.stats.stability >= 8) chosen = 'academy';
+    else chosen = kinds[Math.floor(rng() * kinds.length)];
+  }
+
+  const name = GENERIC_BUILDING_NAMES[state.era][chosen];
+  state.buildings.push({
+    id: `bld_${state.nextUid++}`,
+    kind: chosen,
+    name,
+    eraBuilt: state.era,
+    gridX: tile.x,
+    gridY: tile.y,
+    builtYear: state.year,
+    builderName: builder.name,
+    popAnim: 0,
+  });
+  builder.contributionScore += 15;
+  state.logs.push({
+    id: `log_${state.nextUid++}`,
+    year: state.year,
+    era: state.era,
+    kind: 'casual',
+    text: `${builder.name}順手在空地蓋了一座「${name}」！`,
+  });
+}
+
+function createFrictionEvent(
+  state: CityState,
+  actorUid: string,
+  actorName: string,
+  quip: string,
+): ActiveEventModal {
+  return {
+    eventId: `friction_${actorUid}_${state.year}`,
+    title: '跨時代摩擦・鄉人疑其為妖',
+    category: 'friction',
+    rarity: 'R',
+    chronicleText: `史載：${state.year}年，${actorName}言行過於超前，高呼「${quip}」，街坊長老驚駭欲將其逐出${state.cityName}！`,
+    actorNames: [actorName],
+    actorUids: [actorUid],
+    choices: [
+      {
+        id: 'protect_genius',
+        label: '力排眾議保下奇人！（科技大加速）',
+        hint: '科技 +18、安定 -8',
+        effect: {
+          stats: { tech: 18, stability: -8 },
+          chronicleResult: '頂住輿論保住怪才，跨時代黑科技繼續狂飆！',
+        },
+      },
+      {
+        id: 'go_underground',
+        label: '勸其低調轉入地下秘密工坊',
+        hint: '安定 +8、科技 +8',
+        effect: {
+          stats: { stability: 8, tech: 8 },
+          chronicleResult: `${actorName}表面安分烤肉，暗中仍偷偷畫著超前藍圖。`,
+        },
+      },
+    ],
+  };
+}
+
+export function tickYear(state: CityState, rng: RngFn = Math.random): CityState {
+  if (state.completedEndingId) return state;
+
+  // Clone mutable top-level structures cleanly
+  const next: CityState = {
+    ...state,
+    year: state.year + 1,
+    stats: { ...state.stats },
+    civTags: [...state.civTags],
+    figures: state.figures.map((f) => ({ ...f })),
+    buildings: state.buildings.map((b) => ({ ...b })),
+    relations: state.relations.map((r) => ({ ...r })),
+    legacyMonuments: state.legacyMonuments.map((m) => ({ ...m })),
+    triggeredEvents: [...state.triggeredEvents],
+    eventCooldowns: { ...state.eventCooldowns },
+    wondersBuilt: [...state.wondersBuilt],
+    logs: [...state.logs],
+    pendingEvents: [...state.pendingEvents],
+    dismissedEndings: [...state.dismissedEndings],
+    immortalCrossedEras: { ...state.immortalCrossedEras },
+  };
+
+  // Decrement event cooldowns
+  for (const key of Object.keys(next.eventCooldowns)) {
+    next.eventCooldowns[key] = Math.max(0, next.eventCooldowns[key] - 1);
+  }
+
+  const living = next.figures.filter((f) => f.alive);
+
+  // 1. Move living figures slightly on the 7x7 island & update bubbles
+  let techGain = 0.6;
+  let prosperityGain = 0.5;
+  let militaryGain = 0.15;
+  let stabilityDelta = 0.1;
+
+  for (const fig of living) {
+    const def = FIGURE_MAP[fig.figureId];
+    if (!def) continue;
+
+    // Random walk 1 step occasionally so adjacent relations naturally evolve
+    if (rng() < 0.65) {
+      const dirs = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+      const [dx, dy] = dirs[Math.floor(rng() * dirs.length)];
+      const nx = Math.max(0, Math.min(6, fig.gridX + dx));
+      const ny = Math.max(0, Math.min(6, fig.gridY + dy));
+      fig.gridX = nx;
+      fig.gridY = ny;
+      fig.targetX = nx;
+      fig.targetY = ny;
+    }
+
+    const mismatch = evaluateEraMismatch(fig, next, rng);
+    const wonderCrafterMult = next.startingPerkId === 'wonder_crafter' ? 1.18 : 1;
+
+    const fTech = def.stats.tech * 0.28 * mismatch.techMultiplier * wonderCrafterMult;
+    const fPros = def.stats.prosperity * 0.24;
+    const fMil = def.stats.military * 0.14;
+    const fStab = (def.stats.stability - 5.2) * 0.15;
+
+    techGain += fTech;
+    prosperityGain += fPros;
+    militaryGain += fMil;
+    stabilityDelta += fStab;
+    fig.contributionScore += fTech + fPros;
+
+    // Update speech bubble
+    fig.bubbleTimer = Math.max(0, fig.bubbleTimer - 1);
+    if (fig.bubbleTimer === 0 && rng() < 0.22) {
+      if (fig.maxLifespan - fig.age <= 10 && !fig.immortal) {
+        fig.activeBubble = '歲月不饒人，該找個徒弟傳承遺志了…';
+      } else if (mismatch.bubble && rng() < 0.55) {
+        fig.activeBubble = mismatch.bubble;
+      } else {
+        fig.activeBubble =
+          def.casualBubbles[Math.floor(rng() * def.casualBubbles.length)];
+      }
+      fig.bubbleTimer = 4;
+    }
+
+    // Trigger cross-era friction event occasionally (cooldown-gated)
+    const frictionCd = next.eventCooldowns['__friction'] ?? 0;
+    if (mismatch.triggerFriction && frictionCd <= 0 && !next.activeEvent && rng() < 0.35) {
+      next.eventCooldowns['__friction'] = 24;
+      enqueueOrActivateEvent(
+        next,
+        createFrictionEvent(next, fig.uid, fig.name, def.frictionQuip),
+      );
+    }
+  }
+
+  // 2. Building, Wonder, Relation & Monument passive yields
+  for (const b of next.buildings) {
+    if (b.kind === 'workshop') techGain += 0.55;
+    if (b.kind === 'market') prosperityGain += 0.55;
+    if (b.kind === 'barracks') militaryGain += 0.45;
+    if (b.kind === 'academy') stabilityDelta += 0.25;
+    if (b.kind === 'wonder' && b.wonderId) {
+      const wDef = WONDER_MAP[b.wonderId];
+      if (wDef) {
+        techGain += (wDef.statBonus.tech ?? 0) * 0.35;
+        prosperityGain += (wDef.statBonus.prosperity ?? 0) * 0.35;
+        militaryGain += (wDef.statBonus.military ?? 0) * 0.25;
+        stabilityDelta += (wDef.statBonus.stability ?? 0) * 0.15;
+      }
+    }
+  }
+
+  for (const mon of next.legacyMonuments) {
+    const tDef = LEGACY_TAG_DEFS[mon.tagId];
+    if (!tDef) continue;
+    techGain += (tDef.statBonus.tech ?? 0) * 0.25;
+    prosperityGain += (tDef.statBonus.prosperity ?? 0) * 0.25;
+    militaryGain += (tDef.statBonus.military ?? 0) * 0.18;
+    stabilityDelta += (tDef.statBonus.stability ?? 0) * 0.12;
+  }
+
+  // Rivals boost drama (tech/mil) while slightly stressing stability
+  const activeRivals = next.relations.filter((r) => r.type === 'rival').length;
+  stabilityDelta -= activeRivals * 0.25;
+  militaryGain += activeRivals * 0.2;
+
+  // Apply stat changes
+  next.stats.tech = Math.max(0, Number((next.stats.tech + techGain).toFixed(1)));
+  next.stats.prosperity = Math.max(0, Number((next.stats.prosperity + prosperityGain).toFixed(1)));
+  next.stats.military = Math.max(0, Number((next.stats.military + militaryGain).toFixed(1)));
+  next.stats.stability = Math.max(
+    0,
+    Math.min(100, Number((next.stats.stability + stabilityDelta).toFixed(1))),
+  );
+
+  // 3. Autonomous building construction
+  maybeBuildAutonomousBuilding(next, rng);
+
+  // 4. Draft charge accumulation (~every 15-18 years accelerated by prosperity)
+  const chargeStep = 5.6 + Math.min(3.5, next.stats.prosperity * 0.025);
+  next.draftProgress += chargeStep;
+  if (next.draftProgress >= 100) {
+    next.draftProgress -= 100;
+    next.draftCharges += 1;
+  }
+
+  // 5. Era advancement check
+  if (next.era < 5) {
+    const nextEraDef = ERAS[next.era]; // next.era is 1-based, so index next.era is next era
+    if (next.stats.tech >= nextEraDef.techThreshold) {
+      next.era = nextEraDef.id;
+      next.draftCharges += 1;
+      // Upgrade generic building labels for new era
+      for (const b of next.buildings) {
+        if (b.kind !== 'campfire' && b.kind !== 'wonder') {
+          b.name = GENERIC_BUILDING_NAMES[next.era][b.kind];
+          b.eraBuilt = next.era;
+          b.popAnim = 0;
+        }
+      }
+      // Track immortal era crossings
+      for (const fig of next.figures) {
+        if (fig.alive && fig.immortal) {
+          next.immortalCrossedEras[fig.uid] = (next.immortalCrossedEras[fig.uid] ?? 0) + 1;
+        }
+      }
+      if (next.era === 2 && next.regime === 'tribal') {
+        next.regime = 'monarchy';
+      }
+      next.logs.push({
+        id: `log_${next.nextUid++}`,
+        year: next.year,
+        era: next.era,
+        kind: 'era',
+        highlight: true,
+        text: `史載：${next.cityName}邁入「${nextEraDef.name}」！城內屋宇翻頁煥然一新，並獲贈免費招募 1 次！`,
+      });
+    }
+  }
+
+  // 6. Relations & Lifespans
+  const relRes = updateRelations(next, rng);
+  next.logs.push(...relRes.logs);
+
+  const lifeRes = advanceLifespans(next, rng);
+  next.logs.push(...lifeRes.inheritedLogs);
+
+  // 7. [Review Focus #1] Emergency free draft if living population reaches 0
+  const livingAfterDeath = next.figures.filter((f) => f.alive);
+  if (livingAfterDeath.length === 0 && next.draftCharges === 0 && !next.activeDraft) {
+    next.draftCharges = 1;
+    next.draftProgress = 0;
+    next.logs.push({
+      id: `log_${next.nextUid++}`,
+      year: next.year,
+      era: next.era,
+      kind: 'chronicle',
+      highlight: true,
+      text: `史載：${next.cityName}群賢暫歇，忽見時空裂縫閃現，天降免費招募令一枚以續薪火！`,
+    });
+  }
+
+  // 8. [Review Focus #5] Stability = 0 one-time crisis rescue vs Dynasty Collapse
+  if (state.stats.stability <= 0 || next.stats.stability <= 0) {
+    next.stats.stability = 0;
+    if (!next.stabilityCrisisUsed) {
+      next.stabilityCrisisUsed = true;
+      enqueueOrActivateEvent(next, createCrisisModal(next));
+    } else {
+      next.completedEndingId = 'dynasty_collapse';
+      return next;
+    }
+  }
+
+  // 9. Hybrid Historical Events check (only if no event modal already open)
+  if (!next.activeEvent && !next.pendingEndingOffer) {
+    const triggered = checkAndTriggerEvents(next, rng);
+    if (triggered) {
+      enqueueOrActivateEvent(next, triggered);
+    }
+  }
+
+  // 10. Ending checks
+  // 10a. Poetry streak tracking for Poetic Utopia hidden ending
+  const hasPoetic =
+    next.civTags.includes('poetic') ||
+    next.wondersBuilt.includes('guanghan_pavilion') ||
+    next.figures.some((f) => f.alive && f.nativeTag === 'poetic_spirit');
+  if (hasPoetic && next.stats.prosperity >= 150) {
+    next.poetryStreakYears += 1;
+  }
+
+  // 10b. Standard / Speedrun Era 5 Victory (immediate ending)
+  if (
+    next.era === 5 &&
+    (next.wondersBuilt.includes('starship_pad') || next.stats.tech >= 620)
+  ) {
+    next.completedEndingId = next.year <= 220 ? 'singularity_leap' : 'starship_ascension';
+    return next;
+  }
+
+  // 10c. [Review Focus #4] Mid-run Hidden Endings (opt-in offer, never forced)
+  if (!next.pendingEndingOffer && !next.activeEvent) {
+    const offerHidden = (endingId: string) => {
+      if (next.dismissedEndings.includes(endingId)) return false;
+      const def = ENDING_MAP[endingId];
+      if (!def) return false;
+      next.pendingEndingOffer = {
+        endingId: def.id,
+        title: def.title,
+        subtitle: def.subtitle,
+        chronicleEpilogue: def.chronicleEpilogue,
+      };
+      return true;
+    };
+
+    if (next.regimeFlipCount >= 3 && offerHidden('revolution_perpetual')) {
+      return next;
+    }
+    if (next.poetryStreakYears >= 25 && next.era <= 4 && offerHidden('poetic_utopia')) {
+      return next;
+    }
+    const has3EraImmortal = Object.values(next.immortalCrossedEras).some((c) => c >= 3);
+    if (has3EraImmortal && next.regime === 'monarchy' && offerHidden('immortal_empire')) {
+      return next;
+    }
+  }
+
+  // 10d. Soft Year 350 fallback ending
+  if (next.year >= 350) {
+    next.completedEndingId = 'chronicle_epilogue';
+    return next;
+  }
+
+  // Keep log history bounded cleanly for mobile performance while preserving all chronicle highlights
+  if (next.logs.length > 140) {
+    const highlights = next.logs.filter((l) => l.highlight || l.kind !== 'casual');
+    const recentCasual = next.logs.filter((l) => !l.highlight && l.kind === 'casual').slice(-40);
+    next.logs = [...highlights, ...recentCasual].sort((a, b) => a.year - b.year);
+  }
+
+  return next;
+}
+
+export function getEraProgressRatio(state: CityState): number {
+  if (state.era >= 5) {
+    return Math.min(1, Math.max(0, (state.stats.tech - 480) / (620 - 480)));
+  }
+  const curr = getEraDef(state.era).techThreshold;
+  const next = ERAS[state.era].techThreshold;
+  return Math.min(1, Math.max(0, (state.stats.tech - curr) / (next - curr)));
+}

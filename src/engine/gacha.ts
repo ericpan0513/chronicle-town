@@ -1,0 +1,219 @@
+import { getEraDef } from '../data/eras';
+import { FIGURES, FIGURE_MAP } from '../data/figures';
+import { computeInitialLifespan } from './lifespan';
+import type { CityState, DraftOffer, DraftOption, FigureInstance, RngFn } from './types';
+
+const GEN_NUMERALS = ['', '', '二世', '三世', '四世', '五世'];
+
+function formatGenerationName(baseName: string, generation: number): string {
+  if (generation <= 1) return baseName;
+  const suffix = GEN_NUMERALS[generation] ?? `${generation}世`;
+  return `${baseName}${suffix}`;
+}
+
+function weightedPickIndex(weights: number[], rng: RngFn): number {
+  const total = weights.reduce((acc, w) => acc + w, 0);
+  if (total <= 0) return 0;
+  let roll = rng() * total;
+  for (let i = 0; i < weights.length; i += 1) {
+    roll -= weights[i];
+    if (roll <= 0) return i;
+  }
+  return weights.length - 1;
+}
+
+export function createDraftOffer(
+  state: CityState,
+  rng: RngFn,
+  isEmergency = false,
+): DraftOffer {
+  const aliveIds = new Set(state.figures.filter((f) => f.alive).map((f) => f.figureId));
+  const appearedSet = new Set(state.appearedFigureIds);
+  const timeRiftBoost = state.startingPerkId === 'time_rift';
+
+  // Prefer figures that haven't appeared yet in this run
+  const freshPool = FIGURES.filter((f) => !appearedSet.has(f.id) && !aliveIds.has(f.id));
+  // Fallback pool: deceased figures eligible for reincarnation (二世+)
+  const recyclePool = FIGURES.filter((f) => appearedSet.has(f.id) && !aliveIds.has(f.id));
+
+  const picked: DraftOption[] = [];
+  const chosenIds = new Set<string>();
+
+  const pickFrom = (pool: typeof FIGURES) => {
+    const candidates = pool.filter((f) => !chosenIds.has(f.id));
+    if (candidates.length === 0) return false;
+    const weights = candidates.map((f) => {
+      const gap = Math.abs(f.nativeEra - state.era);
+      let w = 1.0;
+      if (gap === 0) w = 1.4;
+      else if (gap === 1) w = 1.15;
+      else if (timeRiftBoost) w = 2.0; // boost cross-era chaos
+      else w = 0.85;
+      return w;
+    });
+    const idx = weightedPickIndex(weights, rng);
+    const fig = candidates[idx];
+    chosenIds.add(fig.id);
+    const prevCount = state.figureAppearCount[fig.id] ?? 0;
+    const generation = prevCount + 1;
+    picked.push({
+      figureId: fig.id,
+      generation,
+      displayName: formatGenerationName(fig.name, generation),
+    });
+    return true;
+  };
+
+  while (picked.length < 3) {
+    if (!pickFrom(freshPool)) {
+      if (!pickFrom(recyclePool)) break;
+    }
+  }
+
+  return {
+    options: picked,
+    rerolledCount: 0,
+    isEmergency,
+  };
+}
+
+export function findFreeWalkTile(state: CityState, rng: RngFn): { x: number; y: number } {
+  const blocked = new Set(
+    state.buildings
+      .filter((b) => b.kind !== 'campfire')
+      .map((b) => `${b.gridX},${b.gridY}`),
+  );
+  const candidates: Array<{ x: number; y: number }> = [];
+  for (let x = 0; x < 7; x += 1) {
+    for (let y = 0; y < 7; y += 1) {
+      if (!blocked.has(`${x},${y}`)) {
+        candidates.push({ x, y });
+      }
+    }
+  }
+  if (candidates.length === 0) return { x: 3, y: 3 };
+  return candidates[Math.floor(rng() * candidates.length)];
+}
+
+export function selectDraftFigure(
+  state: CityState,
+  figureId: string,
+  rng: RngFn,
+): CityState {
+  if (!state.activeDraft) return state;
+  const option = state.activeDraft.options.find((o) => o.figureId === figureId);
+  if (!option) return state;
+  const def = FIGURE_MAP[figureId];
+  if (!def) return state;
+
+  const eraDef = getEraDef(state.era);
+  const livingCount = state.figures.filter((f) => f.alive).length;
+  // If city is at pop cap, still allow replacing/overflowing by 1 during emergency, otherwise reject unless < cap
+  if (livingCount >= eraDef.popCap && !state.activeDraft.isEmergency) {
+    return skipDraft(state);
+  }
+
+  const perkLifespanBonus = state.startingPerkId === 'longevity_tea' ? 0.2 : 0;
+  const maxLifespan = computeInitialLifespan(def, state.era, perkLifespanBonus);
+  const tile = findFreeWalkTile(state, rng);
+  const initialAge = 18 + Math.floor(rng() * 10);
+
+  const inst: FigureInstance = {
+    uid: `fig_${state.nextUid++}`,
+    figureId: def.id,
+    name: option.displayName,
+    generation: option.generation,
+    age: initialAge,
+    maxLifespan: Math.max(initialAge + 18, maxLifespan),
+    immortal: false,
+    alive: true,
+    nativeTag: def.nativeTag,
+    gridX: tile.x,
+    gridY: tile.y,
+    targetX: tile.x,
+    targetY: tile.y,
+    activeBubble: def.casualBubbles[0],
+    bubbleTimer: 4,
+    contributionScore: 0,
+    spawnYear: state.year,
+  };
+
+  const appearedFigureIds = state.appearedFigureIds.includes(def.id)
+    ? state.appearedFigureIds
+    : [...state.appearedFigureIds, def.id];
+
+  const figureAppearCount = {
+    ...state.figureAppearCount,
+    [def.id]: option.generation,
+  };
+
+  const eraGap = def.nativeEra - state.era;
+  const arrivalNote =
+    eraGap >= 2
+      ? `${inst.name}穿越時空降臨${state.cityName}！看著周圍建築一臉困惑。`
+      : eraGap <= -2
+        ? `老祖宗${inst.name}來到現代${state.cityName}，當場震撼！`
+        : `${inst.name}踏上${state.cityName}紙島，準備大展拳腳！`;
+
+  return {
+    ...state,
+    figures: [...state.figures, inst],
+    appearedFigureIds,
+    figureAppearCount,
+    activeDraft: null,
+    logs: [
+      ...state.logs,
+      {
+        id: `log_${state.nextUid++}`,
+        year: state.year,
+        era: state.era,
+        kind: 'casual',
+        text: arrivalNote,
+      },
+    ],
+  };
+}
+
+export function skipDraft(state: CityState): CityState {
+  if (!state.activeDraft) return state;
+  return {
+    ...state,
+    activeDraft: null,
+    stats: {
+      ...state.stats,
+      prosperity: state.stats.prosperity + 15,
+      stability: Math.min(100, state.stats.stability + 15),
+    },
+    logs: [
+      ...state.logs,
+      {
+        id: `log_${state.nextUid++}`,
+        year: state.year,
+        era: state.era,
+        kind: 'casual',
+        text: '本次暫不招募新人，改為發放市民加菜金（繁榮 +15、安定 +15）。',
+      },
+    ],
+  };
+}
+
+export function rerollDraft(state: CityState, rng: RngFn): CityState {
+  if (!state.activeDraft) return state;
+  const useFree = state.freeRerolls > 0;
+  const cost = useFree ? 0 : 15;
+  if (!useFree && state.stats.prosperity < cost) {
+    return state;
+  }
+  const fresh = createDraftOffer(state, rng, state.activeDraft.isEmergency);
+  fresh.rerolledCount = state.activeDraft.rerolledCount + 1;
+
+  return {
+    ...state,
+    freeRerolls: useFree ? state.freeRerolls - 1 : state.freeRerolls,
+    stats: {
+      ...state.stats,
+      prosperity: Math.max(0, state.stats.prosperity - cost),
+    },
+    activeDraft: fresh,
+  };
+}
