@@ -1,0 +1,970 @@
+import type { EventDef, WonderDef } from '../engine/types';
+
+export const WONDERS_CATALOG: WonderDef[] = [
+  {
+    id: 'stone_rocket',
+    name: '史前獵鷹 0.1 號',
+    eraHint: 1,
+    description: '馬斯克在原始時代用巨木與藤蔓打造的超前投石火箭。',
+    statBonus: { tech: 4, prosperity: 1 },
+    visualType: 'stone_rocket',
+  },
+  {
+    id: 'terracotta_army',
+    name: '紙藝兵馬俑陣',
+    eraHint: 2,
+    description: '氣勢磅礴的陶土軍團，鎮守小島並大幅提升武力。',
+    statBonus: { military: 4, stability: 2 },
+    visualType: 'terracotta',
+  },
+  {
+    id: 'academy_gate',
+    name: '杏壇萬世書院',
+    eraHint: 2,
+    description: '百家爭鳴的古雅學宮，大幅提升城內安定與師徒傳承。',
+    statBonus: { stability: 3, tech: 2 },
+    visualType: 'academy_gate',
+  },
+  {
+    id: 'chibi_array',
+    name: '八卦奇門陣台',
+    eraHint: 2,
+    description: '結合奇謀與氣象的陣法高台，武力與科技雙修。',
+    statBonus: { military: 3, tech: 3 },
+    visualType: 'chibi_array',
+  },
+  {
+    id: 'colosseum',
+    name: '紙上圓形競技場',
+    eraHint: 2,
+    description: '羅馬式榮耀圓環，麵包與馬戲讓全城繁榮飆升。',
+    statBonus: { prosperity: 4, military: 2 },
+    visualType: 'colosseum',
+  },
+  {
+    id: 'grand_library',
+    name: '亞歷山大藏書閣',
+    eraHint: 2,
+    description: '匯聚古今羊皮紙卷軸的智慧殿堂。',
+    statBonus: { tech: 3, prosperity: 3 },
+    visualType: 'grand_library',
+  },
+  {
+    id: 'guanghan_pavilion',
+    name: '醉月梨園閣',
+    eraHint: 3,
+    description: '盛唐飛簷樓閣，夜夜笙歌吟詩，繁榮極高。',
+    statBonus: { prosperity: 5 },
+    visualType: 'guanghan_pavilion',
+  },
+  {
+    id: 'imperial_palace',
+    name: '大明宮無字碑闕',
+    eraHint: 3,
+    description: '巍峨皇城與無字巨碑，象徵至高王權與秩序。',
+    statBonus: { stability: 3, prosperity: 3 },
+    visualType: 'imperial_palace',
+  },
+  {
+    id: 'nomad_tent',
+    name: '天可汗金帳驛站',
+    eraHint: 3,
+    description: '連通歐亞商道與鐵騎的黃金大帳。',
+    statBonus: { military: 4, prosperity: 3 },
+    visualType: 'nomad_tent',
+  },
+  {
+    id: 'davinci_wing',
+    name: '達文西飛翼工坊',
+    eraHint: 3,
+    description: '滿屋齒輪與木製滑翔翼的文藝復興奇蹟工坊。',
+    statBonus: { tech: 4, prosperity: 2 },
+    visualType: 'davinci_wing',
+  },
+  {
+    id: 'observatory',
+    name: '格物星象台',
+    eraHint: 4,
+    description: '裝配銅製望遠鏡與單擺的古典物理殿堂。',
+    statBonus: { tech: 5 },
+    visualType: 'observatory',
+  },
+  {
+    id: 'liberty_plaza',
+    name: '自由廣場紀念碑',
+    eraHint: 4,
+    description: '大革命後豎立的共和廣場，見證政體翻轉與啟蒙覺醒。',
+    statBonus: { tech: 3, prosperity: 3 },
+    visualType: 'liberty_plaza',
+  },
+  {
+    id: 'steam_tower',
+    name: '巨型蒸汽鐘塔',
+    eraHint: 4,
+    description: '白煙滾滾的工業心臟，推動全城機械化躍進。',
+    statBonus: { tech: 4, prosperity: 4 },
+    visualType: 'steam_tower',
+  },
+  {
+    id: 'printing_press',
+    name: '啟蒙大報社',
+    eraHint: 4,
+    description: '日夜印製小冊子與歪史特刊的思想炸藥庫。',
+    statBonus: { tech: 3, prosperity: 2 },
+    visualType: 'printing_press',
+  },
+  {
+    id: 'penicillin_clinic',
+    name: '提燈公衛醫館',
+    eraHint: 4,
+    description: '潔淨明亮的現代防疫醫館，守護全城壽命與安定。',
+    statBonus: { stability: 4, prosperity: 2 },
+    visualType: 'penicillin_clinic',
+  },
+  {
+    id: 'turing_hall',
+    name: '圖靈算力聖殿',
+    eraHint: 5,
+    description: '紙帶與電子管交織的巨型計算中樞。',
+    statBonus: { tech: 6 },
+    visualType: 'turing_hall',
+  },
+  {
+    id: 'minimalist_cube',
+    name: '極簡玻璃立方館',
+    eraHint: 5,
+    description: '沒有多餘稜角的發表會聖殿，讓全島搶著排隊朝聖。',
+    statBonus: { prosperity: 5, tech: 3 },
+    visualType: 'minimalist_cube',
+  },
+  {
+    id: 'starship_pad',
+    name: '紙上星際發射台',
+    eraHint: 5,
+    description: '矗立在紙島上的巨型火箭發射塔，直指深空！',
+    statBonus: { tech: 8, prosperity: 3 },
+    visualType: 'starship_pad',
+  },
+];
+
+export const WONDER_MAP: Record<string, WonderDef> = Object.fromEntries(
+  WONDERS_CATALOG.map((w) => [w.id, w]),
+);
+
+// 18 Curated Iconic Historical Events & Wonders
+export const CURATED_EVENTS: EventDef[] = [
+  {
+    id: 'stone_age_falcon',
+    title: '史前獵鷹 0.1 號',
+    category: 'curated',
+    rarity: 'SSR',
+    maxEra: 2,
+    requiredFigureIds: ['musk'],
+    wonderId: 'stone_rocket',
+    chronicleTemplate:
+      '史載：{year}年，奇人{actorA}於{city}營火之側，縛巨木與藤蔓為衝天巨器，號曰「獵鷹零號」，揚言欲飛往天上紅星。鄉人觀之大駭，疑其通妖。',
+    choices: [
+      {
+        id: 'launch_it',
+        label: '全力點火試射！（科技大爆發）',
+        hint: '建造「史前獵鷹 0.1 號」、科技 +32、安定 -10',
+        effect: {
+          stats: { tech: 32, stability: -10, prosperity: 8 },
+          buildWonderId: 'stone_rocket',
+          addCivTag: 'visionary',
+          chronicleResult: '巨木火箭轟然升空三丈旋即炸成煙火，然全城科技靈感大開！',
+        },
+      },
+      {
+        id: 'calm_elders',
+        label: '改稱「豐收圖騰」安撫長老',
+        hint: '建造「史前獵鷹 0.1 號」、科技 +18、安定 +8',
+        effect: {
+          stats: { tech: 18, stability: 8 },
+          buildWonderId: 'stone_rocket',
+          chronicleResult: '眾長老信以為神柱，日日膜拜，{actorA}趁機暗中改良推進劑。',
+        },
+      },
+    ],
+  },
+  {
+    id: 'an_lushan_rebellion',
+    title: '安史之亂・漁陽鼙鼓',
+    category: 'curated',
+    rarity: 'SSR',
+    requiredFigureIds: ['tang_xuanzong', 'an_lushan'],
+    optionalBonusFigureId: 'yang_guifei',
+    maxStability: 68,
+    chronicleTemplate:
+      '史載：{year}年，{city}歌舞昇平之際，節度使{actorB}忽舉重兵反叛，漁陽鼙鼓動地而來，驚破{actorA}霓裳羽衣曲！城中一時火光沖天。',
+    choices: [
+      {
+        id: 'flee_west',
+        label: '棄宮西狩，改制藩鎮割據',
+        hint: '政體→藩鎮割據、武力 +28、繁榮 -18、毀民宅 1 座、贈招募 +1',
+        effect: {
+          stats: { military: 28, prosperity: -18, stability: -14 },
+          setRegime: 'feudal',
+          addCivTag: 'martial',
+          destroyHousingCount: 1,
+          grantDraftCharges: 1,
+          chronicleResult: '朝廷倉皇轉進，城中諸侯並起，雖損繁榮卻迎來尚武新局！',
+        },
+      },
+      {
+        id: 'counterattack',
+        label: '重金募兵，血戰平亂中興',
+        hint: '繁榮 -24、安定 +12、武力 +18、科技 +15',
+        effect: {
+          stats: { prosperity: -24, stability: 12, military: 18, tech: 15 },
+          removeCivTag: 'decadent',
+          chronicleResult: '傾全城府庫平定叛軍，盛世雖受創，卻意外淬鍊出中興氣象。',
+        },
+      },
+    ],
+  },
+  {
+    id: 'french_revolution',
+    title: '法國大革命・攻佔巴士底',
+    category: 'curated',
+    rarity: 'SSR',
+    requiredFigureIds: ['louis_xvi', 'robespierre'],
+    requiredRegime: 'monarchy',
+    maxStability: 60,
+    wonderId: 'liberty_plaza',
+    chronicleTemplate:
+      '史載：{year}年，{city}市民不滿君權奢靡，{actorB}登高一呼，眾人推翻{actorA}宮門，高唱自由之歌，千年王權一朝翻覆！',
+    choices: [
+      {
+        id: 'declare_republic',
+        label: '宣告成立共和國！（路線大躍進）',
+        hint: '政體→共和體制、建「自由廣場」、科技 +38、安定 -8',
+        effect: {
+          stats: { tech: 38, prosperity: 12, stability: -8 },
+          setRegime: 'republic',
+          addCivTag: 'enlightened',
+          buildWonderId: 'liberty_plaza',
+          chronicleResult: '共和憲法頒布！自由思想席捲小島，工業與啟蒙進度狂飆！',
+        },
+      },
+      {
+        id: 'constitutional_compromise',
+        label: '改行君主立憲，保留鎖匠國王',
+        hint: '政體→商業聯邦、建「自由廣場」、安定 +12、繁榮 +20',
+        effect: {
+          stats: { prosperity: 20, stability: 12, tech: 20 },
+          setRegime: 'merchant_league',
+          buildWonderId: 'liberty_plaza',
+          chronicleResult: '{actorA}欣然交出實權專心開鎖店，全城和平轉型！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'qin_immortal_elixir',
+    title: '秦皇求仙・長生不老丹',
+    category: 'curated',
+    rarity: 'SSR',
+    repeatable: true,
+    requiredFigureIds: ['qin_shihuang'],
+    wonderId: 'terracotta_army',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}於{city}設九鼎丹爐，遍徵方士與神醫煉製長生金丹。丹成之日異香滿城，然色澤微紫，眾人莫敢先嘗。',
+    choices: [
+      {
+        id: 'drink_elixir',
+        label: '朕親自服下金丹！（高風險賭永生）',
+        hint: '25% 真・長生不老 / 45% 延壽 30 年 / 30% 暴斃，並推進兵馬俑',
+        effect: {
+          stats: { tech: 10, military: 10 },
+          buildWonderId: 'terracotta_army',
+          alchemyGamble: true,
+          chronicleResult: '金丹入腹，天地變色——史官屏息記下結果。',
+        },
+      },
+      {
+        id: 'build_terracotta',
+        label: '先別亂吃！改把銀兩拿去燒兵馬俑',
+        hint: '建「紙藝兵馬俑陣」、武力 +22、安定 +10',
+        effect: {
+          stats: { military: 22, stability: 10 },
+          buildWonderId: 'terracotta_army',
+          setRegime: 'monarchy',
+          chronicleResult: '千尊紙藝陶俑列陣出世，威震四方，安全又氣派！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'red_cliffs_duel',
+    title: '赤壁智謀・借東風大對決',
+    category: 'curated',
+    rarity: 'SSR',
+    requiredFigureIds: ['zhuge_liang', 'cao_cao'],
+    wonderId: 'chibi_array',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}與{actorB}於{city}水畔對弈論兵，雙方各布連環奇陣，全城百姓圍觀如看大戲，江風忽起。',
+    choices: [
+      {
+        id: 'borrow_east_wind',
+        label: '借東風火攻演示！（武力與科技雙收）',
+        hint: '建「八卦奇門陣台」、科技 +24、武力 +22、安定 -5',
+        effect: {
+          stats: { tech: 24, military: 22, stability: -5 },
+          buildWonderId: 'chibi_array',
+          addCivTag: 'martial',
+          chronicleResult: '東南風大作，火龍映照紙島，兩位奇才惺惺相惜！',
+        },
+      },
+      {
+        id: 'peaceful_debate',
+        label: '改辦兵法論壇收門票',
+        hint: '建「八卦奇門陣台」、繁榮 +28、安定 +10',
+        effect: {
+          stats: { prosperity: 28, stability: 10, tech: 12 },
+          buildWonderId: 'chibi_array',
+          chronicleResult: '兩大軍師現場舌戰三天三夜，門票收入塞爆市庫！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'confucian_academy',
+    title: '杏壇講學・有教無類',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['confucius'],
+    wonderId: 'academy_gate',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}於{city}古樹下設壇講學，不論古今中西人物皆可聽講，一時弦歌不絕，禮樂大興。',
+    choices: [
+      {
+        id: 'build_academy',
+        label: '興建「杏壇萬世書院」',
+        hint: '建書院奇觀、安定 +20、科技 +16',
+        effect: {
+          stats: { stability: 20, tech: 16 },
+          buildWonderId: 'academy_gate',
+          addCivTag: 'enlightened',
+          chronicleResult: '書院落成，城中拜師風氣大盛，紛爭頓減。',
+        },
+      },
+      {
+        id: 'open_debate',
+        label: '廣邀各派辯論（加速抽卡）',
+        hint: '建書院奇觀、安定 +10、繁榮 +15、贈招募 +1',
+        effect: {
+          stats: { stability: 10, prosperity: 15 },
+          buildWonderId: 'academy_gate',
+          grantDraftCharges: 1,
+          chronicleResult: '名聲遠播四海，各時代奇人聞風而至！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'roman_colosseum',
+    title: '麵包與馬戲・凱撒的榮耀',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['caesar'],
+    wonderId: 'colosseum',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}於{city}號令全城修築巨型圓環劇場，宣稱「只要有烤肉與賽事，市民永不叛亂」。',
+    choices: [
+      {
+        id: 'grand_games',
+        label: '舉辦七日嘉年華！',
+        hint: '建「紙上圓形競技場」、繁榮 +28、安定 +12',
+        effect: {
+          stats: { prosperity: 28, stability: 12 },
+          buildWonderId: 'colosseum',
+          setRegime: 'monarchy',
+          chronicleResult: '歡呼聲震徹紙島，商旅雲集，羅馬榮光再現！',
+        },
+      },
+      {
+        id: 'legion_drill',
+        label: '改作羅馬軍團演武場',
+        hint: '建「紙上圓形競技場」、武力 +28、繁榮 +12',
+        effect: {
+          stats: { military: 28, prosperity: 12 },
+          buildWonderId: 'colosseum',
+          addCivTag: 'martial',
+          chronicleResult: '方陣操演整齊劃一，城防銅牆鐵壁！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'alexandria_library',
+    title: '尼羅河卷軸・藏書大殿',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['cleopatra'],
+    wonderId: 'grand_library',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}命船隊搜羅四海羊皮卷軸，欲於{city}重現亞歷山大藏書盛景。',
+    choices: [
+      {
+        id: 'open_library',
+        label: '向全城開放藏書閣',
+        hint: '建「亞歷山大藏書閣」、科技 +25、繁榮 +18',
+        effect: {
+          stats: { tech: 25, prosperity: 18 },
+          buildWonderId: 'grand_library',
+          addCivTag: 'enlightened',
+          chronicleResult: '古今學說交會於此，各路學者日夜抄書！',
+        },
+      },
+      {
+        id: 'diplomatic_banquet',
+        label: '舉辦外交金宴招攬名士',
+        hint: '建「亞歷山大藏書閣」、繁榮 +26、贈招募 +1',
+        effect: {
+          stats: { prosperity: 26 },
+          buildWonderId: 'grand_library',
+          grantDraftCharges: 1,
+          chronicleResult: '盛宴震驚四鄰，又有傳奇人物慕名來投！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'li_bai_moon_feast',
+    title: '詩仙醉月・將進酒狂潮',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['li_bai'],
+    wonderId: 'guanghan_pavilion',
+    chronicleTemplate:
+      '史載：{year}年，詩仙{actorA}於{city}連飲三百杯，揮毫題壁，全城工匠竟放下錘斧集體跟風作詩，酒價一夜翻倍！',
+    choices: [
+      {
+        id: 'build_pavilion',
+        label: '蓋一座「醉月梨園閣」助興！',
+        hint: '建「醉月梨園閣」、繁榮 +32、加入「詩意」風氣',
+        effect: {
+          stats: { prosperity: 32, stability: 10 },
+          buildWonderId: 'guanghan_pavilion',
+          addCivTag: 'poetic',
+          chronicleResult: '月下飛簷倒映酒杯，全城陷入極致浪漫的詩酒狂歡！',
+        },
+      },
+      {
+        id: 'tax_wine',
+        label: '開徵酒稅補貼科技研發',
+        hint: '建「醉月梨園閣」、繁榮 +18、科技 +18',
+        effect: {
+          stats: { prosperity: 18, tech: 18 },
+          buildWonderId: 'guanghan_pavilion',
+          addCivTag: 'poetic',
+          chronicleResult: '{actorA}大笑「千金散盡還復來」，欣然替稅官寫了首廣告詩。',
+        },
+      },
+    ],
+  },
+  {
+    id: 'wu_zetian_stele',
+    title: '女皇登基・無字巨碑',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['wu_zetian'],
+    wonderId: 'imperial_palace',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}於{city}力排眾議改元稱帝，開殿試、立無字碑，直言千秋功過任由史官評說。',
+    choices: [
+      {
+        id: 'imperial_exam',
+        label: '大開科舉拔擢奇才',
+        hint: '建「大明宮無字碑闕」、政體→君主專制、科技 +22、贈招募 +1',
+        effect: {
+          stats: { tech: 22, stability: 10 },
+          setRegime: 'monarchy',
+          buildWonderId: 'imperial_palace',
+          grantDraftCharges: 1,
+          chronicleResult: '科舉金榜題名，不論出身時代，奇才盡入朝堂！',
+        },
+      },
+      {
+        id: 'iron_order',
+        label: '強化中央集權與秩序',
+        hint: '建「大明宮無字碑闕」、安定 +24、繁榮 +18',
+        effect: {
+          stats: { stability: 24, prosperity: 18 },
+          setRegime: 'monarchy',
+          buildWonderId: 'imperial_palace',
+          chronicleResult: '朝綱肅然，小島迎來井然有序的盛唐氣象。',
+        },
+      },
+    ],
+  },
+  {
+    id: 'mongol_express',
+    title: '草原金帳・歐亞特快驛站',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['genghis_khan'],
+    wonderId: 'nomad_tent',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}於{city}立起黃金大帳，號令鐵騎開通四方驛道，凡持金牌者日行千里。',
+    choices: [
+      {
+        id: 'trade_corridor',
+        label: '主打跨洲商路與物流',
+        hint: '建「天可汗金帳驛站」、繁榮 +30、武力 +15',
+        effect: {
+          stats: { prosperity: 30, military: 15 },
+          buildWonderId: 'nomad_tent',
+          chronicleResult: '香料、絲綢與奇器川流不息，小島成了交通樞紐！',
+        },
+      },
+      {
+        id: 'cavalry_conquest',
+        label: '擴編鐵騎稱霸四方',
+        hint: '建「天可汗金帳驛站」、武力 +35、安定 -6',
+        effect: {
+          stats: { military: 35, stability: -6, prosperity: 12 },
+          buildWonderId: 'nomad_tent',
+          addCivTag: 'martial',
+          chronicleResult: '馬蹄聲震撼古地圖，無敵鐵騎威震八方！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'davinci_workshop',
+    title: '文藝復興・木翼試飛日',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['da_vinci'],
+    wonderId: 'davinci_wing',
+    chronicleTemplate:
+      '史載：{year}年，全才{actorA}於{city}鐘樓頂端背負巨型木製羽翼，高喊「人類終將飛翔」，全城仰首屏息。',
+    choices: [
+      {
+        id: 'fund_atelier',
+        label: '重金贊助達文西工坊',
+        hint: '建「達文西飛翼工坊」、科技 +30、繁榮 +14',
+        effect: {
+          stats: { tech: 30, prosperity: 14 },
+          buildWonderId: 'davinci_wing',
+          addCivTag: 'visionary',
+          chronicleResult: '雖只滑翔三十步便落入草堆，卻點燃全城工程奇想！',
+        },
+      },
+      {
+        id: 'sell_paintings',
+        label: '拜託他先把蒙娜麗莎畫完賣錢',
+        hint: '建「達文西飛翼工坊」、繁榮 +34、安定 +8',
+        effect: {
+          stats: { prosperity: 34, stability: 8, tech: 10 },
+          buildWonderId: 'davinci_wing',
+          chronicleResult: '神秘微笑風靡全島，藝術品拍賣價屢創新高！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'newton_apple_observatory',
+    title: '蘋果墜地・格物星象台',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['newton'],
+    wonderId: 'observatory',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}靜坐{city}果樹下，忽為落果擊頂，遂悟萬有引力與微積分，市民聞公式皆頭昏眼花。',
+    choices: [
+      {
+        id: 'publish_principia',
+        label: '印行《自然哲學的數學原理》',
+        hint: '建「格物星象台」、科技 +36、加入「啟蒙」風氣',
+        effect: {
+          stats: { tech: 36, stability: 4 },
+          buildWonderId: 'observatory',
+          addCivTag: 'enlightened',
+          chronicleResult: '物理定律照亮愚昧，小島科技樹一口氣解鎖數層！',
+        },
+      },
+      {
+        id: 'royal_mint',
+        label: '順便請他兼任造幣廠長抓假幣',
+        hint: '建「格物星象台」、科技 +20、繁榮 +24',
+        effect: {
+          stats: { tech: 20, prosperity: 24 },
+          buildWonderId: 'observatory',
+          chronicleResult: '{actorA}用數學把假幣販子抓得一乾二淨，國庫大豐！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'watt_steam_revolution',
+    title: '水壺怒吼・蒸汽時代降臨',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['watt'],
+    wonderId: 'steam_tower',
+    chronicleTemplate:
+      '史載：{year}年，工匠{actorA}於{city}架設巨型鐵鍋與飛輪，煤煙直衝雲霄，紡織與鍛造之速一夜倍增！',
+    choices: [
+      {
+        id: 'full_industrialize',
+        label: '全面蒸汽機械化！',
+        hint: '建「巨型蒸汽鐘塔」、科技 +35、繁榮 +28、安定 -8',
+        effect: {
+          stats: { tech: 35, prosperity: 28, stability: -8 },
+          buildWonderId: 'steam_tower',
+          chronicleResult: '齒輪轟鳴響徹小島，工業浪潮勢不可擋！',
+        },
+      },
+      {
+        id: 'green_regulation',
+        label: '設工時規範與煙囪濾網',
+        hint: '建「巨型蒸汽鐘塔」、科技 +24、繁榮 +16、安定 +10',
+        effect: {
+          stats: { tech: 24, prosperity: 16, stability: 10 },
+          buildWonderId: 'steam_tower',
+          chronicleResult: '兼顧機械效能與工人福祉，紙島天空依舊清朗！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'public_health_miracle',
+    title: '提燈與青黴・公衛奇蹟',
+    category: 'curated',
+    rarity: 'SR',
+    requiredPersonalities: ['medical'],
+    minEra: 2,
+    wonderId: 'penicillin_clinic',
+    chronicleTemplate:
+      '史載：{year}年，城中疫氣蠢動，醫者{actorA}提燈巡坊、推廣淨水與奇藥，力挽狂瀾於既倒！',
+    choices: [
+      {
+        id: 'free_clinic',
+        label: '興建「提燈公衛醫館」免費施藥',
+        hint: '建醫館奇觀、安定 +24、繁榮 +12、全城更長壽',
+        effect: {
+          stats: { stability: 24, prosperity: 12, tech: 14 },
+          buildWonderId: 'penicillin_clinic',
+          chronicleResult: '瘟疫迅速退散，百姓感激涕零，城中耆老倍增！',
+        },
+      },
+      {
+        id: 'medical_research',
+        label: '投入臨床實驗加速醫藥科技',
+        hint: '建醫館奇觀、科技 +28、安定 +14',
+        effect: {
+          stats: { tech: 28, stability: 14 },
+          buildWonderId: 'penicillin_clinic',
+          chronicleResult: '醫學統計與抗生素技術跨時代躍進！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'enlightenment_press',
+    title: '思想炸藥・啟蒙大報社',
+    category: 'curated',
+    rarity: 'SR',
+    requiredTags: ['enlightenment_revolution'],
+    minEra: 3,
+    wonderId: 'printing_press',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}於{city}架設活字印機，日印歪史社論與革命小冊，茶館街巷議論沸騰。',
+    choices: [
+      {
+        id: 'press_freedom',
+        label: '開放言論自由與市民辯論',
+        hint: '建「啟蒙大報社」、科技 +26、繁榮 +16、安定 -6',
+        effect: {
+          stats: { tech: 26, prosperity: 16, stability: -6 },
+          buildWonderId: 'printing_press',
+          addCivTag: 'enlightened',
+          chronicleResult: '新思想如野火燎原，人人爭當評論家！',
+        },
+      },
+      {
+        id: 'official_gazette',
+        label: '改印《紙上日報》娛樂副刊',
+        hint: '建「啟蒙大報社」、繁榮 +26、安定 +10',
+        effect: {
+          stats: { prosperity: 26, stability: 10, tech: 10 },
+          buildWonderId: 'printing_press',
+          chronicleResult: '八卦專欄天天熱賣，名人的日常吐槽成了全城最愛！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'jobs_keynote',
+    title: 'One More Thing・極簡發表會',
+    category: 'curated',
+    rarity: 'SR',
+    requiredFigureIds: ['jobs'],
+    wonderId: 'minimalist_cube',
+    chronicleTemplate:
+      '史載：{year}年，黑衣奇人{actorA}於{city}搭起無縫透明方館，手持神秘黑板高呼「此乃重新發明世界之物」，萬民排隊搶購。',
+    choices: [
+      {
+        id: 'launch_keynote',
+        label: '全球首發！引爆排隊潮',
+        hint: '建「極簡玻璃立方館」、繁榮 +40、科技 +22',
+        effect: {
+          stats: { prosperity: 40, tech: 22 },
+          buildWonderId: 'minimalist_cube',
+          addCivTag: 'visionary',
+          chronicleResult: '排隊人龍繞了小島三圈，國庫瞬間被果粉塞滿！',
+        },
+      },
+      {
+        id: 'open_design_school',
+        label: '開辦美學設計學院',
+        hint: '建「極簡玻璃立方館」、科技 +28、安定 +12',
+        effect: {
+          stats: { tech: 28, stability: 12, prosperity: 15 },
+          buildWonderId: 'minimalist_cube',
+          chronicleResult: '全城建築瞬間變得超有質感，連告示牌都換成極簡字體！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'singularity_debate',
+    title: '科學奇點大辯論・通天之路',
+    category: 'curated',
+    rarity: 'SSR',
+    minEra: 4,
+    requiredTags: ['scientific_method', 'digital_logic', 'starship_dream'],
+    wonderId: 'turing_hall',
+    chronicleTemplate:
+      '史載：{year}年，{actorA}與諸賢承襲先人科學遺念，於{city}展開世紀大辯論，算力、物理與星艦藍圖竟合而為一！',
+    choices: [
+      {
+        id: 'ignite_singularity',
+        label: '啟動「星際奇點計劃」！（光速直衝星際）',
+        hint: '建「圖靈算力聖殿」、政體→科技烏托邦、科技 +75！',
+        effect: {
+          stats: { tech: 75, prosperity: 20, stability: 5 },
+          setRegime: 'technocracy',
+          addCivTag: 'visionary',
+          buildWonderId: 'turing_hall',
+          chronicleResult: '算力聖殿轟然啟動，人類文明正式踏入星穹倒數！',
+        },
+      },
+      {
+        id: 'steady_academy',
+        label: '穩健推進開放科學聯盟',
+        hint: '建「圖靈算力聖殿」、科技 +48、安定 +18、贈招募 +1',
+        effect: {
+          stats: { tech: 48, stability: 18, prosperity: 18 },
+          buildWonderId: 'turing_hall',
+          grantDraftCharges: 1,
+          chronicleResult: '科學成果惠及萬民，全城攜手邁向未來！',
+        },
+      },
+    ],
+  },
+];
+
+// Emergent Alt-History Events (dynamic actor binding based on stats + tags)
+export const EMERGENT_EVENTS: EventDef[] = [
+  {
+    id: 'emergent_revolution',
+    title: '歪史大革命・推翻舊王朝',
+    category: 'emergent',
+    rarity: 'SR',
+    repeatable: true,
+    requiredRegime: 'monarchy',
+    maxStability: 38,
+    requiredTags: ['enlightenment_revolution'],
+    chronicleTemplate:
+      '史載：{year}年，{city}怨聲載道，{actorA}竟承啟蒙遺風振臂一呼，率眾衝入宮門，掀起一場出人意表的「{city}大革命」！',
+    choices: [
+      {
+        id: 'flip_republic',
+        label: '推翻王權，改建共和體制！',
+        hint: '政體→共和體制、科技 +28、安定 +14',
+        effect: {
+          stats: { tech: 28, stability: 14, prosperity: 10 },
+          setRegime: 'republic',
+          addCivTag: 'enlightened',
+          chronicleResult: '舊王冠滾落石階，共和新紀元於歡呼中開啟！',
+        },
+      },
+      {
+        id: 'suppress_revolt',
+        label: '鐵腕鎮壓，重申王權威嚴',
+        hint: '武力 +18、安定 +16、繁榮 -14',
+        effect: {
+          stats: { military: 18, stability: 16, prosperity: -14 },
+          addCivTag: 'martial',
+          chronicleResult: '街頭重歸肅靜，然革命的火種已暗埋於酒館之中。',
+        },
+      },
+    ],
+  },
+  {
+    id: 'emergent_warlord_coup',
+    title: '藩鎮兵變・武將坐大',
+    category: 'emergent',
+    rarity: 'SR',
+    repeatable: true,
+    minMilitary: 45,
+    maxStability: 42,
+    requiredPersonalities: ['general'],
+    chronicleTemplate:
+      '史載：{year}年，{city}兵甲過盛而政令鬆弛，悍將{actorA}擁兵自重，城頭旗幟一夜變色！',
+    choices: [
+      {
+        id: 'accept_feudal',
+        label: '順勢封王，轉為藩鎮割據',
+        hint: '政體→藩鎮割據、武力 +20、安定 +14、繁榮 -12',
+        effect: {
+          stats: { military: 20, stability: 14, prosperity: -12 },
+          setRegime: 'feudal',
+          chronicleResult: '承認諸將自治，兵鋒暫息，小島進入群雄割據時代。',
+        },
+      },
+      {
+        id: 'bribe_army',
+        label: '大撒銀幣收編禁軍',
+        hint: '繁榮 -22、安定 +20、武力 -8',
+        effect: {
+          stats: { prosperity: -22, stability: 20, military: -8 },
+          chronicleResult: '金幣比刀劍更有說服力，士兵收了紅包紛紛回家吃飯。',
+        },
+      },
+    ],
+  },
+  {
+    id: 'emergent_merchant_boom',
+    title: '黃金商會・紙島大航海',
+    category: 'emergent',
+    rarity: 'R',
+    repeatable: true,
+    minProsperity: 55,
+    minEra: 2,
+    chronicleTemplate:
+      '史載：{year}年，{city}市集車水馬龍，{actorA}提議組建跨海商隊，把小島的怪奇發明賣向古地圖彼端！',
+    choices: [
+      {
+        id: 'form_merchant_league',
+        label: '成立「商業聯邦」大賺一筆',
+        hint: '政體→商業聯邦、繁榮 +28、贈招募 +1',
+        effect: {
+          stats: { prosperity: 28, stability: 6 },
+          setRegime: 'merchant_league',
+          grantDraftCharges: 1,
+          chronicleResult: '商船滿載歸來，還順便載回一位迷路的歷史名人！',
+        },
+      },
+      {
+        id: 'invest_science',
+        label: '把商貿利潤全砸進科技',
+        hint: '科技 +26、繁榮 +10',
+        effect: {
+          stats: { tech: 26, prosperity: 10 },
+          chronicleResult: '重賞之下必有奇器，工坊日夜燈火通明！',
+        },
+      },
+    ],
+  },
+  {
+    id: 'emergent_rival_clash',
+    title: '宿敵交鋒・全城站隊',
+    category: 'emergent',
+    rarity: 'R',
+    repeatable: true,
+    requireRivals: true,
+    chronicleTemplate:
+      '史載：{year}年，宿敵{actorA}與{actorB}於{city}廣場爆發激烈爭辯，雙方支持者互相丟擲羊皮紙團，場面幾近失控！',
+    choices: [
+      {
+        id: 'turn_into_contest',
+        label: '辦成公開對決大賽！（化衝突為進步）',
+        hint: '科技 +18、武力 +14、安定 -4',
+        effect: {
+          stats: { tech: 18, military: 14, stability: -4 },
+          chronicleResult: '兩位死對頭為了壓過對方拼命端出成果，意外帶飛全城！',
+        },
+      },
+      {
+        id: 'treat_wine',
+        label: '請兩人喝和解酒平息風波',
+        hint: '繁榮 -10、安定 +16',
+        effect: {
+          stats: { prosperity: -10, stability: 16 },
+          chronicleResult: '酒過三巡雖仍互瞪，至少不再在街上砸東西了。',
+        },
+      },
+    ],
+  },
+  {
+    id: 'era5_starship_project',
+    title: '最終倒數・紙上星際發射台',
+    category: 'emergent',
+    rarity: 'SSR',
+    minEra: 5,
+    minTech: 520,
+    wonderId: 'starship_pad',
+    chronicleTemplate:
+      '史載：{year}年，{city}已立於星穹之門！{actorA}帶領全城豎起直指蒼穹的巨型發射塔，準備寫下紙島最壯麗的終章！',
+    choices: [
+      {
+        id: 'build_starship_pad',
+        label: '點火！建成「紙上星際發射台」',
+        hint: '建「紙上星際發射台」、科技 +60，邁向星際啟航！',
+        effect: {
+          stats: { tech: 60, prosperity: 20, stability: 10 },
+          buildWonderId: 'starship_pad',
+          chronicleResult: '銀白星艦巍然矗立，全城齊聲倒數十、九、八…！',
+        },
+      },
+      {
+        id: 'delay_for_party',
+        label: '先開一場慶功大典再出發',
+        hint: '建「紙上星際發射台」、科技 +30、繁榮 +30、贈招募 +1',
+        effect: {
+          stats: { tech: 30, prosperity: 30, stability: 10 },
+          buildWonderId: 'starship_pad',
+          grantDraftCharges: 1,
+          chronicleResult: '先讓大家拍完世紀合照再上太空也不遲！',
+        },
+      },
+    ],
+  },
+];
+
+// One-time Stability = 0 last-chance crisis rescue modal
+export const STABILITY_CRISIS_EVENT: EventDef = {
+  id: 'stability_crisis_rescue',
+  title: '王朝末日危機・社稷危在旦夕！',
+  category: 'crisis',
+  rarity: 'SSR',
+  chronicleTemplate:
+    '史載：{year}年，{city}安定徹底歸零，街頭火把四起、秩序瀕臨瓦解！若不立刻斷腕求生，王朝今日便將覆滅！',
+  choices: [
+    {
+      id: 'emergency_relief',
+      label: '開倉放糧並徵調兵力止亂（斷腕救亡）',
+      hint: '繁榮 -30、武力 -15，強行將安定救回 24！',
+      effect: {
+        stats: { prosperity: -30, military: -15, stability: 24 },
+        chronicleResult: '傾盡庫存緊急賑濟，總算暫時穩住搖搖欲墜的紙島社稷！',
+      },
+    },
+    {
+      id: 'abdicate_reform',
+      label: '罪己改制，拆毀一座建築謝罪',
+      hint: '政體→共和體制、拆民宅 1 座，將安定救回 20！',
+      effect: {
+        stats: { stability: 20, tech: 10 },
+        setRegime: 'republic',
+        destroyHousingCount: 1,
+        chronicleResult: '忍痛改制重開新局，市民暫息怒火，留得青山在！',
+      },
+    },
+  ],
+};

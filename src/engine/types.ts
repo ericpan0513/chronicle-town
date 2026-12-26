@@ -1,0 +1,384 @@
+export type EraId = 1 | 2 | 3 | 4 | 5;
+
+export type RegimeTag =
+  | 'tribal'
+  | 'monarchy'
+  | 'feudal'
+  | 'republic'
+  | 'merchant_league'
+  | 'technocracy';
+
+export type CivTag =
+  | 'martial'
+  | 'enlightened'
+  | 'decadent'
+  | 'superstitious'
+  | 'visionary'
+  | 'poetic';
+
+export type LegacyTagId =
+  | 'starship_dream'
+  | 'imperial_unity'
+  | 'confucian_order'
+  | 'daoist_harmony'
+  | 'grand_strategy'
+  | 'medical_mercy'
+  | 'roman_glory'
+  | 'poetic_spirit'
+  | 'tang_splendor'
+  | 'nomad_fury'
+  | 'renaissance_mind'
+  | 'enlightenment_revolution'
+  | 'steam_industry'
+  | 'scientific_method'
+  | 'digital_logic'
+  | 'design_obsession';
+
+export type PersonalityTag =
+  | 'ruler'
+  | 'ambitious'
+  | 'general'
+  | 'visionary'
+  | 'scientist'
+  | 'poet'
+  | 'philosopher'
+  | 'revolutionary'
+  | 'medical'
+  | 'hedonist'
+  | 'merchant';
+
+export type RelationType = 'mentor' | 'ally' | 'rival';
+
+export type Rarity = 'R' | 'SR' | 'SSR';
+
+export type RngFn = () => number;
+
+export interface CityStats {
+  tech: number;
+  prosperity: number;
+  military: number;
+  stability: number; // 0-100
+}
+
+export interface EraDef {
+  id: EraId;
+  name: string;
+  shortName: string;
+  techThreshold: number;
+  popCap: number;
+  baseLifespan: number;
+  yearFlavor: string;
+  buildingTheme: string;
+  accentColor: string;
+}
+
+export interface LegacyTagDef {
+  id: LegacyTagId;
+  name: string;
+  icon: string;
+  shortBuff: string;
+  statBonus: Partial<CityStats>;
+  civTagAffinity?: CivTag;
+  tier: number; // 1-5 for multi-hop relay priority
+}
+
+export type StandeeHeadpiece =
+  | 'emperor_crown'
+  | 'scholar_hat'
+  | 'daoist_bun'
+  | 'strategist_fan'
+  | 'warlord_helm'
+  | 'doctor_cap'
+  | 'laurel_wreath'
+  | 'egypt_crown'
+  | 'tang_crown'
+  | 'nomad_fur'
+  | 'hairpin_flower'
+  | 'poet_gourd'
+  | 'empress_phoenix'
+  | 'beret'
+  | 'powdered_wig'
+  | 'tricorne'
+  | 'bicorne'
+  | 'top_hat'
+  | 'nurse_cap'
+  | 'wild_hair'
+  | 'turtleneck'
+  | 'jacket_tablet'
+  | 'lab_coat'
+  | 'bearded_thinker';
+
+export interface FigureVisualProfile {
+  robeColor: string;
+  trimColor: string;
+  skinTone: string;
+  headpiece: StandeeHeadpiece;
+  prop: string;
+}
+
+export interface FigureDef {
+  id: string;
+  name: string;
+  title: string;
+  origin: 'east' | 'west';
+  nativeEra: EraId;
+  rarity: Rarity;
+  stats: {
+    tech: number;
+    prosperity: number;
+    military: number;
+    stability: number;
+  };
+  constitution: number; // 0.85 - 1.2 lifespan multiplier
+  personalityTags: PersonalityTag[];
+  nativeTag: LegacyTagId;
+  shortBio: string;
+  downgradedInvention: string;
+  frictionQuip: string;
+  reverseShockQuip: string;
+  casualBubbles: string[];
+  visual: FigureVisualProfile;
+}
+
+export interface FigureInstance {
+  uid: string;
+  figureId: string;
+  name: string;
+  generation: number; // 1 = original, 2 = 二世, etc.
+  age: number;
+  maxLifespan: number;
+  immortal: boolean;
+  alive: boolean;
+  deathYear?: number;
+  deathCause?: string;
+  nativeTag: LegacyTagId;
+  inheritedTag?: LegacyTagId;
+  inheritedFromName?: string;
+  gridX: number;
+  gridY: number;
+  targetX: number;
+  targetY: number;
+  activeBubble?: string;
+  bubbleTimer: number;
+  contributionScore: number;
+  spawnYear: number;
+}
+
+export type BuildingKind =
+  | 'campfire'
+  | 'housing'
+  | 'workshop'
+  | 'market'
+  | 'barracks'
+  | 'academy'
+  | 'wonder';
+
+export interface BuildingInstance {
+  id: string;
+  kind: BuildingKind;
+  name: string;
+  wonderId?: string;
+  eraBuilt: EraId;
+  gridX: number;
+  gridY: number;
+  builtYear: number;
+  builderName?: string;
+  popAnim: number; // 0 -> 1 spring scale
+}
+
+export interface Relation {
+  id: string;
+  aUid: string;
+  bUid: string;
+  type: RelationType;
+  strength: number; // 1-100
+  formedYear: number;
+  mentorUid?: string; // when type === 'mentor'
+}
+
+export interface CityMonument {
+  id: string;
+  tagId: LegacyTagId;
+  founderName: string;
+  year: number;
+  inscription: string;
+  isStartingTablet?: boolean;
+}
+
+export interface WonderDef {
+  id: string;
+  name: string;
+  eraHint: EraId;
+  description: string;
+  statBonus: Partial<CityStats>;
+  visualType:
+    | 'stone_rocket'
+    | 'terracotta'
+    | 'liberty_plaza'
+    | 'chibi_array'
+    | 'guanghan_pavilion'
+    | 'observatory'
+    | 'steam_tower'
+    | 'turing_hall'
+    | 'starship_pad'
+    | 'colosseum'
+    | 'academy_gate'
+    | 'davinci_wing'
+    | 'grand_library'
+    | 'penicillin_clinic'
+    | 'minimalist_cube'
+    | 'imperial_palace'
+    | 'nomad_tent'
+    | 'printing_press';
+}
+
+export interface EventChoiceEffect {
+  stats?: Partial<CityStats>;
+  setRegime?: RegimeTag;
+  addCivTag?: CivTag;
+  removeCivTag?: CivTag;
+  buildWonderId?: string;
+  destroyHousingCount?: number;
+  grantDraftCharges?: number;
+  advanceEraBoost?: number;
+  alchemyGamble?: boolean; // Qin Shi Huang repeatable immortality gamble
+  killActorRole?: 'secondary';
+  sacrificeWonder?: boolean;
+  chronicleResult: string;
+}
+
+export interface EventChoice {
+  id: string;
+  label: string;
+  hint: string;
+  effect: EventChoiceEffect;
+}
+
+export interface EventDef {
+  id: string;
+  title: string;
+  category: 'curated' | 'emergent' | 'crisis' | 'friction';
+  rarity: Rarity;
+  repeatable?: boolean;
+  minEra?: EraId;
+  maxEra?: EraId;
+  requiredFigureIds?: string[];
+  optionalBonusFigureId?: string;
+  requiredTags?: LegacyTagId[];
+  requiredPersonalities?: PersonalityTag[];
+  requiredRegime?: RegimeTag;
+  maxStability?: number;
+  minTech?: number;
+  minMilitary?: number;
+  minProsperity?: number;
+  requireRivals?: boolean;
+  wonderId?: string;
+  chronicleTemplate: string; // supports {city}, {actorA}, {actorB}, {year}
+  choices: EventChoice[];
+}
+
+export interface ActiveEventModal {
+  eventId: string;
+  title: string;
+  category: EventDef['category'];
+  rarity: Rarity;
+  chronicleText: string;
+  actorNames: string[];
+  actorUids: string[];
+  choices: EventChoice[];
+  isCrisis?: boolean;
+}
+
+export interface DraftOption {
+  figureId: string;
+  generation: number;
+  displayName: string;
+}
+
+export interface DraftOffer {
+  options: DraftOption[];
+  rerolledCount: number;
+  isEmergency?: boolean;
+}
+
+export interface EndingDef {
+  id: string;
+  title: string;
+  subtitle: string;
+  stampText: string;
+  isHidden: boolean;
+  isVictory: boolean;
+  chronicleEpilogue: string;
+}
+
+export interface EndingOffer {
+  endingId: string;
+  title: string;
+  subtitle: string;
+  chronicleEpilogue: string;
+}
+
+export interface LegacyPerkDef {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  unlockHint: string;
+  isUnlocked: (meta: MetaSave) => boolean;
+}
+
+export interface LogEntry {
+  id: string;
+  year: number;
+  era: EraId;
+  kind: 'casual' | 'chronicle' | 'era' | 'death' | 'relation' | 'wonder';
+  text: string;
+  highlight?: boolean;
+}
+
+export interface CityState {
+  cityName: string;
+  year: number;
+  era: EraId;
+  stats: CityStats;
+  regime: RegimeTag;
+  civTags: CivTag[];
+  regimeFlipCount: number;
+  figures: FigureInstance[];
+  appearedFigureIds: string[];
+  figureAppearCount: Record<string, number>;
+  buildings: BuildingInstance[];
+  relations: Relation[];
+  legacyMonuments: CityMonument[];
+  triggeredEvents: string[];
+  eventCooldowns: Record<string, number>;
+  wondersBuilt: string[];
+  logs: LogEntry[];
+  draftCharges: number;
+  draftProgress: number; // 0-100
+  freeRerolls: number;
+  activeDraft: DraftOffer | null;
+  activeEvent: ActiveEventModal | null;
+  pendingEvents: ActiveEventModal[];
+  pendingEndingOffer: EndingOffer | null;
+  dismissedEndings: string[];
+  completedEndingId: string | null;
+  stabilityCrisisUsed: boolean;
+  startingTabletTag: LegacyTagId | null;
+  startingPerkId: string | null;
+  immortalCrossedEras: Record<string, number>; // uid -> count of eras survived while immortal
+  poetryStreakYears: number;
+  nextUid: number;
+}
+
+export interface MetaSave {
+  version: number;
+  runsCompleted: number;
+  highestEra: EraId;
+  seenFigureIds: string[];
+  unlockedLegacyTags: LegacyTagId[];
+  triggeredEventIds: string[];
+  builtWonderIds: string[];
+  unlockedEndingIds: string[];
+  bestScore: number;
+}
