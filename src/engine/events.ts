@@ -785,9 +785,13 @@ export function applyEventChoice(
     [modal.eventId]:
       modal.eventId === 'qin_immortal_elixir'
         ? 24
-        : modal.category === 'negative'
-          ? 36
-          : 40,
+        : modal.eventId === 'strongman_restoration_crisis'
+          ? 24
+          : modal.eventId === 'forced_imperial_coup'
+            ? 28
+            : modal.category === 'negative'
+              ? 36
+              : 40,
   };
   // Give reunification event a 12-year grace cooldown right after splitting so division actually bites!
   if (eff.setRegime === 'divided') {
@@ -871,7 +875,8 @@ export function applyEventChoice(
       victim.alive = false;
       victim.deathYear = state.year;
       victim.deathCause =
-        eff.killActorRole === 'primary' ? '於政變刺殺中殞命' : '於內戰中戰敗退場';
+        eff.killDeathCause ??
+        (eff.killActorRole === 'primary' ? '於政變刺殺中殞命' : '於內戰中戰敗退場');
       const deathLog = crystallizeOrRelayLegacy(nextStateWorking, victim);
       nextStateWorking.logs.push(deathLog);
     }

@@ -1631,11 +1631,115 @@ export const LEADERLESS_COMMUNE_EVENT: EventDef = {
   ],
 };
 
+// Ambitious imperial strongmen / warlords who actively seek to restore autocracy/monarchy when living in a commune or unstable republic.
+// Democratic/constitutional leaders (Lincoln, Gandhi, Medici, etc.) are intentionally excluded!
+export const IMPERIAL_AUTOCRAT_IDS: readonly string[] = [
+  'qin_shihuang',
+  'cao_cao',
+  'caesar',
+  'wu_zetian',
+  'genghis_khan',
+  'napoleon',
+  'alexander',
+  'an_lushan',
+];
+
+export const STRONGMAN_RESTORATION_CRISIS_EVENT: EventDef = {
+  id: 'strongman_restoration_crisis',
+  title: '強人問鼎・公社復辟危機！',
+  category: 'negative',
+  rarity: 'SSR',
+  isNegative: true,
+  repeatable: true,
+  chronicleTemplate:
+    '史載：{year}年，{actorA}於{city}無君公社蟄伏數載後終難耐眾議紛紜，竟率親衛直闖里民大會，拔劍高呼：「烏合之眾豈能成大業？速速尊吾為帝，重整山河！」全城頓時陷入對峙！',
+  choices: [
+    {
+      id: 'crown_strongman',
+      label: '順水推舟・擁立 {actorA} 黃袍加身！',
+      hint: '政體→君主專制（終結無君公社）、武力 +14、安定 +10、繁榮 -8、民風→尚武',
+      effect: {
+        stats: { military: 14, stability: 10, prosperity: -8 },
+        setRegime: 'monarchy',
+        addCivTag: 'martial',
+        chronicleResult: '里民大會旗幟應聲落地，{actorA}登壇受冕，紙島重返中央集權帝制！',
+      },
+    },
+    {
+      id: 'militia_exile_strongman',
+      label: '公社民兵護憲・將 {actorA} 罷免流放！',
+      hint: '守住無君公社，但安定 -14、繁榮 -12、武力 -8、{actorA} 遭流放退場、附加創傷【🗡️ 派系猜忌】',
+      effect: {
+        stats: { stability: -14, prosperity: -12, military: -8 },
+        killActorRole: 'primary',
+        killDeathCause: '遭公社民兵罷免流放',
+        applyScar: { id: 'factional_paranoia' },
+        chronicleResult: '街坊民兵連夜鳴鑼包圍議事廳，強行將{actorA}逐出孤島，但城內互信已大受重創！',
+      },
+    },
+    {
+      id: 'constitutional_compromise',
+      label: '憲政制衡：請出 {specialist} 主持修憲，改組共和議會！',
+      hint: '政體→共和體制、安定 +12、科技 +10、繁榮 +8、民風→啟蒙，和平收編強人且零流血！',
+      unlockBadge: '🏛️ 林肯 / 孔子 / 墨子 / 馬克思 / 羅伯斯比爾 專屬',
+      unlockCondition: { figureIds: ['lincoln', 'confucius', 'mozi', 'marx', 'robespierre'] },
+      badgeTone: 'figure',
+      effect: {
+        stats: { stability: 12, tech: 10, prosperity: 8 },
+        setRegime: 'republic',
+        addCivTag: 'enlightened',
+        chronicleResult: '{specialist}連夜擬定權力制衡憲章，說服{actorA}改任民選執政官，一場帝制復辟化為共和新局！',
+      },
+    },
+    {
+      id: 'nonviolent_sit_in',
+      label: '非暴力不合作：由 {specialist} 率全城靜坐，感化強人收兵！',
+      hint: '和平保住無君公社且不流放 {actorA}！安定 +14、繁榮 +10、武力 -6、民風→啟蒙',
+      unlockBadge: '🕊️ 聖雄甘地 / 老子 專屬',
+      unlockCondition: { figureIds: ['gandhi', 'laozi'] },
+      badgeTone: 'figure',
+      effect: {
+        stats: { stability: 14, prosperity: 10, military: -6 },
+        addCivTag: 'enlightened',
+        chronicleResult: '{specialist}帶領百姓於廣場席地靜坐，{actorA}拔劍四顧卻無敵可斬，只能無奈收兵退場！',
+      },
+    },
+  ],
+};
+
+export const FORCED_IMPERIAL_COUP_EVENT: EventDef = {
+  id: 'forced_imperial_coup',
+  title: '霧月政變・黃袍加身不可抗力！',
+  category: 'negative',
+  rarity: 'SSR',
+  isNegative: true,
+  unavoidable: true,
+  repeatable: true,
+  chronicleTemplate:
+    '史載：{year}年，{city}時局動盪失序或強權雲集，民間自治已無力抗衡！{actorA}果斷發動兵變渡河入城，鐵甲包圍議事廣場宣布接管政權——正如凱撒渡過盧比孔河、拿破崙霧月稱帝，歷史浪潮已無人能擋！',
+  choices: [
+    {
+      id: 'accept_imperial_coup',
+      label: '（無力回天）軍旗插上議事廳，帝制強勢復辟！',
+      hint: '無法阻止！政體強制翻轉→君主專制、武力 +16、安定 +8、繁榮 -14、民風→尚武、附加創傷【🗡️ 派系猜忌】',
+      effect: {
+        stats: { military: 16, stability: 8, prosperity: -14 },
+        setRegime: 'monarchy',
+        addCivTag: 'martial',
+        applyScar: { id: 'factional_paranoia' },
+        chronicleResult: '議會與公社一夜瓦解，{actorA}身披龍袍登基稱帝，紙島正式重回鐵腕君主專制！',
+      },
+    },
+  ],
+};
+
 // Unified catalog of curated, v2, reckoning, and negative events for Codex tracking & tech-node coverage
 export const ALL_TRACKED_EVENTS: EventDef[] = [
   ...CURATED_EVENTS,
   ...V2_EVENTS,
   ...POLICY_RECKONING_EVENTS,
   ...NEGATIVE_EVENTS,
+  STRONGMAN_RESTORATION_CRISIS_EVENT,
+  FORCED_IMPERIAL_COUP_EVENT,
 ];
 

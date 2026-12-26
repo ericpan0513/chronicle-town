@@ -99,4 +99,111 @@ describe('Leaderless Era & Empty-City Interregnum Branch', () => {
     expect(state.pendingEndingOffer?.endingId).toBe('anarchy_utopia');
     expect(state.pendingEndingOffer?.title).toBe('無君更快活');
   });
+
+  it('triggers Strongman Restoration Crisis (Option 1) when an autocrat stays 5+ years in stable anarchy_commune, with bespoke counter-choices', () => {
+    let state = createInitialState({ rng: () => 0.5 });
+    state.era = 2;
+    state.year = 20;
+    state.regime = 'anarchy_commune';
+    state.stats.stability = 75;
+    addNonRuler(state, 'qin_shihuang');
+    state.figures[0].spawnYear = 16; // tenure will be 5 at year 21
+    addNonRuler(state, 'lincoln');
+    addNonRuler(state, 'gandhi');
+
+    state = tickYear(state, () => 0.99, { allowRegularEvents: false });
+    expect(state.activeEvent?.eventId).toBe('strongman_restoration_crisis');
+    expect(state.activeEvent?.unavoidable).toBeFalsy();
+    expect(state.activeEvent?.actorNames[0]).toBe('秦始皇');
+    expect(state.activeEvent?.choices.some((c) => c.id === 'constitutional_compromise')).toBe(true);
+    expect(state.activeEvent?.choices.some((c) => c.id === 'nonviolent_sit_in')).toBe(true);
+
+    // Branch A: Crown strongman -> monarchy
+    const crowned = applyEventChoice(state, 'crown_strongman', () => 0.5);
+    expect(crowned.regime).toBe('monarchy');
+    expect(crowned.civTags).toContain('martial');
+
+    // Branch B: Militia exile -> stays anarchy_commune, removes Qin Shi Huang with exile epitaph & scar
+    const exiled = applyEventChoice(state, 'militia_exile_strongman', () => 0.5);
+    expect(exiled.regime).toBe('anarchy_commune');
+    const qinAfterExile = exiled.figures.find((f) => f.figureId === 'qin_shihuang')!;
+    expect(qinAfterExile.alive).toBe(false);
+    expect(qinAfterExile.deathCause).toBe('遭公社民兵罷免流放');
+    expect(exiled.activeScars.some((s) => s.id === 'factional_paranoia')).toBe(true);
+
+    // Branch C: Lincoln constitutional compromise -> republic peacefully
+    const republic = applyEventChoice(state, 'constitutional_compromise', () => 0.5);
+    expect(republic.regime).toBe('republic');
+    expect(republic.figures.find((f) => f.figureId === 'qin_shihuang')?.alive).toBe(true);
+
+    // Branch D: Gandhi nonviolent sit-in -> keeps anarchy_commune AND keeps autocrat alive
+    const peaceful = applyEventChoice(state, 'nonviolent_sit_in', () => 0.5);
+    expect(peaceful.regime).toBe('anarchy_commune');
+    expect(peaceful.figures.find((f) => f.figureId === 'qin_shihuang')?.alive).toBe(true);
+  });
+
+  it('triggers unavoidable Forced Imperial Coup (Option 2) under low stability or 2+ autocrats in commune / unstable republic', () => {
+    // Case 1: Low stability (< 40) in anarchy_commune with Napoleon (4+ years)
+    let lowStabCommune = createInitialState({ rng: () => 0.5 });
+    lowStabCommune.era = 3;
+    lowStabCommune.year = 30;
+    lowStabCommune.regime = 'anarchy_commune';
+    lowStabCommune.stats.stability = 30;
+    addNonRuler(lowStabCommune, 'napoleon');
+    lowStabCommune.figures[0].spawnYear = 27; // tenure = 4 at year 31
+
+    lowStabCommune = tickYear(lowStabCommune, () => 0.99, { allowRegularEvents: false });
+    expect(lowStabCommune.activeEvent?.eventId).toBe('forced_imperial_coup');
+    expect(lowStabCommune.activeEvent?.unavoidable).toBe(true);
+    expect(lowStabCommune.activeEvent?.choices).toHaveLength(1);
+    const afterCoup = applyEventChoice(lowStabCommune, 'accept_imperial_coup', () => 0.5);
+    expect(afterCoup.regime).toBe('monarchy');
+    expect(afterCoup.activeScars.some((s) => s.id === 'factional_paranoia')).toBe(true);
+
+    // Case 2: 2+ autocrats in high-stability anarchy_commune overwhelm commune militia
+    let twoAutocrats = createInitialState({ rng: () => 0.5 });
+    twoAutocrats.era = 3;
+    twoAutocrats.year = 40;
+    twoAutocrats.regime = 'anarchy_commune';
+    twoAutocrats.stats.stability = 85;
+    addNonRuler(twoAutocrats, 'qin_shihuang');
+    twoAutocrats.figures[0].spawnYear = 37;
+    addNonRuler(twoAutocrats, 'caesar');
+    twoAutocrats.figures[1].spawnYear = 39;
+
+    twoAutocrats = tickYear(twoAutocrats, () => 0.99, { allowRegularEvents: false });
+    expect(twoAutocrats.activeEvent?.eventId).toBe('forced_imperial_coup');
+    expect(twoAutocrats.activeEvent?.unavoidable).toBe(true);
+
+    // Case 3: Unstable republic (< 40 stability) with Caesar crossing the Rubicon
+    let unstableRep = createInitialState({ rng: () => 0.5 });
+    unstableRep.era = 3;
+    unstableRep.year = 50;
+    unstableRep.regime = 'republic';
+    unstableRep.stats.stability = 28;
+    addNonRuler(unstableRep, 'caesar');
+    unstableRep.figures[0].spawnYear = 47;
+
+    unstableRep = tickYear(unstableRep, () => 0.99, { allowRegularEvents: false });
+    expect(unstableRep.activeEvent?.eventId).toBe('forced_imperial_coup');
+    expect(unstableRep.activeEvent?.actorNames[0]).toBe('凱撒大帝');
+  });
+
+  it('never triggers imperial restoration or forced coup for democratic/non-autocrat rulers like Lincoln or Medici', () => {
+    let state = createInitialState({ rng: () => 0.5 });
+    state.era = 3;
+    state.year = 40;
+    state.regime = 'anarchy_commune';
+    state.stats.stability = 25;
+    addNonRuler(state, 'lincoln');
+    state.figures[0].spawnYear = 25;
+    addNonRuler(state, 'lorenzo_medici');
+    state.figures[1].spawnYear = 25;
+    addNonRuler(state, 'gandhi');
+    state.figures[2].spawnYear = 25;
+
+    state = tickYear(state, () => 0.99, { allowRegularEvents: false });
+    expect(state.activeEvent?.eventId).not.toBe('forced_imperial_coup');
+    expect(state.activeEvent?.eventId).not.toBe('strongman_restoration_crisis');
+  });
 });

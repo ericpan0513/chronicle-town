@@ -409,6 +409,7 @@ export interface EventChoiceEffect {
   advanceEraBoost?: number;
   alchemyGamble?: boolean; // Qin Shi Huang repeatable immortality gamble
   killActorRole?: 'primary' | 'secondary';
+  killDeathCause?: string;
   lifePenaltyAll?: number;
   lifePenaltyActor?: number;
   techProgressPenalty?: number;

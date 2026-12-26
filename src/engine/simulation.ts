@@ -1,8 +1,11 @@
 import { ENDING_MAP } from '../data/endings';
 import { getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
 import {
+  FORCED_IMPERIAL_COUP_EVENT,
+  IMPERIAL_AUTOCRAT_IDS,
   LEADERLESS_COMMUNE_EVENT,
   MONUMENT_CULT_EVENT,
+  STRONGMAN_RESTORATION_CRISIS_EVENT,
   WONDER_MAP,
 } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
@@ -642,8 +645,10 @@ export function tickYear(
     next.emptyTownYears = 0;
   }
 
-  const hasLivingRuler = livingAfterDeath.some((f) =>
-    FIGURE_MAP[f.figureId]?.personalityTags.includes('ruler'),
+  const hasLivingRuler = livingAfterDeath.some(
+    (f) =>
+      FIGURE_MAP[f.figureId]?.personalityTags.includes('ruler') ||
+      IMPERIAL_AUTOCRAT_IDS.includes(f.figureId),
   );
   if (hasLivingRuler) {
     next.leaderlessYears = 0;
@@ -659,6 +664,48 @@ export function tickYear(
       !next.activeEvent
     ) {
       enqueueOrActivateEvent(next, buildEventModal(next, LEADERLESS_COMMUNE_EVENT, []));
+    }
+  }
+
+  // 7b. Strongman Imperial Restoration (Option 1 interactive crisis) & Forced Coup (Option 2 unavoidable Rubicon/Brumaire)
+  if (next.stats.stability > 0 && !next.activeEvent && !next.pendingEndingOffer) {
+    const livingAutocrats = livingAfterDeath
+      .filter((f) => IMPERIAL_AUTOCRAT_IDS.includes(f.figureId))
+      .sort((a, b) => {
+        if (a.spawnYear !== b.spawnYear) return a.spawnYear - b.spawnYear;
+        const milA = FIGURE_MAP[a.figureId]?.stats.military ?? 0;
+        const milB = FIGURE_MAP[b.figureId]?.stats.military ?? 0;
+        return milB - milA;
+      });
+
+    if (livingAutocrats.length > 0) {
+      const leadAutocrat = livingAutocrats[0];
+      const tenure = next.year - leadAutocrat.spawnYear;
+      const forcedCoupCondition =
+        (next.regime === 'anarchy_commune' &&
+          (next.stats.stability < 40 || livingAutocrats.length >= 2)) ||
+        (next.regime === 'republic' && next.stats.stability < 40);
+
+      if (
+        forcedCoupCondition &&
+        tenure >= 4 &&
+        (next.eventCooldowns[FORCED_IMPERIAL_COUP_EVENT.id] ?? 0) <= 0
+      ) {
+        enqueueOrActivateEvent(
+          next,
+          buildEventModal(next, FORCED_IMPERIAL_COUP_EVENT, livingAutocrats.slice(0, 2)),
+        );
+      } else if (
+        next.regime === 'anarchy_commune' &&
+        next.stats.stability >= 40 &&
+        tenure >= 5 &&
+        (next.eventCooldowns[STRONGMAN_RESTORATION_CRISIS_EVENT.id] ?? 0) <= 0
+      ) {
+        enqueueOrActivateEvent(
+          next,
+          buildEventModal(next, STRONGMAN_RESTORATION_CRISIS_EVENT, [leadAutocrat]),
+        );
+      }
     }
   }
 
