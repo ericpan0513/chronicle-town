@@ -46,11 +46,21 @@ function arePersonalitiesConflicting(aId: string, bId: string): boolean {
   if (aTags.has('ambitious') && bTags.has('ambitious')) {
     return true;
   }
+  const iconicRivalPairs: Array<[string, string]> = [
+    ['cao_cao', 'zhuge_liang'],
+    ['tang_xuanzong', 'an_lushan'],
+    ['adam_smith', 'marx'],
+    ['adam_smith', 'wang_anshi'],
+    ['adam_smith', 'shang_yang'],
+    ['keynes', 'adam_smith'],
+    ['henry_ford', 'jobs'],
+    ['tesla', 'musk'],
+    ['confucius', 'mozi'],
+  ];
   if (
-    (aId === 'cao_cao' && bId === 'zhuge_liang') ||
-    (bId === 'cao_cao' && aId === 'zhuge_liang') ||
-    (aId === 'tang_xuanzong' && bId === 'an_lushan') ||
-    (bId === 'tang_xuanzong' && aId === 'an_lushan')
+    iconicRivalPairs.some(
+      ([x, y]) => (aId === x && bId === y) || (aId === y && bId === x),
+    )
   ) {
     return true;
   }

@@ -34,7 +34,11 @@ export type LegacyTagId =
   | 'steam_industry'
   | 'scientific_method'
   | 'digital_logic'
-  | 'design_obsession';
+  | 'design_obsession'
+  | 'legalist_reform'
+  | 'banking_credit'
+  | 'invisible_hand'
+  | 'mass_production';
 
 export type PersonalityTag =
   | 'ruler'
@@ -275,6 +279,21 @@ export interface TechNodeDef {
   chronicleOnUnlock: string;
 }
 
+export interface ChoiceUnlockCondition {
+  figureIds?: string[];
+  personalities?: PersonalityTag[];
+  legacyTags?: LegacyTagId[];
+  regimes?: RegimeTag[];
+  techNodes?: TechNodeId[];
+}
+
+export interface DelayedEcho {
+  id: string;
+  eventId: string;
+  triggerYear: number;
+  originTitle: string;
+}
+
 export interface EventChoiceEffect {
   stats?: Partial<CityStats>;
   setRegime?: RegimeTag;
@@ -282,6 +301,8 @@ export interface EventChoiceEffect {
   removeCivTag?: CivTag;
   buildWonderId?: string;
   unlockTechNodeId?: TechNodeId;
+  techProgressBoost?: { nodeId: TechNodeId; amount: number };
+  scheduleEcho?: { eventId: string; delayYears: number };
   destroyHousingCount?: number;
   destroyAnyBuildingCount?: number;
   grantDraftCharges?: number;
@@ -299,6 +320,8 @@ export interface EventChoice {
   id: string;
   label: string;
   hint: string;
+  unlockCondition?: ChoiceUnlockCondition;
+  unlockBadge?: string;
   effect: EventChoiceEffect;
 }
 
@@ -324,6 +347,7 @@ export interface EventDef {
   requirePersonalityPair?: [PersonalityTag[], PersonalityTag[]];
   requireRulerRival?: boolean;
   requiredRegime?: RegimeTag;
+  forbiddenRegimes?: RegimeTag[];
   maxStability?: number;
   minTech?: number;
   minMilitary?: number;
@@ -411,6 +435,7 @@ export interface CityState {
   legacyMonuments: CityMonument[];
   triggeredEvents: string[];
   eventCooldowns: Record<string, number>;
+  delayedEchoes: DelayedEcho[];
   wondersBuilt: string[];
   unlockedTechNodes: TechNodeId[];
   techProgress: Partial<Record<TechNodeId, number>>;

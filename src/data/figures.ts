@@ -1,6 +1,8 @@
 import type { FigureDef, LegacyTagDef, LegacyTagId } from '../engine/types';
+import { FIGURES_V2, LEGACY_TAG_DEFS_V2 } from './figuresV2';
 
 export const LEGACY_TAG_DEFS: Record<LegacyTagId, LegacyTagDef> = {
+  ...LEGACY_TAG_DEFS_V2,
   starship_dream: {
     id: 'starship_dream',
     name: '星際狂想',
@@ -937,6 +939,7 @@ export const FIGURES: FigureDef[] = [
       prop: 'dish',
     },
   },
+  ...FIGURES_V2,
 ];
 
 export const FIGURE_MAP: Record<string, FigureDef> = Object.fromEntries(

@@ -995,3 +995,28 @@ body,
   border-color: #8f1f1f;
   background: linear-gradient(180deg, #fdeee4 0%, #f1cfc0 100%);
 }
+
+/* ===== V2.0 CONDITIONAL GOLDEN SECRET CHOICES ===== */
+.choice-btn.secret {
+  border: 2px solid #c98a1c;
+  background: linear-gradient(180deg, #fff9e2 0%, #f7e1a5 100%);
+  box-shadow: 0 0 0 1px rgba(212, 162, 67, 0.45), 0 4px 12px rgba(158, 102, 18, 0.22);
+}
+
+.choice-btn.secret:active {
+  background: #f0d386;
+}
+
+.secret-unlock-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #c28014, #8f4e0c);
+  color: #fff9e6;
+  letter-spacing: 0.2px;
+  margin-bottom: 2px;
+}
+

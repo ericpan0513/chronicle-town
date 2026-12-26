@@ -10,6 +10,7 @@ import { TECH_NODES } from '../data/techTree';
 import {
   buildEventModal,
   checkAndTriggerEvents,
+  checkDueEchoEvent,
   createCrisisModal,
   findFreeBuildTile,
 } from './events';
@@ -114,6 +115,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     legacyMonuments,
     triggeredEvents: [],
     eventCooldowns: {},
+    delayedEchoes: [],
     wondersBuilt: [],
     unlockedTechNodes: [],
     techProgress: {},
@@ -306,6 +308,7 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     legacyMonuments: state.legacyMonuments.map((m) => ({ ...m })),
     triggeredEvents: [...state.triggeredEvents],
     eventCooldowns: { ...state.eventCooldowns },
+    delayedEchoes: state.delayedEchoes.map((e) => ({ ...e })),
     wondersBuilt: [...state.wondersBuilt],
     unlockedTechNodes: [...state.unlockedTechNodes],
     techProgress: { ...state.techProgress },
@@ -422,11 +425,48 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
   stabilityDelta -= activeRivals * 0.25;
   militaryGain += activeRivals * 0.2;
 
-  // Divided nation suffers ongoing civil-split drag until reunified
-  if (next.regime === 'divided') {
-    techGain *= 0.65;
-    prosperityGain *= 0.65;
-    stabilityDelta -= 0.8;
+  // Distinct economic & institutional profiles across all 8 regimes
+  switch (next.regime) {
+    case 'monarchy':
+      militaryGain *= 1.15;
+      stabilityDelta += 0.35;
+      techGain *= 0.94;
+      break;
+    case 'merchant_league':
+      prosperityGain *= 1.28;
+      techGain *= 1.1;
+      militaryGain *= 0.85;
+      stabilityDelta -= 0.1;
+      break;
+    case 'republic':
+      techGain *= 1.18;
+      prosperityGain *= 1.08;
+      stabilityDelta += 0.25;
+      break;
+    case 'feudal':
+      militaryGain *= 1.28;
+      prosperityGain *= 0.88;
+      techGain *= 0.88;
+      stabilityDelta -= 0.2;
+      break;
+    case 'anarchy_commune':
+      prosperityGain *= 1.15;
+      stabilityDelta += 0.45;
+      militaryGain *= 0.72;
+      break;
+    case 'technocracy':
+      techGain *= 1.32;
+      prosperityGain *= 1.12;
+      stabilityDelta -= 0.25;
+      break;
+    case 'divided':
+      techGain *= 0.65;
+      prosperityGain *= 0.65;
+      stabilityDelta -= 0.8;
+      break;
+    case 'tribal':
+    default:
+      break;
   }
 
   // Apply stat changes
@@ -583,11 +623,17 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     }
   }
 
-  // 9. Hybrid Historical Events check (only if no event modal already open)
+  // 9. Delayed Historical Boomerang Echoes & Hybrid Historical Events check
   if (!next.activeEvent && !next.pendingEndingOffer) {
-    const triggered = checkAndTriggerEvents(next, rng);
-    if (triggered) {
-      enqueueOrActivateEvent(next, triggered);
+    const dueEcho = checkDueEchoEvent(next);
+    if (dueEcho) {
+      next.delayedEchoes = next.delayedEchoes.filter((e) => e.id !== dueEcho.echoId);
+      enqueueOrActivateEvent(next, dueEcho.modal);
+    } else {
+      const triggered = checkAndTriggerEvents(next, rng);
+      if (triggered) {
+        enqueueOrActivateEvent(next, triggered);
+      }
     }
   }
 

@@ -22,6 +22,7 @@ function makeTestState(overrides: Partial<CityState> = {}): CityState {
     legacyMonuments: [],
     triggeredEvents: [],
     eventCooldowns: {},
+    delayedEchoes: [],
     wondersBuilt: [],
     unlockedTechNodes: [],
     techProgress: {},

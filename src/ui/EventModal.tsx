@@ -45,9 +45,12 @@ export function EventModal({
               <button
                 key={ch.id}
                 type="button"
-                className={`choice-btn ${event.unavoidable ? 'unavoidable' : ''}`}
+                className={`choice-btn ${event.unavoidable ? 'unavoidable' : ''} ${ch.unlockBadge ? 'secret' : ''}`}
                 onClick={() => onChooseEvent(ch.id)}
               >
+                {ch.unlockBadge && (
+                  <span className="secret-unlock-badge">{ch.unlockBadge}</span>
+                )}
                 <span className="choice-label">{ch.label}</span>
                 <span className="choice-hint">{ch.hint}</span>
               </button>

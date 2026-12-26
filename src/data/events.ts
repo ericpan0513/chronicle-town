@@ -1,4 +1,7 @@
 import type { EventDef, WonderDef } from '../engine/types';
+import { ECHO_EVENT_MAP, ECHO_EVENTS, V2_EVENTS } from './eventsV2';
+
+export { ECHO_EVENT_MAP, ECHO_EVENTS, V2_EVENTS };
 
 export const WONDERS_CATALOG: WonderDef[] = [
   {
@@ -222,6 +225,29 @@ export const CURATED_EVENTS: EventDef[] = [
           chronicleResult: '傾全城府庫平定叛軍，盛世雖受創，卻意外淬鍊出中興氣象。',
         },
       },
+      {
+        id: 'mawei_sacrifice',
+        label: '馬嵬坡禁軍兵變，忍痛禪位平眾怒',
+        hint: '安定 +18、繁榮 -14、加入「詩意」風氣（長恨歌傳唱千古）',
+        effect: {
+          stats: { stability: 18, prosperity: -14, military: 8 },
+          addCivTag: 'poetic',
+          removeCivTag: 'decadent',
+          chronicleResult: '「天長地久有時盡，此恨綿綿無絕期」——悲劇換得禁軍回心轉意。',
+        },
+      },
+      {
+        id: 'preemptive_arrest',
+        label: '神機妙算提前截獲密報，夜宴生擒叛將！',
+        hint: '武力 +26、安定 +22、繁榮 +10（盛唐零戰損！）',
+        unlockBadge: '🪭 諸葛亮 / 曹操 / 武則天 專屬',
+        unlockCondition: { figureIds: ['zhuge_liang', 'cao_cao', 'wu_zetian'] },
+        effect: {
+          stats: { military: 26, stability: 22, prosperity: 10 },
+          removeCivTag: 'decadent',
+          chronicleResult: '漁陽鼙鼓還沒敲響便被甕中捉鱉，大唐盛世絲毫未損！',
+        },
+      },
     ],
   },
   {
@@ -261,6 +287,34 @@ export const CURATED_EVENTS: EventDef[] = [
           chronicleResult: '{actorA}欣然交出實權專心開鎖店，全城和平轉型！',
         },
       },
+      {
+        id: 'jacobin_terror',
+        label: '啟動雅各賓恐怖統治，押送舊王上廣場！',
+        hint: '政體→共和體制、建「自由廣場」、科技 +32、武力 +20、安定 -18，{actorA} 殞命！',
+        effect: {
+          stats: { tech: 32, military: 20, stability: -18 },
+          setRegime: 'republic',
+          addCivTag: 'enlightened',
+          buildWonderId: 'liberty_plaza',
+          unlockTechNodeId: 'enlightenment_constitution',
+          killActorRole: 'primary',
+          chronicleResult: '廣場刀光落定，舊時代徹底終結，激進共和國在血與火中誕生！',
+        },
+      },
+      {
+        id: 'napoleon_brumaire',
+        label: '霧月政變！由拿破崙率砲兵接管革命並頒布民法典！',
+        hint: '建「自由廣場」、直接解鎖「憲政與啟蒙思潮」、武力 +36、科技 +28、安定 +16',
+        unlockBadge: '🎖️ 拿破崙 專屬',
+        unlockCondition: { figureIds: ['napoleon'] },
+        effect: {
+          stats: { military: 36, tech: 28, stability: 16, prosperity: 12 },
+          addCivTag: 'martial',
+          buildWonderId: 'liberty_plaza',
+          unlockTechNodeId: 'enlightenment_constitution',
+          chronicleResult: '砲聲平息街頭混亂，《小島民法典》讓革命成果與鐵血秩序合二為一！',
+        },
+      },
     ],
   },
   {
@@ -297,6 +351,29 @@ export const CURATED_EVENTS: EventDef[] = [
           chronicleResult: '千尊紙藝陶俑列陣出世，威震四方，安全又氣派！',
         },
       },
+      {
+        id: 'xu_fu_expedition',
+        label: '派徐福帶三千童男童女出海找蓬萊仙島！',
+        hint: '建「紙藝兵馬俑陣」、繁榮 -10、科技 +18、贈招募 +1（順便帶回海外奇才！）',
+        effect: {
+          stats: { prosperity: -10, tech: 18, stability: 6 },
+          buildWonderId: 'terracotta_army',
+          grantDraftCharges: 1,
+          chronicleResult: '徐福一去不返，倒是飄回來一艘載滿新技術與奇人的異國航船！',
+        },
+      },
+      {
+        id: 'heavy_metal_lab',
+        label: '先送去化驗！揭穿水銀超標並改煉科學養生丸！',
+        hint: '建「紙藝兵馬俑陣」、科技 +28、安定 +18、零暴斃風險！',
+        unlockBadge: '⚗️ 華佗 / 居禮夫人 / 佛萊明 / 神農 專屬',
+        unlockCondition: { figureIds: ['hua_tuo', 'curie', 'fleming', 'shennong'] },
+        effect: {
+          stats: { tech: 28, stability: 18, prosperity: 12 },
+          buildWonderId: 'terracotta_army',
+          chronicleResult: '「陛下這顆汞含量破表啊！」一語救下帝王，順便開創化學檢驗學！',
+        },
+      },
     ],
   },
   {
@@ -329,6 +406,29 @@ export const CURATED_EVENTS: EventDef[] = [
           stats: { prosperity: 24, stability: 10, tech: 10 },
           buildWonderId: 'chibi_array',
           chronicleResult: '兩大軍師現場舌戰三天三夜，門票收入塞爆市庫！',
+        },
+      },
+      {
+        id: 'iron_chain_counter',
+        label: '勸曹操千萬別把船綁在一起！（改寫三國史！）',
+        hint: '建「八卦奇門陣台」、武力 +26、繁榮 +14、安定 +6',
+        effect: {
+          stats: { military: 26, prosperity: 14, stability: 6 },
+          buildWonderId: 'chibi_array',
+          chronicleResult: '火船撲了個空！曹操大喜：「多虧這句提醒，今天改請全軍吃烤肉！」',
+        },
+      },
+      {
+        id: 'fluid_mechanics_win',
+        label: '開班講解「季風氣象學與暈船藥」，把水戰變科學研討會！',
+        hint: '建「八卦奇門陣台」、科技 +34、繁榮 +20、安定 +12',
+        unlockBadge: '🍎 華佗 / 牛頓 專屬',
+        unlockCondition: { figureIds: ['hua_tuo', 'newton'] },
+        effect: {
+          stats: { tech: 34, prosperity: 20, stability: 12 },
+          buildWonderId: 'chibi_array',
+          addCivTag: 'enlightened',
+          chronicleResult: '又是暈船藥又是流體力學，兩位軍師聽得入迷，乾脆聯手出書！',
         },
       },
     ],
@@ -1086,6 +1186,7 @@ export const NEGATIVE_EVENTS: EventDef[] = [
     isNegative: true,
     repeatable: true,
     minYear: 12,
+    forbiddenRegimes: ['republic', 'anarchy_commune'],
     requirePersonalityPair: [
       ['ruler', 'ambitious'],
       ['philosopher', 'scientist', 'poet'],
@@ -1111,6 +1212,29 @@ export const NEGATIVE_EVENTS: EventDef[] = [
         effect: {
           stats: { stability: -22, prosperity: -16, tech: -6 },
           chronicleResult: '眾人拼死從火場搶出殘卷，然城內對立激化、秩序大亂！',
+        },
+      },
+      {
+        id: 'hide_in_wall',
+        label: '暗中將經典砌入「魯壁夾牆」，表面敷衍交差！',
+        hint: '科技 -10、繁榮 -12、安定 -6（折衷止血，為後世留下火種）',
+        effect: {
+          stats: { tech: -10, prosperity: -12, stability: -6 },
+          chronicleResult: '表面燒了一堆過期帳本交差，珍貴孤本悄悄藏進老宅夾牆！',
+        },
+      },
+      {
+        id: 'cloud_backup',
+        label: '笑死！趁夜把全城典籍備份到雲端硬碟，隨你燒紙本！',
+        hint: '科技 +16、安定 +8（零科技損失，順便氣死暴君！）',
+        unlockBadge: '💾 圖靈 / 賈伯斯 / 通用算力 專屬',
+        unlockCondition: {
+          figureIds: ['turing', 'jobs'],
+          techNodes: ['universal_computing'],
+        },
+        effect: {
+          stats: { tech: 16, stability: 8, prosperity: 6 },
+          chronicleResult: '火堆剛燒完，每支手機就跳出「全城古籍 PDF 同步完成」通知！',
         },
       },
     ],
@@ -1343,3 +1467,11 @@ export const LEADERLESS_COMMUNE_EVENT: EventDef = {
     },
   ],
 };
+
+// Unified catalog of curated, v2, and negative events for Codex tracking & tech-node coverage
+export const ALL_TRACKED_EVENTS: EventDef[] = [
+  ...CURATED_EVENTS,
+  ...V2_EVENTS,
+  ...NEGATIVE_EVENTS,
+];
+

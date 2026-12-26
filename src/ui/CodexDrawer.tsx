@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ENDINGS } from '../data/endings';
 import { getEraDef } from '../data/eras';
-import { CURATED_EVENTS, WONDERS_CATALOG } from '../data/events';
+import { ALL_TRACKED_EVENTS, WONDERS_CATALOG } from '../data/events';
 import { FIGURES, FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import { DYNASTY_PERKS } from '../data/legacies';
 import type { CityState, MetaSave } from '../engine/types';
@@ -25,7 +25,7 @@ export function CodexDrawer({
   const [codexSub, setCodexSub] = useState<'figures' | 'wonders' | 'events' | 'endings'>('figures');
 
   if (!mode || mode === 'town' || mode === 'tech') return null;
-  const curatedEventCount = CURATED_EVENTS.filter((e) =>
+  const trackedEventCount = ALL_TRACKED_EVENTS.filter((e) =>
     meta.triggeredEventIds.includes(e.id),
   ).length;
 
@@ -108,28 +108,28 @@ export function CodexDrawer({
                 className={`pill-tab ${codexSub === 'figures' ? 'active' : ''}`}
                 onClick={() => setCodexSub('figures')}
               >
-                人物 {meta.seenFigureIds.length}/28
+                人物 {meta.seenFigureIds.length}/{FIGURES.length}
               </button>
               <button
                 type="button"
                 className={`pill-tab ${codexSub === 'wonders' ? 'active' : ''}`}
                 onClick={() => setCodexSub('wonders')}
               >
-                奇觀 {meta.builtWonderIds.length}/18
+                奇觀 {meta.builtWonderIds.length}/{WONDERS_CATALOG.length}
               </button>
               <button
                 type="button"
                 className={`pill-tab ${codexSub === 'events' ? 'active' : ''}`}
                 onClick={() => setCodexSub('events')}
               >
-                事件 {curatedEventCount}/18
+                事件 {trackedEventCount}/{ALL_TRACKED_EVENTS.length}
               </button>
               <button
                 type="button"
                 className={`pill-tab ${codexSub === 'endings' ? 'active' : ''}`}
                 onClick={() => setCodexSub('endings')}
               >
-                結局 {meta.unlockedEndingIds.length}/8
+                結局 {meta.unlockedEndingIds.length}/{ENDINGS.length}
               </button>
             </div>
 
@@ -165,15 +165,16 @@ export function CodexDrawer({
               })}
 
             {codexSub === 'events' &&
-              CURATED_EVENTS.map((ev) => {
+              ALL_TRACKED_EVENTS.map((ev) => {
                 const seen = meta.triggeredEventIds.includes(ev.id);
+                const icon = ev.unavoidable ? '⚡' : ev.isNegative ? '🔥' : '📜';
                 return (
                   <div key={ev.id} className={`item-card ${seen ? '' : 'locked'}`}>
-                    <strong>{seen ? `📜 ${ev.title}` : '📜 ？？？ 隱藏歪史配方'}</strong>
+                    <strong>{seen ? `${icon} ${ev.title}` : `${icon} ？？？ 隱藏歪史配方`}</strong>
                     <div style={{ fontSize: 11.5, color: '#6b5239', marginTop: 2 }}>
                       {seen
                         ? '已收錄入史冊！'
-                        : `提示：嘗試湊齊特定名人或於特定政體／安定下探索`}
+                        : `提示：嘗試推進發展樹、湊齊特定名人或於特定政體下探索`}
                     </div>
                   </div>
                 );
