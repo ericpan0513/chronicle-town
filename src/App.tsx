@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sfx } from './audio/sfx';
 import { CIV_TAG_LABELS } from './data/eras';
+import { CIV_SCAR_MAP, getScarHealersInCity } from './data/scars';
 import { applyEventChoice } from './engine/events';
 import { cancelDraftWithRefund, rerollDraft, selectDraftFigure, skipDraft } from './engine/gacha';
 import {
@@ -15,7 +16,7 @@ import {
   recordRunToMeta,
   saveMetaSave,
 } from './engine/storage';
-import type { ActiveToastBanner, CityState, LegacyTagId, MetaSave } from './engine/types';
+import type { ActiveToastBanner, CityState, CivScarId, LegacyTagId, MetaSave } from './engine/types';
 import type { HitResult } from './renderer/isoMath';
 import { TownCanvasController } from './renderer/townCanvas';
 import { BottomBook, type BottomTab, type SpeedSetting } from './ui/BottomBook';
@@ -39,6 +40,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<BottomTab>('town');
   const [drawerMode, setDrawerMode] = useState<BottomTab | 'chronicle' | 'help' | null>(null);
   const [inspectTarget, setInspectTarget] = useState<HitResult | null>(null);
+  const [inspectScarId, setInspectScarId] = useState<CivScarId | null>(null);
   const [visibleToast, setVisibleToast] = useState<ActiveToastBanner | null>(null);
   const [slowMoActive, setSlowMoActive] = useState(false);
 
@@ -167,6 +169,10 @@ export function App() {
     };
   }, [state.activeToast]);
 
+  const inspectedScar = inspectScarId
+    ? (state.activeScars ?? []).find((s) => s.id === inspectScarId) ?? null
+    : null;
+
   // Auto-pause simulation whenever a modal/drawer/inspector is active
   const isPaused =
     !started ||
@@ -176,6 +182,7 @@ export function App() {
     Boolean(state.pendingEndingOffer) ||
     Boolean(state.completedEndingId) ||
     Boolean(inspectTarget) ||
+    Boolean(inspectedScar) ||
     Boolean(drawerMode);
 
   const effectiveSpeed = slowMoActive && speed > 1 ? 1 : speed;
@@ -209,6 +216,7 @@ export function App() {
       setState(fresh);
       setSpeed(1);
       setInspectTarget(null);
+      setInspectScarId(null);
       setDrawerMode(null);
       setActiveTab('town');
       setStarted(true);
@@ -285,6 +293,16 @@ export function App() {
         ? 'toast-fx-snow'
         : '';
 
+  const activeScars = state.activeScars ?? [];
+  const hasOverlayBadges =
+    activeScars.length > 0 ||
+    state.civTags.length > 0 ||
+    state.emptyTownYears > 0 ||
+    state.leaderlessYears >= 10 ||
+    ((state.regime === 'monarchy' || state.regime === 'feudal' || state.regime === 'divided') &&
+      state.figures.some((f) => f.alive) &&
+      state.leaderlessYears > 0);
+
   return (
     <main className="phone-shell">
       <TopHud
@@ -333,13 +351,27 @@ export function App() {
           </button>
         )}
 
-        {(state.civTags.length > 0 ||
-          state.emptyTownYears > 0 ||
-          state.leaderlessYears >= 10 ||
-          ((state.regime === 'monarchy' || state.regime === 'feudal' || state.regime === 'divided') &&
-            state.figures.some((f) => f.alive) &&
-            state.leaderlessYears > 0)) && (
+        {hasOverlayBadges && (
           <div className="stage-tags-overlay">
+            {activeScars.map((scar) => {
+              const def = CIV_SCAR_MAP[scar.id];
+              const healers = getScarHealersInCity(state, scar.id);
+              return (
+                <button
+                  key={scar.id}
+                  type="button"
+                  className={`scar-pill ${healers.length > 0 ? 'healing' : ''}`}
+                  onClick={() => {
+                    sfx.unlock();
+                    sfx.playPaperFlip();
+                    setInspectScarId(scar.id);
+                  }}
+                >
+                  {def.icon} {def.name} {scar.yearsLeft}年
+                  {healers.length > 0 ? ' ⚡2×治癒' : ''}
+                </button>
+              );
+            })}
             {state.emptyTownYears > 0 && (
               <span className="civ-tag-badge" style={{ borderColor: '#9e2a2b', color: '#741b1c' }}>
                 {state.regime === 'anarchy_commune'
@@ -370,7 +402,7 @@ export function App() {
         )}
 
         <div className="stage-hint-pill">
-          點擊小島紙片人物或奇觀查看關係與遺產
+          點擊小島紙片人物、奇觀或創傷標籤查看詳情
         </div>
       </section>
 
@@ -409,6 +441,60 @@ export function App() {
         onResolveEndingOffer={handleResolveEndingOffer}
       />
 
+      {inspectedScar && (() => {
+        const scarDef = CIV_SCAR_MAP[inspectedScar.id];
+        const healers = getScarHealersInCity(state, inspectedScar.id);
+        return (
+          <div className="modal-backdrop" onClick={() => setInspectScarId(null)}>
+            <div
+              className="parchment-modal scar-detail-modal"
+              role="dialog"
+              aria-label={`文明創傷：${scarDef.name}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="modal-title">
+                <span>
+                  {scarDef.icon} 文明創傷：{scarDef.name}
+                </span>
+                <span style={{ fontSize: 12, color: '#8f2222' }}>
+                  剩餘 {inspectedScar.yearsLeft} 年
+                </span>
+              </h2>
+              <p className="modal-subtitle">
+                起因：{inspectedScar.sourceTitle}（第 {inspectedScar.startedYear} 年）
+              </p>
+
+              <div className="scar-detail-list">
+                <div className="scar-detail-row penalty">
+                  <strong>⚠️ 創傷減益</strong>
+                  <span>{scarDef.penaltySummary}</span>
+                </div>
+                <div className="scar-detail-row upside">
+                  <strong>✨ 逆境副產物</strong>
+                  <span>{scarDef.upsideSummary}</span>
+                </div>
+                <div className={`scar-detail-row ${healers.length > 0 ? 'healing' : 'cure'}`}>
+                  <strong>{healers.length > 0 ? '💚 加速治癒中（×2）' : '🩺 對症治癒方式'}</strong>
+                  <span>
+                    {healers.length > 0
+                      ? `${healers.join('、')}正在對症調治，每年可多消退 1 年創傷！`
+                      : scarDef.cureHint}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={() => setInspectScarId(null)}
+              >
+                明白了，繼續推演
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       <InspectorSheet
         state={state}
         target={inspectTarget}
@@ -433,6 +519,7 @@ export function App() {
           onRestart={() => {
             sfx.playPaperFlip();
             setStarted(false);
+            setInspectScarId(null);
             setState(createInitialState());
           }}
         />

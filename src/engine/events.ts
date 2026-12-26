@@ -9,6 +9,7 @@ import {
   WONDER_MAP,
 } from '../data/events';
 import { FIGURE_MAP } from '../data/figures';
+import { CIV_SCAR_MAP } from '../data/scars';
 import { crystallizeOrRelayLegacy } from './lifespan';
 import { unlockTechNodeImmediately } from './techTree';
 import type {
@@ -654,6 +655,37 @@ export function applyEventChoice(
     });
   }
 
+  const activeScars = (state.activeScars ?? []).map((s) => ({ ...s }));
+  if (eff.applyScar) {
+    const scarDef = CIV_SCAR_MAP[eff.applyScar.id];
+    if (scarDef) {
+      const duration = eff.applyScar.years ?? scarDef.defaultYears;
+      const existingIdx = activeScars.findIndex((s) => s.id === eff.applyScar!.id);
+      if (existingIdx >= 0) {
+        activeScars[existingIdx].yearsLeft = Math.max(activeScars[existingIdx].yearsLeft, duration);
+      } else {
+        // Anti-death-spiral cap: max 2 simultaneous scars (replace oldest if full)
+        if (activeScars.length >= 2) {
+          activeScars.shift();
+        }
+        activeScars.push({
+          id: scarDef.id,
+          yearsLeft: duration,
+          sourceTitle: modal.title,
+          startedYear: state.year,
+        });
+      }
+      logs.push({
+        id: `log_${nextUid++}`,
+        year: state.year,
+        era: state.era,
+        kind: 'chronicle',
+        highlight: true,
+        text: `⚠️ 文明創傷「${scarDef.icon} ${scarDef.name}」浮現（持續 ${duration} 年）：${scarDef.penaltySummary}；${scarDef.upsideSummary}。`,
+      });
+    }
+  }
+
   const nextStateWorking: CityState = {
     ...state,
     nextUid,
@@ -674,6 +706,7 @@ export function applyEventChoice(
       : [...state.triggeredEvents],
     eventCooldowns,
     delayedEchoes,
+    activeScars,
     activeEvent: null,
   };
 

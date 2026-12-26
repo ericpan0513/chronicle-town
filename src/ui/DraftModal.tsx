@@ -1,5 +1,6 @@
 import { getEraDef } from '../data/eras';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { CIV_SCAR_MAP, canFigureCureScar } from '../data/scars';
 import { isCrossEraShockProne } from '../engine/mismatch';
 import type { CityState } from '../engine/types';
 
@@ -50,6 +51,9 @@ export function DraftModal({
             const tagDef = LEGACY_TAG_DEFS[def.nativeTag];
             const eraGap = def.nativeEra - state.era;
             const shockProne = isCrossEraShockProne(def, eraGap);
+            const curableScars = (state.activeScars ?? []).filter((s) =>
+              canFigureCureScar(def, CIV_SCAR_MAP[s.id]),
+            );
 
             return (
               <button
@@ -80,6 +84,15 @@ export function DraftModal({
                     </strong>
                     <span>{tagDef.shortBuff}</span>
                   </div>
+                  {curableScars.length > 0 && (
+                    <span className="draft-cure-badge">
+                      💚 對症良藥：可 2 倍速治癒【
+                      {curableScars
+                        .map((s) => `${CIV_SCAR_MAP[s.id].icon}${CIV_SCAR_MAP[s.id].name}`)
+                        .join('、')}
+                      】
+                    </span>
+                  )}
                   {eraGap >= 2 && (
                     <span className={`mismatch-tag ${shockProne ? '' : 'peaceful'}`}>
                       {shockProne

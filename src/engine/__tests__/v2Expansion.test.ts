@@ -174,7 +174,7 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
   });
 
   it('prevents persona breaks (Einstein oracle, Gandhi assassin, Confucius bubble, Zhuge Liang coup) and injects {specialist} choices', () => {
-    // 1. Einstein must NEVER preach megalith oracle; instead gets dynamic scientist debunk choice!
+    // 1. Einstein must NEVER preach megalith oracle; instead gets physics debunk choice!
     const oracleState = createInitialState({ rng: () => 0.5 });
     oracleState.unlockedTechNodes = ['tribal_ritual'];
     oracleState.eventCooldowns.shell_currency_barter = 99;
@@ -187,6 +187,18 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     const sciChoice = oracleModal?.choices.find((c) => c.id === 'scientist_acoustic_debunk');
     expect(sciChoice?.unlockBadge).toContain('愛因斯坦');
     expect(sciChoice?.label).toContain('愛因斯坦');
+
+    // 1b. Hua Tuo must NEVER lecture on acoustics/physics; instead gets bespoke medical diagnosis choice!
+    const huaTuoState = createInitialState({ rng: () => 0.5 });
+    huaTuoState.unlockedTechNodes = ['tribal_ritual'];
+    huaTuoState.eventCooldowns.shell_currency_barter = 99;
+    addLiving(huaTuoState, 'hua_tuo');
+    const htModal = checkAndTriggerEvents(huaTuoState, () => 0.01);
+    expect(htModal?.eventId).toBe('megalith_oracle_trial');
+    expect(htModal?.choices.some((c) => c.id === 'scientist_acoustic_debunk')).toBe(false);
+    const medChoice = htModal?.choices.find((c) => c.id === 'medical_hallucination_debunk');
+    expect(medChoice?.unlockBadge).toContain('華佗');
+    expect(medChoice?.label).toContain('把脈');
 
     // 2. Peaceful Gandhi rivaling a ruler must NEVER trigger assassination_ides!
     const assassinState = createInitialState({ rng: () => 0.5 });
@@ -226,5 +238,66 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     expect(state.activeToast?.eventId).toBe('meteor_earthquake');
     expect(state.activeToast?.effect).toBe('quake');
     expect(state.stats.prosperity).toBeLessThan(50);
+    // Toast-only earthquake also inflicts the 6-year quake_ruins dual-edged scar
+    expect(state.activeScars.some((s) => s.id === 'quake_ruins')).toBe(true);
+  });
+
+  it('inflicts dual-edged historical scars with upside+penalty, enforces max-2 cap, and heals 2x faster with matching specialists', () => {
+    // 1. Cultural rupture from book_burning_purge slows tech & techTree while raising stability
+    const purge = NEGATIVE_EVENTS.find((e) => e.id === 'book_burning_purge')!;
+    let scarred = createInitialState({ rng: () => 0.5 });
+    scarred.year = 30;
+    scarred.stats = { tech: 60, prosperity: 60, military: 30, stability: 50 };
+    addLiving(scarred, 'qin_shihuang');
+    scarred.activeEvent = buildEventModal(scarred, purge, scarred.figures);
+    scarred = applyEventChoice(scarred, 'burn_books', () => 0.5);
+    expect(scarred.activeScars).toHaveLength(1);
+    expect(scarred.activeScars[0].id).toBe('cultural_rupture');
+    expect(scarred.activeScars[0].yearsLeft).toBe(11);
+
+    // Compare 1-year output with vs without cultural_rupture (Qin alone has no healer tag for cultural_rupture)
+    const baseline = createInitialState({ rng: () => 0.5 });
+    baseline.year = 30;
+    baseline.stats = { ...scarred.stats };
+    addLiving(baseline, 'qin_shihuang');
+
+    const scarredNext = tickYear(scarred, () => 0.99);
+    const baselineNext = tickYear(baseline, () => 0.99);
+    // Tech output is penalized by 0.62x, while stability gets +0.25/yr upside
+    expect(scarredNext.stats.tech).toBeLessThan(baselineNext.stats.tech);
+    expect(scarredNext.stats.stability).toBeGreaterThan(baselineNext.stats.stability);
+    // Without a matching scholar/poet healer, yearsLeft decrements by 1
+    expect(scarredNext.activeScars[0].yearsLeft).toBe(10);
+
+    // 2. Adding a matching healer (Confucius) accelerates healing to 2x (-2 years per tick) and clears cleanly
+    addLiving(scarredNext, 'confucius');
+    const healedStep = tickYear(scarredNext, () => 0.99);
+    expect(healedStep.activeScars[0].yearsLeft).toBe(8);
+
+    // Run 4 more years with Confucius -> 8 -> 6 -> 4 -> 2 -> 0 (healed + chronicle log!)
+    let cur = healedStep;
+    for (let i = 0; i < 4; i += 1) {
+      cur = tickYear(cur, () => 0.99);
+    }
+    expect(cur.activeScars).toHaveLength(0);
+    expect(
+      cur.logs.some(
+        (l) => l.text.includes('文化斷層') && l.text.includes('孔子') && l.text.includes('終於痊癒'),
+      ),
+    ).toBe(true);
+
+    // 3. Anti-death-spiral cap: applying 3 distinct scars caps simultaneous scars at 2 (oldest replaced)
+    const plague = NEGATIVE_EVENTS.find((e) => e.id === 'black_plague_outbreak')!;
+    const crash = NEGATIVE_EVENTS.find((e) => e.id === 'financial_bubble_crash')!;
+    let capped = createInitialState({ rng: () => 0.5 });
+    addLiving(capped, 'qin_shihuang');
+    capped.activeEvent = buildEventModal(capped, purge, capped.figures);
+    capped = applyEventChoice(capped, 'burn_books', () => 0.5);
+    capped.activeEvent = buildEventModal(capped, plague, []);
+    capped = applyEventChoice(capped, 'ignore_quarantine', () => 0.5);
+    capped.activeEvent = buildEventModal(capped, crash, []);
+    capped = applyEventChoice(capped, 'print_money', () => 0.5);
+    expect(capped.activeScars).toHaveLength(2);
+    expect(capped.activeScars.map((s) => s.id)).toEqual(['plague_shadow', 'credit_collapse']);
   });
 });

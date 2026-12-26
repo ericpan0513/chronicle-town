@@ -218,10 +218,25 @@ export const V2_EVENTS: EventDef[] = [
       },
       {
         id: 'philosopher_interest_cap',
-        label: '請{specialist}起草《公平利率與破產保護法》！',
-        hint: '安定 +20、繁榮 +14、科技 +14（哲人立法，兼顧仁義與契約！）',
-        unlockBadge: '⚖️ {specialist}・哲人法理專屬',
-        unlockCondition: { personalities: ['philosopher'] },
+        label: '請{specialist}起草《公平利率與禁絕債奴法》！',
+        hint: '安定 +20、繁榮 +14、科技 +14（治世名家立法，兼顧仁義與契約！）',
+        unlockBadge: '⚖️ {specialist}・治世法理專屬',
+        unlockCondition: {
+          figureIds: [
+            'confucius',
+            'shang_yang',
+            'wang_anshi',
+            'lincoln',
+            'gandhi',
+            'adam_smith',
+            'keynes',
+            'marx',
+            'mozi',
+            'zhuge_liang',
+            'su_shi',
+            'robespierre',
+          ],
+        },
         effect: {
           stats: { stability: 20, prosperity: 14, tech: 14 },
           addCivTag: 'enlightened',
@@ -407,10 +422,11 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'crackdown_strike',
         label: '出動警衛強制復工，捍衛工廠產能！',
-        hint: '繁榮 +24、武力 +14、安定 -16（⚠️ 8 年後必遭「地下工會起義」迴力鏢！）',
+        hint: '繁榮 +24、武力 +14、安定 -16、附加創傷【🗡️ 派系猜忌 9年】（⚠️ 8 年後必遭「地下工會起義」迴力鏢！）',
         effect: {
           stats: { prosperity: 24, military: 14, stability: -16 },
           scheduleEcho: { eventId: 'echo_union_uprising', delayYears: 8 },
+          applyScar: { id: 'factional_paranoia' },
           chronicleResult: '鍋爐被迫重燃，老闆露出微笑，但工寮裡的傳單正悄悄傳閱…',
         },
       },
@@ -533,9 +549,10 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'austerity_budget',
         label: '緊縮財政勒緊褲帶，苦等景氣自然築底',
-        hint: '安定 -16、繁榮 -18、科技 +8（陣痛極深但無後遺症）',
+        hint: '安定 -16、繁榮 -18、科技 +8、附加創傷【📉 信用崩盤 10年】',
         effect: {
           stats: { stability: -16, prosperity: -18, tech: 8 },
+          applyScar: { id: 'credit_collapse' },
           chronicleResult: '苦熬數載後物價回穩，唯獨整整一代人對股市留下心理陰影。',
         },
       },
@@ -811,14 +828,42 @@ export const V2_EVENTS: EventDef[] = [
       },
       {
         id: 'scientist_acoustic_debunk',
-        label: '由{specialist}當場用聲學與物理拆穿石縫回音，順勢啟蒙全城！',
-        hint: '科技 +26、安定 +6、加入「啟蒙」風氣（科學家現場打臉迷信！）',
-        unlockBadge: '🔬 {specialist}・科學家專屬',
-        unlockCondition: { personalities: ['scientist'] },
+        label: '由{specialist}當場用聲學與自然原理拆穿石縫回音，順勢啟蒙全城！',
+        hint: '科技 +26、安定 +6、加入「啟蒙」風氣（格物名家現場打臉迷信！）',
+        unlockBadge: '🔬 {specialist}・格物物理專屬',
+        unlockCondition: {
+          figureIds: [
+            'einstein',
+            'newton',
+            'galileo',
+            'tesla',
+            'da_vinci',
+            'mozi',
+            'watt',
+            'turing',
+            'curie',
+            'musk',
+            'zhuge_liang',
+          ],
+        },
         effect: {
           stats: { tech: 26, stability: 6, prosperity: 8 },
           addCivTag: 'enlightened',
           chronicleResult: '{specialist}隨手用石塊演示共振原理，把整座祭壇變成了露天物理教室！',
+        },
+      },
+      {
+        id: 'medical_hallucination_debunk',
+        label: '由{specialist}上前把脈聞香——原來祭司淋雨發燒又誤吸迷幻野草才幻聽！',
+        hint: '科技 +22、安定 +12、加入「啟蒙」風氣（醫者一眼看穿生理幻覺！）',
+        unlockBadge: '🩺 {specialist}・醫者把脈專屬',
+        unlockCondition: {
+          figureIds: ['hua_tuo', 'shennong', 'nightingale', 'fleming'],
+        },
+        effect: {
+          stats: { tech: 22, stability: 12, prosperity: 6 },
+          addCivTag: 'enlightened',
+          chronicleResult: '{specialist}一碗醒神湯灌下去，祭司立刻清醒承認只是耳鳴發燒，全城破除迷信！',
         },
       },
       {
@@ -1177,10 +1222,11 @@ export const V2_EVENTS: EventDef[] = [
       {
         id: 'endure_volcanic_winter',
         label: '（天災快報）披上棉襖熬過火山寒冬',
-        hint: '繁榮 -20、安定 -10，但催生「詩意」風氣與科技 +8（逆境靈感）',
+        hint: '繁榮 -20、安定 -10、附加創傷【❄️ 火山寒冬 8年】，但催生「詩意」風氣與科技 +8',
         effect: {
           stats: { prosperity: -20, stability: -10, tech: 8 },
           addCivTag: 'poetic',
+          applyScar: { id: 'volcanic_winter' },
           chronicleResult: '盛夏飛雪令收成銳減，島民被迫躲在室內發明治寒爐具與怪談小說！',
         },
       },
@@ -1269,9 +1315,10 @@ export const ECHO_EVENTS: EventDef[] = [
       {
         id: 'swallow_hyperinflation',
         label: '（自作自受）忍痛作廢舊鈔、重鑄信用體系！',
-        hint: '無法逃避！繁榮 -45、安定 -22、科技 -8（短期印鈔的代價！）',
+        hint: '無法逃避！繁榮 -45、安定 -22、科技 -8、附加創傷【📉 信用崩盤 10年】',
         effect: {
           stats: { prosperity: -45, stability: -22, tech: -8 },
+          applyScar: { id: 'credit_collapse' },
           chronicleResult: '繁華泡沫瞬間蒸發，史官重重寫下一筆：「凡濫印無本紙幣者，必遭反噬。」',
         },
       },
@@ -1291,10 +1338,11 @@ export const ECHO_EVENTS: EventDef[] = [
       {
         id: 'crush_smugglers',
         label: '派兵清剿私鹽幫派（血腥鎮壓）',
-        hint: '繁榮 -22、安定 -16、武力 +8、毀建築 1 座',
+        hint: '繁榮 -22、安定 -16、武力 +8、毀建築 1 座、附加創傷【🔥 戰火瘡痍 10年】',
         effect: {
           stats: { prosperity: -22, stability: -16, military: 8 },
           destroyAnyBuildingCount: 1,
+          applyScar: { id: 'war_ravaged' },
           chronicleResult: '官倉與半條街在混戰中付之一炬，專賣威信元氣大傷！',
         },
       },
@@ -1334,10 +1382,11 @@ export const ECHO_EVENTS: EventDef[] = [
       {
         id: 'street_barricades',
         label: '硬碰硬街頭對峙，保住資本家工廠',
-        hint: '安定 -24、繁榮 -20、毀建築 1 座',
+        hint: '安定 -24、繁榮 -20、毀建築 1 座、附加創傷【🔥 戰火瘡痍 10年】',
         effect: {
           stats: { stability: -24, prosperity: -20 },
           destroyAnyBuildingCount: 1,
+          applyScar: { id: 'war_ravaged' },
           chronicleResult: '街壘林立、生產癱瘓數月，全城為當年短視付出慘痛代價！',
         },
       },
@@ -1366,9 +1415,10 @@ export const ECHO_EVENTS: EventDef[] = [
       {
         id: 'price_freeze_controls',
         label: '強行凍漲物價並發放補貼（越補越糟）',
-        hint: '安定 -18、繁榮 -24、科技 -8',
+        hint: '安定 -18、繁榮 -24、科技 -8、附加創傷【📉 信用崩盤 10年】',
         effect: {
           stats: { stability: -18, prosperity: -24, tech: -8 },
+          applyScar: { id: 'credit_collapse' },
           chronicleResult: '官方定價的貨架全空了，真正想買東西全得去巷口排黑市！',
         },
       },

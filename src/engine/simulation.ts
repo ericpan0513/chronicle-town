@@ -6,6 +6,7 @@ import {
   WONDER_MAP,
 } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { CIV_SCAR_MAP, getScarHealersInCity } from '../data/scars';
 import { TECH_NODES } from '../data/techTree';
 import {
   applyEventChoice,
@@ -117,6 +118,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     triggeredEvents: [],
     eventCooldowns: {},
     delayedEchoes: [],
+    activeScars: [],
     wondersBuilt: [],
     unlockedTechNodes: [],
     techProgress: {},
@@ -282,6 +284,7 @@ export function tickYear(
     triggeredEvents: [...state.triggeredEvents],
     eventCooldowns: { ...state.eventCooldowns },
     delayedEchoes: state.delayedEchoes.map((e) => ({ ...e })),
+    activeScars: (state.activeScars ?? []).map((s) => ({ ...s })),
     wondersBuilt: [...state.wondersBuilt],
     unlockedTechNodes: [...state.unlockedTechNodes],
     techProgress: { ...state.techProgress },
@@ -479,6 +482,46 @@ export function tickYear(
     }
   }
 
+  // Apply active dual-edged Historical Scars (文明創傷) with 0.4x safety floor
+  let scarTechMult = 1;
+  let scarProsMult = 1;
+  let scarMilMult = 1;
+  let scarDraftMult = 1;
+  const remainingScars: typeof next.activeScars = [];
+
+  for (const scar of next.activeScars) {
+    const sDef = CIV_SCAR_MAP[scar.id];
+    if (!sDef) continue;
+    if (sDef.techMult) scarTechMult *= sDef.techMult;
+    if (sDef.prosperityMult) scarProsMult *= sDef.prosperityMult;
+    if (sDef.militaryMult) scarMilMult *= sDef.militaryMult;
+    if (sDef.stabilityDelta) stabilityDelta += sDef.stabilityDelta;
+    if (sDef.draftChargeMult) scarDraftMult *= sDef.draftChargeMult;
+
+    const healers = getScarHealersInCity(next, scar.id);
+    const healStep = healers.length > 0 ? 2 : 1;
+    const nextLeft = scar.yearsLeft - healStep;
+    if (nextLeft > 0) {
+      remainingScars.push({ ...scar, yearsLeft: nextLeft });
+    } else {
+      const healerNote =
+        healers.length > 0 ? `在${healers[0]}等名家對症調治下` : '歷經多年休養生息';
+      next.logs.push({
+        id: `log_${next.nextUid++}`,
+        year: next.year,
+        era: next.era,
+        kind: 'chronicle',
+        highlight: true,
+        text: `✨ 史載：文明創傷「${sDef.icon} ${sDef.name}」${healerNote}終於痊癒，${next.cityName}重煥生機！`,
+      });
+    }
+  }
+  next.activeScars = remainingScars;
+
+  techGain *= Math.max(0.4, scarTechMult);
+  prosperityGain *= Math.max(0.4, scarProsMult);
+  militaryGain *= Math.max(0.4, scarMilMult);
+
   // Apply stat changes
   next.stats.tech = Math.max(0, Number((next.stats.tech + techGain).toFixed(1)));
   next.stats.prosperity = Math.max(0, Number((next.stats.prosperity + prosperityGain).toFixed(1)));
@@ -492,7 +535,8 @@ export function tickYear(
   maybeBuildAutonomousBuilding(next, rng);
 
   // 4. Draft charge accumulation (~every 15-18 years accelerated by prosperity)
-  const chargeStep = 5.6 + Math.min(3.5, next.stats.prosperity * 0.025);
+  const chargeStep =
+    (5.6 + Math.min(3.5, next.stats.prosperity * 0.025)) * Math.max(0.5, scarDraftMult);
   next.draftProgress += chargeStep;
   if (next.draftProgress >= 100) {
     next.draftProgress -= 100;

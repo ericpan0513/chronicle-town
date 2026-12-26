@@ -279,6 +279,41 @@ export interface TechNodeDef {
   chronicleOnUnlock: string;
 }
 
+export type CivScarId =
+  | 'war_ravaged'
+  | 'plague_shadow'
+  | 'cultural_rupture'
+  | 'credit_collapse'
+  | 'volcanic_winter'
+  | 'quake_ruins'
+  | 'factional_paranoia';
+
+export interface ActiveCivScar {
+  id: CivScarId;
+  yearsLeft: number;
+  sourceTitle: string;
+  startedYear: number;
+}
+
+export interface CivScarDef {
+  id: CivScarId;
+  name: string;
+  icon: string;
+  defaultYears: number;
+  penaltySummary: string;
+  upsideSummary: string;
+  cureHint: string;
+  techMult?: number;
+  prosperityMult?: number;
+  militaryMult?: number;
+  stabilityDelta?: number;
+  techTreeSpeedMult?: number;
+  bonusTechNodeId?: TechNodeId;
+  draftChargeMult?: number;
+  cureFigureIds?: string[];
+  curePersonalities?: PersonalityTag[];
+}
+
 export interface ChoiceUnlockCondition {
   figureIds?: string[];
   personalities?: PersonalityTag[];
@@ -303,6 +338,7 @@ export interface EventChoiceEffect {
   unlockTechNodeId?: TechNodeId;
   techProgressBoost?: { nodeId: TechNodeId; amount: number };
   scheduleEcho?: { eventId: string; delayYears: number };
+  applyScar?: { id: CivScarId; years?: number };
   destroyHousingCount?: number;
   destroyAnyBuildingCount?: number;
   grantDraftCharges?: number;
@@ -459,6 +495,7 @@ export interface CityState {
   triggeredEvents: string[];
   eventCooldowns: Record<string, number>;
   delayedEchoes: DelayedEcho[];
+  activeScars: ActiveCivScar[];
   wondersBuilt: string[];
   unlockedTechNodes: TechNodeId[];
   techProgress: Partial<Record<TechNodeId, number>>;
