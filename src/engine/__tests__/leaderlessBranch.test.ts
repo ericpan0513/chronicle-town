@@ -60,28 +60,41 @@ describe('Leaderless Era & Empty-City Interregnum Branch', () => {
     expect(state.logs.some((l) => l.text.includes('民間'))).toBe(true);
   });
 
-  it('triggers leaderless commune branch after 15 years without any ruler and flips to anarchy_commune', () => {
+  it('does not count leaderless years in Era 1 tribal, triggers commune at 30 years in Era 2+, and flips to anarchy_commune', () => {
+    let era1 = createInitialState({ rng: () => 0.5 });
+    addNonRuler(era1, 'shennong');
+    era1 = tickYear(era1, () => 0.99);
+    expect(era1.leaderlessYears).toBe(0);
+
     let state = createInitialState({ rng: () => 0.5 });
+    state.era = 2;
     addNonRuler(state, 'li_bai'); // poet, not a ruler
-    state.leaderlessYears = 14;
+    state.leaderlessYears = 29;
 
     state = tickYear(state, () => 0.99);
-    expect(state.leaderlessYears).toBe(15);
+    expect(state.leaderlessYears).toBe(30);
     expect(state.activeEvent?.eventId).toBe('leaderless_commune_event');
 
     state = applyEventChoice(state, 'form_commune', () => 0.5);
     expect(state.regime).toBe('anarchy_commune');
   });
 
-  it('offers opt-in hidden ending anarchy_utopia (無君更快活) after 35 thriving leaderless years', () => {
+  it('requires anarchy_commune regime, Era 3+, 65 leaderless years, and high prosperity/stability for anarchy_utopia', () => {
     expect(ENDING_MAP.anarchy_utopia).toBeDefined();
     let state = createInitialState({ rng: () => 0.5 });
+    state.era = 3;
     addNonRuler(state, 'confucius');
-    state.leaderlessYears = 34;
-    state.stats.stability = 70;
-    state.stats.prosperity = 100;
+    state.leaderlessYears = 64;
+    state.stats.stability = 75;
+    state.stats.prosperity = 200;
     state.triggeredEvents.push('leaderless_commune_event');
 
+    // Still tribal -> must NOT offer anarchy_utopia!
+    const notCommune = tickYear(state, () => 0.99);
+    expect(notCommune.pendingEndingOffer).toBeNull();
+
+    // As anarchy_commune in Era 3+ -> unlocks opt-in hidden ending!
+    state.regime = 'anarchy_commune';
     state = tickYear(state, () => 0.99);
     expect(state.pendingEndingOffer?.endingId).toBe('anarchy_utopia');
     expect(state.pendingEndingOffer?.title).toBe('無君更快活');

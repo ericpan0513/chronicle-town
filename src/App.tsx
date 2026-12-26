@@ -311,7 +311,7 @@ export function App() {
     activeScars.length > 0 ||
     state.civTags.length > 0 ||
     state.emptyTownYears > 0 ||
-    state.leaderlessYears >= 10 ||
+    state.leaderlessYears >= 15 ||
     ((state.regime === 'monarchy' || state.regime === 'feudal' || state.regime === 'divided') &&
       state.figures.some((f) => f.alive) &&
       state.leaderlessYears > 0);
@@ -414,7 +414,7 @@ export function App() {
                   👑 王朝無主（缺君主，安定緩降・武力受限）
                 </span>
               )}
-            {state.emptyTownYears === 0 && state.leaderlessYears >= 10 && (
+            {state.emptyTownYears === 0 && state.leaderlessYears >= 15 && (
               <span className="civ-tag-badge" style={{ borderColor: '#3f7350', color: '#2b5438' }}>
                 🕊️ 無君自治第 {state.leaderlessYears} 年
               </span>

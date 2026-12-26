@@ -3,6 +3,7 @@ import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import { CIV_SCAR_MAP, canFigureCureScar } from '../data/scars';
 import { isCrossEraShockProne } from '../engine/mismatch';
 import type { CityState } from '../engine/types';
+import { PixelPortrait } from './PixelPortrait';
 
 interface DraftModalProps {
   state: CityState;
@@ -63,18 +64,23 @@ export function DraftModal({
                 disabled={isPopFull}
                 onClick={() => onSelect(opt.figureId)}
               >
-                <div className="draft-card-top">
-                  <div>
-                    <span className="draft-name">{opt.displayName}</span>{' '}
-                    <span style={{ fontSize: 11.5, color: '#6b5239' }}>
-                      {def.title} · 原生{getEraDef(def.nativeEra).shortName}
-                    </span>
-                  </div>
-                  <span className={`rarity-badge ${def.rarity}`}>{def.rarity}</span>
-                </div>
+                <div className="draft-card-hero">
+                  <PixelPortrait figureId={opt.figureId} size="sm" rarity={def.rarity} />
+                  <div className="draft-card-hero-info">
+                    <div className="draft-card-top">
+                      <div>
+                        <span className="draft-name">{opt.displayName}</span>{' '}
+                        <span style={{ fontSize: 11.5, color: '#6b5239' }}>
+                          {def.title} · 原生{getEraDef(def.nativeEra).shortName}
+                        </span>
+                      </div>
+                      <span className={`rarity-badge ${def.rarity}`}>{def.rarity}</span>
+                    </div>
 
-                <div style={{ fontSize: 12, color: '#3f2a1a', lineHeight: 1.35 }}>
-                  {def.shortBio}
+                    <div style={{ fontSize: 12, color: '#3f2a1a', lineHeight: 1.35 }}>
+                      {def.shortBio}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="draft-tag-box">

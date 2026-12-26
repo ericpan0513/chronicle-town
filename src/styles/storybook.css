@@ -1412,6 +1412,56 @@ body,
   text-align: center;
 }
 
+/* ===== V2.4 HD-2D PIXEL PORTRAITS (DRAFT & INSPECTOR) ===== */
+.draft-card-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.draft-card-hero-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inspector-figure-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.pixel-portrait-frame {
+  flex: 0 0 auto;
+  border-radius: 10px;
+  border: 2px solid #755536;
+  background: #f5e6c8;
+  box-shadow: inset 0 1px 4px rgba(56, 36, 18, 0.2), 0 2px 5px rgba(56, 36, 18, 0.16);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pixel-portrait-frame.rarity-SSR {
+  border-color: #c98924;
+  box-shadow: inset 0 0 8px rgba(242, 193, 78, 0.45), 0 2px 7px rgba(158, 102, 18, 0.28);
+}
+
+.pixel-portrait-frame.rarity-SR {
+  border-color: #655294;
+}
+
+.pixel-portrait-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+
 
 
 

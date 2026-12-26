@@ -21,6 +21,7 @@ export class TownCanvasController {
   private vp: IsoViewport = computeIsoViewport(390, 400, 7);
   private animPos = new Map<string, { x: number; y: number }>();
   private popProgress = new Map<string, number>();
+  private buildingEraMap = new Map<string, number>();
   private onInspect: ((hit: HitResult | null) => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -67,10 +68,16 @@ export class TownCanvasController {
       if (!livingIds.has(key)) this.animPos.delete(key);
     }
 
-    // Track pop-up spring animation per building
+    // Track pop-up spring animation & wave-staggered era renovation per building!
     for (const b of state.buildings) {
+      const prevEra = this.buildingEraMap.get(b.id);
       if (!this.popProgress.has(b.id)) {
         this.popProgress.set(b.id, b.popAnim);
+        this.buildingEraMap.set(b.id, b.eraBuilt);
+      } else if (prevEra !== undefined && b.eraBuilt > prevEra) {
+        // Stagger diagonal renovation wave across the 7x7 island!
+        this.popProgress.set(b.id, -((b.gridX + b.gridY) * 0.08));
+        this.buildingEraMap.set(b.id, b.eraBuilt);
       }
     }
   }
@@ -130,7 +137,7 @@ export class TownCanvasController {
     for (const b of state.buildings) {
       const prev = this.popProgress.get(b.id) ?? 1;
       if (prev < 1) {
-        this.popProgress.set(b.id, Math.min(1, prev + dt * 2.2));
+        this.popProgress.set(b.id, Math.min(1, prev + dt * 2.1));
       }
     }
 
@@ -150,13 +157,13 @@ export class TownCanvasController {
     }
     items.sort((a, b) => a.depth - b.depth);
 
-    const spriteScale = Math.max(0.75, Math.min(1.15, this.vp.tileW / 44));
+    const spriteScale = Math.max(0.78, Math.min(1.18, this.vp.tileW / 44));
     const activeBubbles: Array<{ x: number; y: number; text: string }> = [];
 
     for (const item of items) {
       if (item.kind === 'building') {
         const pt = gridToScreen(item.b.gridX, item.b.gridY, this.vp);
-        const popAnim = this.popProgress.get(item.b.id) ?? 1;
+        const popAnim = Math.max(0, this.popProgress.get(item.b.id) ?? 1);
         drawBuilding(ctx, { ...item.b, popAnim }, pt.x, pt.y, spriteScale, timeSec);
       } else {
         const pt = gridToScreen(item.gx, item.gy, this.vp);

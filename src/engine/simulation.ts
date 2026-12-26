@@ -647,10 +647,14 @@ export function tickYear(
   );
   if (hasLivingRuler) {
     next.leaderlessYears = 0;
-  } else if (livingAfterDeath.length > 0 || next.regime === 'anarchy_commune') {
+  } else if (
+    (next.era >= 2 || next.regime !== 'tribal') &&
+    (livingAfterDeath.length > 0 || next.regime === 'anarchy_commune')
+  ) {
     next.leaderlessYears += 1;
     if (
-      next.leaderlessYears >= 15 &&
+      next.leaderlessYears >= 30 &&
+      next.era >= 2 &&
       !next.triggeredEvents.includes(LEADERLESS_COMMUNE_EVENT.id) &&
       !next.activeEvent
     ) {
@@ -753,9 +757,11 @@ export function tickYear(
       return next;
     }
     if (
-      next.leaderlessYears >= 35 &&
-      next.stats.stability >= 55 &&
-      next.stats.prosperity >= 80 &&
+      next.regime === 'anarchy_commune' &&
+      next.era >= 3 &&
+      next.leaderlessYears >= 65 &&
+      next.stats.stability >= 70 &&
+      next.stats.prosperity >= 180 &&
       offerHidden('anarchy_utopia')
     ) {
       return next;

@@ -1604,12 +1604,12 @@ export const LEADERLESS_COMMUNE_EVENT: EventDef = {
   category: 'emergent',
   rarity: 'SSR',
   chronicleTemplate:
-    '史載：{year}年，{city}已逾十五載無君無相！街坊百姓於營火旁自發召開「里民大會」，驚覺少了帝王收重稅與奪嫡內戰，日子竟然出奇太平！',
+    '史載：{year}年，{city}走出蠻荒後竟已逾三十載無君無相！街坊百姓於廣場自發召開「里民大會」，驚覺少了帝王收重稅與奪嫡內戰，日子竟然出奇太平！',
   choices: [
     {
       id: 'form_commune',
       label: '成立「無君公社」！（開啟無君更快活支線）',
-      hint: '政體→無君公社、繁榮 +22、安定 +16，撐滿 35 年無君可解鎖隱藏結局！',
+      hint: '政體→無君公社、繁榮 +22、安定 +16，須於 Era 3+ 維持無君 65 年且安定≥70、繁榮≥180 才解鎖隱藏結局！',
       effect: {
         stats: { prosperity: 22, stability: 16 },
         setRegime: 'anarchy_commune',

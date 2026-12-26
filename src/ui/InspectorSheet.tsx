@@ -3,6 +3,7 @@ import { WONDER_MAP } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import type { CityState } from '../engine/types';
 import type { HitResult } from '../renderer/isoMath';
+import { PixelPortrait } from './PixelPortrait';
 
 interface InspectorSheetProps {
   state: CityState;
@@ -45,17 +46,31 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
           aria-label={fig.name}
           onClick={(e) => e.stopPropagation()}
         >
-          <h3 className="modal-title">
-            <span>
-              {fig.name}{' '}
-              <small style={{ fontSize: 12, color: '#6b5239' }}>
+          <div className="inspector-figure-head">
+            <PixelPortrait
+              figureId={fig.figureId}
+              isElder={isElder}
+              isImmortal={fig.immortal}
+              size="md"
+              rarity={def?.rarity}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h3 className="modal-title" style={{ marginBottom: 4 }}>
+                <span>{fig.name}</span>
+                <button type="button" className="secondary-btn" onClick={onClose}>
+                  關閉
+                </button>
+              </h3>
+              <div style={{ fontSize: 12, color: '#6b5239', fontWeight: 700 }}>
                 {def?.title} · 原生{def ? getEraDef(def.nativeEra).shortName : ''}
-              </small>
-            </span>
-            <button type="button" className="secondary-btn" onClick={onClose}>
-              關閉
-            </button>
-          </h3>
+              </div>
+              {def && (
+                <div style={{ fontSize: 11.5, color: '#4d3722', marginTop: 3, lineHeight: 1.35 }}>
+                  {def.shortBio}
+                </div>
+              )}
+            </div>
+          </div>
 
           {fig.activeBubble && (
             <div className="chronicle-box" style={{ marginBottom: 8 }}>
