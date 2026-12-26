@@ -69,6 +69,7 @@ export const REGIME_LABELS: Record<RegimeTag, string> = {
   divided: '國家分裂',
   republic: '共和體制',
   merchant_league: '商業聯邦',
+  anarchy_commune: '無君公社',
   technocracy: '科技烏托邦',
 };
 

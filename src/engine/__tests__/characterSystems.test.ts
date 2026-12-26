@@ -40,6 +40,8 @@ function makeTestState(overrides: Partial<CityState> = {}): CityState {
     startingPerkId: null,
     immortalCrossedEras: {},
     poetryStreakYears: 0,
+    emptyTownYears: 0,
+    leaderlessYears: 0,
     nextUid: 100,
     ...overrides,
   };

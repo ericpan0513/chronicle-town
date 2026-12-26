@@ -1,9 +1,14 @@
 import { ENDING_MAP } from '../data/endings';
 import { getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
-import { WONDER_MAP } from '../data/events';
+import {
+  LEADERLESS_COMMUNE_EVENT,
+  MONUMENT_CULT_EVENT,
+  WONDER_MAP,
+} from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import { TECH_NODES } from '../data/techTree';
 import {
+  buildEventModal,
   checkAndTriggerEvents,
   createCrisisModal,
   findFreeBuildTile,
@@ -136,6 +141,8 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     startingPerkId: perk,
     immortalCrossedEras: {},
     poetryStreakYears: 0,
+    emptyTownYears: 0,
+    leaderlessYears: 0,
     nextUid: 10,
   };
 }
@@ -485,19 +492,83 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
   const lifeRes = advanceLifespans(next, rng);
   next.logs.push(...lifeRes.inheritedLogs);
 
-  // 7. [Review Focus #1] Emergency free draft if living population reaches 0
+  // 7. Empty-City Interregnum (8-year vacuum with Monument Cult at year 5 & folk hero at year 8) + Leaderless Era tracking
   const livingAfterDeath = next.figures.filter((f) => f.alive);
-  if (livingAfterDeath.length === 0 && next.draftCharges === 0 && !next.activeDraft) {
-    next.draftCharges = 1;
-    next.draftProgress = 0;
-    next.logs.push({
-      id: `log_${next.nextUid++}`,
-      year: next.year,
-      era: next.era,
-      kind: 'chronicle',
-      highlight: true,
-      text: `史載：${next.cityName}群賢暫歇，忽見時空裂縫閃現，天降免費招募令一枚以續薪火！`,
-    });
+  if (livingAfterDeath.length === 0) {
+    next.emptyTownYears += 1;
+    if (next.emptyTownYears === 1) {
+      next.logs.push({
+        id: `log_${next.nextUid++}`,
+        year: next.year,
+        era: next.era,
+        kind: 'chronicle',
+        highlight: true,
+        text: `史載：${next.cityName}諸賢暫歇，紙島步入「無賢空窗期」，百姓唯靠先賢遺碑與舊業自行度日…`,
+      });
+    }
+    if (
+      next.emptyTownYears === 5 &&
+      next.legacyMonuments.length > 0 &&
+      !next.activeEvent &&
+      (next.eventCooldowns[MONUMENT_CULT_EVENT.id] ?? 0) <= 0
+    ) {
+      const tablet = next.legacyMonuments[next.legacyMonuments.length - 1];
+      const fakeActor = {
+        uid: tablet.id,
+        figureId: '',
+        name: tablet.inscription,
+        generation: 1,
+        age: 0,
+        maxLifespan: 0,
+        immortal: false,
+        alive: false,
+        nativeTag: tablet.tagId,
+        gridX: 0,
+        gridY: 0,
+        targetX: 0,
+        targetY: 0,
+        bubbleTimer: 0,
+        contributionScore: 0,
+        spawnYear: tablet.year,
+      };
+      enqueueOrActivateEvent(next, buildEventModal(next, MONUMENT_CULT_EVENT, [fakeActor]));
+    }
+    // Guaranteed grassroots folk hero every 8 empty years if no draft is available so city never stalls
+    if (
+      next.emptyTownYears >= 8 &&
+      next.emptyTownYears % 8 === 0 &&
+      next.draftCharges === 0 &&
+      !next.activeDraft
+    ) {
+      next.draftCharges = 1;
+      next.draftProgress = 0;
+      next.logs.push({
+        id: `log_${next.nextUid++}`,
+        year: next.year,
+        era: next.era,
+        kind: 'chronicle',
+        highlight: true,
+        text: `史載：空窗八載，民間草莽終於孕育出新一代奇才，獲贈免費招募 1 次！`,
+      });
+    }
+  } else {
+    next.emptyTownYears = 0;
+  }
+
+  const hasLivingRuler = livingAfterDeath.some((f) =>
+    FIGURE_MAP[f.figureId]?.personalityTags.includes('ruler'),
+  );
+  if (hasLivingRuler) {
+    next.leaderlessYears = 0;
+  } else {
+    next.leaderlessYears += 1;
+    if (
+      next.leaderlessYears >= 15 &&
+      !next.triggeredEvents.includes(LEADERLESS_COMMUNE_EVENT.id) &&
+      !next.activeEvent
+    ) {
+      enqueueOrActivateEvent(next, buildEventModal(next, LEADERLESS_COMMUNE_EVENT, []));
+    }
   }
 
   // 8. [Review Focus #5] Stability = 0 one-time crisis rescue vs Dynasty Collapse
@@ -565,6 +636,14 @@ export function tickYear(state: CityState, rng: RngFn = Math.random): CityState 
     }
     const has3EraImmortal = Object.values(next.immortalCrossedEras).some((c) => c >= 3);
     if (has3EraImmortal && next.regime === 'monarchy' && offerHidden('immortal_empire')) {
+      return next;
+    }
+    if (
+      next.leaderlessYears >= 35 &&
+      next.stats.stability >= 55 &&
+      next.stats.prosperity >= 80 &&
+      offerHidden('anarchy_utopia')
+    ) {
       return next;
     }
   }

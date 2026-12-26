@@ -62,6 +62,16 @@ export const ENDINGS: EndingDef[] = [
       '史載：本城每逢佳節必改朝換代，市民對立憲與拆廣場熟能生巧，遂以「永恆革命之都」名震寰宇。',
   },
   {
+    id: 'anarchy_utopia',
+    title: '無君更快活',
+    subtitle: '三十五載無君無相，百姓驚覺沒有皇帝好像過得更爽！',
+    stampText: '無君樂土',
+    isHidden: true,
+    isVictory: true,
+    chronicleEpilogue:
+      '史載：此城無君無相三十五載，無暴政亦無奪嫡內戰，草民憑先賢遺碑與里民大會自治繁榮，史官大筆一揮：世間竟有無王樂土！',
+  },
+  {
     id: 'chronicle_epilogue',
     title: '史冊終章',
     subtitle: '四百二十載歲月流轉，紙上王國化為永恆傳說',

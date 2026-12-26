@@ -129,7 +129,7 @@ export function CodexDrawer({
                 className={`pill-tab ${codexSub === 'endings' ? 'active' : ''}`}
                 onClick={() => setCodexSub('endings')}
               >
-                結局 {meta.unlockedEndingIds.length}/7
+                結局 {meta.unlockedEndingIds.length}/8
               </button>
             </div>
 

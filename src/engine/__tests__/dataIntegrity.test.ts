@@ -39,9 +39,10 @@ describe('MVP Data Catalog Integrity', () => {
     }
   });
 
-  it('defines 6 dynasty perks and 7 endings (6 core + year 350 fallback)', () => {
+  it('defines 6 dynasty perks and 8 endings (7 core/hidden + year 420 fallback)', () => {
     expect(DYNASTY_PERKS).toHaveLength(6);
-    expect(ENDINGS).toHaveLength(7);
+    expect(ENDINGS).toHaveLength(8);
+    expect(ENDINGS.some((e) => e.id === 'anarchy_utopia')).toBe(true);
     expect(ENDINGS.some((e) => e.id === 'chronicle_epilogue')).toBe(true);
   });
 });

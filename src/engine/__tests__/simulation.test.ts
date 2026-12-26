@@ -111,16 +111,21 @@ describe('Simulation, Hybrid Events, Gacha & Storage', () => {
     expect(ev?.chronicleText).toContain('拿破崙');
   });
 
-  it('[Review Focus #1] immediately grants emergency draft if living population hits 0', () => {
-    const state = createInitialState({ rng: makeSeededRng(10) });
+  it('[Review Focus #1] recovers from 0 living population via 8-year interregnum folk hero draft without stalling', () => {
+    let state = createInitialState({ rng: makeSeededRng(10) });
     state.draftCharges = 0;
     state.draftProgress = 0;
     addLivingFigure(state, 'li_bai', { age: 47, maxLifespan: 48 });
 
-    const next = tickYear(state, makeSeededRng(11));
-    expect(next.figures.filter((f) => f.alive)).toHaveLength(0);
-    expect(next.draftCharges).toBeGreaterThanOrEqual(1);
-    expect(next.logs.some((l) => l.text.includes('時空裂縫'))).toBe(true);
+    // Li Bai dies on tick 1 -> enters empty-city interregnum, and after 8 empty years guarantees a free draft
+    for (let i = 0; i < 8; i += 1) {
+      state.draftProgress = 0;
+      state = tickYear(state, makeSeededRng(11 + i));
+    }
+    expect(state.figures.filter((f) => f.alive)).toHaveLength(0);
+    expect(state.emptyTownYears).toBe(8);
+    expect(state.draftCharges).toBeGreaterThanOrEqual(1);
+    expect(state.logs.some((l) => l.text.includes('民間'))).toBe(true);
   });
 
   it('[Review Focus #2] recycles deceased figures as 二世 when all 28 figures have appeared', () => {

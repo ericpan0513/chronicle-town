@@ -268,8 +268,18 @@ export function App() {
       <section className="stage-wrap" aria-label="紙藝等角小島舞台">
         <canvas ref={canvasRef} className="stage-canvas" />
 
-        {state.civTags.length > 0 && (
+        {(state.civTags.length > 0 || state.emptyTownYears > 0 || state.leaderlessYears >= 10) && (
           <div className="stage-tags-overlay">
+            {state.emptyTownYears > 0 && (
+              <span className="civ-tag-badge" style={{ borderColor: '#9e2a2b', color: '#741b1c' }}>
+                🕯️ 空城空窗第 {state.emptyTownYears} 年（靠遺碑支撐）
+              </span>
+            )}
+            {state.emptyTownYears === 0 && state.leaderlessYears >= 10 && (
+              <span className="civ-tag-badge" style={{ borderColor: '#3f7350', color: '#2b5438' }}>
+                🕊️ 無君自治第 {state.leaderlessYears} 年
+              </span>
+            )}
             {state.civTags.map((tag) => (
               <span key={tag} className="civ-tag-badge">
                 ✦ {CIV_TAG_LABELS[tag]}

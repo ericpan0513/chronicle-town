@@ -7,6 +7,7 @@ export type RegimeTag =
   | 'divided'
   | 'republic'
   | 'merchant_league'
+  | 'anarchy_commune'
   | 'technocracy';
 
 export type CivTag =
@@ -428,6 +429,8 @@ export interface CityState {
   startingPerkId: string | null;
   immortalCrossedEras: Record<string, number>; // uid -> count of eras survived while immortal
   poetryStreakYears: number;
+  emptyTownYears: number;
+  leaderlessYears: number;
   nextUid: number;
 }
 

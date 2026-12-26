@@ -1278,3 +1278,68 @@ export const REUNIFY_EVENT: EventDef = {
     },
   ],
 };
+
+// Interregnum & Leaderless Era Branch Events
+export const MONUMENT_CULT_EVENT: EventDef = {
+  id: 'monument_cult_interregnum',
+  title: '空城遺碑顯靈・民間歪理創教！',
+  category: 'emergent',
+  rarity: 'SR',
+  repeatable: true,
+  chronicleTemplate:
+    '史載：{year}年，{city}無賢空窗已五載！島民日日圍著先賢石碑「{actorA}」焚香腦補，竟自行解讀出一套離譜神秘教義！',
+  choices: [
+    {
+      id: 'found_monument_cult',
+      label: '順水推舟成立「遺碑崇拜教派」（凝聚民心）',
+      hint: '安定 +14、繁榮 +10、加入「迷信」風氣，靠先賢精神續命！',
+      effect: {
+        stats: { stability: 14, prosperity: 10 },
+        addCivTag: 'superstitious',
+        chronicleResult: '香火鼎盛！雖然教義把先賢的話曲解得面目全非，百姓倒是很安心。',
+      },
+    },
+    {
+      id: 'reverse_engineer_tablet',
+      label: '鄉民集體拆解石碑暗藏公式（土法研發！）',
+      hint: '科技 +18、安定 -8，沒有名人也能硬靠遺碑推進文明！',
+      effect: {
+        stats: { tech: 18, stability: -8 },
+        chronicleResult: '草民工匠竟從石碑刻痕中悟出奇技，沒半個名人科技照樣漲！',
+      },
+    },
+  ],
+};
+
+export const LEADERLESS_COMMUNE_EVENT: EventDef = {
+  id: 'leaderless_commune_event',
+  title: '無王之年・紙島里民大會！',
+  category: 'emergent',
+  rarity: 'SSR',
+  chronicleTemplate:
+    '史載：{year}年，{city}已逾十五載無君無相！街坊百姓於營火旁自發召開「里民大會」，驚覺少了帝王收重稅與奪嫡內戰，日子竟然出奇太平！',
+  choices: [
+    {
+      id: 'form_commune',
+      label: '成立「無君公社」！（開啟無君更快活支線）',
+      hint: '政體→無君公社、繁榮 +22、安定 +16，撐滿 35 年無君可解鎖隱藏結局！',
+      effect: {
+        stats: { prosperity: 22, stability: 16 },
+        setRegime: 'anarchy_commune',
+        addCivTag: 'enlightened',
+        chronicleResult: '百姓高呼「誰要皇帝，我們自己管自己！」，無君自治大實驗正式展開！',
+      },
+    },
+    {
+      id: 'let_warlords_rise',
+      label: '放任豪強趁虛而入（亂世出梟雄！）',
+      hint: '政體→藩鎮割據、武力 +20、安定 -16、立刻贈送免費招募 +1',
+      effect: {
+        stats: { military: 20, stability: -16 },
+        setRegime: 'feudal',
+        grantDraftCharges: 1,
+        chronicleResult: '權力真空引來各方野心家蠢動，亂世之中新奇才應運而生！',
+      },
+    },
+  ],
+};
