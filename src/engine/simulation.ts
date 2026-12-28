@@ -31,6 +31,7 @@ import {
   computeYearlyEconomyBreakdown,
   ERA_MIL_OBSOLESCENCE_FLOOR,
 } from './economy';
+import { describeEndingCondition } from './endingReview';
 import { createDraftOffer } from './gacha';
 import { advanceLifespans } from './lifespan';
 import { evaluateEraMismatch, type MismatchEvaluation } from './mismatch';
@@ -160,6 +161,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     pendingEndingOffer: null,
     dismissedEndings: [],
     completedEndingId: null,
+    endingCause: null,
     stabilityCrisisUsed: false,
     startingTabletTag,
     startingPerkId: perk,
@@ -207,6 +209,7 @@ export function resolveEndingOffer(state: CityState, accept: boolean): CityState
       pendingEndingOffer: null,
       raidWarning: null,
       completedEndingId: endingId,
+      endingCause: describeEndingCondition(state, endingId),
     };
   }
   const logUid = state.nextUid;
@@ -676,6 +679,16 @@ export function tickYear(
     } else {
       next.raidWarning = null;
       next.completedEndingId = 'dynasty_collapse';
+      const cause = describeEndingCondition(next, 'dynasty_collapse');
+      next.endingCause = cause;
+      next.logs.push({
+        id: `log_${next.nextUid++}`,
+        year: next.year,
+        era: next.era,
+        kind: 'chronicle',
+        highlight: true,
+        text: `🔥 終局：${cause.headline}（${cause.conditionMet}）`,
+      });
       return next;
     }
   }
@@ -751,8 +764,10 @@ export function tickYear(
     next.era === 5 &&
     (next.wondersBuilt.includes('starship_pad') || (bothEra5Pillars && next.stats.tech >= 600))
   ) {
+    const winId = next.year <= 315 ? 'singularity_leap' : 'starship_ascension';
     next.raidWarning = null;
-    next.completedEndingId = next.year <= 315 ? 'singularity_leap' : 'starship_ascension';
+    next.completedEndingId = winId;
+    next.endingCause = describeEndingCondition(next, winId);
     return next;
   }
 
@@ -797,6 +812,7 @@ export function tickYear(
   if (next.year >= 420) {
     next.raidWarning = null;
     next.completedEndingId = 'chronicle_epilogue';
+    next.endingCause = describeEndingCondition(next, 'chronicle_epilogue');
     return next;
   }
 

@@ -1567,3 +1567,252 @@ body,
 
 
 
+
+/* ===== ENDING REVIEW MODAL ===== */
+.ending-modal {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.ending-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ending-tab-btn {
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(106, 77, 50, 0.5);
+  background: rgba(251, 243, 225, 0.78);
+  color: #5b4430;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ending-tab-btn.active {
+  background: linear-gradient(135deg, #6d3b24, #4c2716);
+  border-color: #3f1e10;
+  color: #fdf4df;
+}
+
+.ending-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ending-cause-card {
+  border-radius: 10px;
+  padding: 9px 11px;
+  border: 1.8px solid #8c6b48;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ending-cause-card.defeat {
+  background: linear-gradient(180deg, #fde8e3, #fae0d9);
+  border-color: #b53429;
+}
+
+.ending-cause-card.victory {
+  background: linear-gradient(180deg, #fcf5df, #f5e8c2);
+  border-color: #b88b2e;
+}
+
+.ending-cause-head {
+  font-size: 13px;
+  font-weight: 900;
+  color: #6b1914;
+  line-height: 1.35;
+}
+
+.ending-cause-card.victory .ending-cause-head {
+  color: #6b4608;
+}
+
+.ending-cause-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #3f2a1a;
+}
+
+.ending-condition-pill {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #4a2a1a;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px dashed rgba(106, 77, 50, 0.55);
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+
+.ending-section {
+  background: rgba(255, 251, 242, 0.9);
+  border: 1.2px solid rgba(106, 77, 50, 0.4);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.ending-section-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #5a3c22;
+  margin-bottom: 6px;
+}
+
+.ending-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.ending-stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 3px;
+  border-radius: 7px;
+  background: #f8eed9;
+  border: 1px solid rgba(106, 77, 50, 0.35);
+  min-width: 0;
+}
+
+.ending-stat-box.critical {
+  background: #fce0d9;
+  border-color: #b53429;
+}
+
+.ending-stat-label {
+  font-size: 10px;
+  color: #6b5239;
+}
+
+.ending-stat-box strong {
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.ending-stat-box .trend-up {
+  font-size: 9px;
+  font-weight: 800;
+  color: #266b3c;
+  white-space: nowrap;
+}
+
+.ending-stat-box .trend-down {
+  font-size: 9px;
+  font-weight: 800;
+  color: #b42b24;
+  white-space: nowrap;
+}
+
+.ending-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b4430;
+}
+
+.ending-meta-tags span.warn {
+  color: #a6251d;
+  font-weight: 900;
+}
+
+.ending-scars-row {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(106, 77, 50, 0.25);
+  font-size: 11px;
+  color: #4d3722;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ending-scar-pill {
+  background: #fbe3dc;
+  border: 1px solid #c25144;
+  color: #7d1e17;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-weight: 800;
+}
+
+.ending-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ending-timeline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #3f2b1b;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(246, 236, 214, 0.65);
+}
+
+.ending-timeline-item.final {
+  background: #fde5dd;
+  border-left: 3px solid #b53429;
+  font-weight: 700;
+}
+
+.ending-year-pill {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 900;
+  color: #6b4b2a;
+  background: rgba(255, 252, 244, 0.9);
+  border: 1px solid rgba(106, 77, 50, 0.35);
+  border-radius: 5px;
+  padding: 1px 5px;
+  margin-top: 1px;
+}
+
+.ending-log-text {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.ending-fallen-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: #4d3722;
+}
+
+.ending-fallen-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.ending-advice-box {
+  background: #eef5ec;
+  border: 1.2px solid #598764;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #26472f;
+}

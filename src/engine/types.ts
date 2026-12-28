@@ -602,6 +602,14 @@ export interface RaidWarning {
   enemyName: string;
 }
 
+export interface EndingCause {
+  headline: string;
+  conditionMet: string;
+  summary: string;
+  advice: string;
+  year: number;
+}
+
 export interface CityState {
   cityName: string;
   year: number;
@@ -635,6 +643,7 @@ export interface CityState {
   pendingEndingOffer: EndingOffer | null;
   dismissedEndings: string[];
   completedEndingId: string | null;
+  endingCause?: EndingCause | null;
   stabilityCrisisUsed: boolean;
   startingTabletTag: LegacyTagId | null;
   startingPerkId: string | null;

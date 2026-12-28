@@ -1366,7 +1366,31 @@ export function applyEventChoice(
       (nextStateWorking.buildings.length <= 1 &&
         (state.era >= 2 || nextStateWorking.stats.stability <= 30 || nextStateWorking.raidDefeats >= 2)))
   ) {
+    const reasons: string[] = [];
+    if (nextStateWorking.raidDefeats >= 3) {
+      reasons.push(`累積外患敗績達 ${nextStateWorking.raidDefeats}/3 次`);
+    }
+    if (nextStateWorking.stats.stability <= 15) {
+      reasons.push(
+        `戰敗重創導致安定跌至 ${Math.floor(nextStateWorking.stats.stability)}（≤ 15 臨界值）`,
+      );
+    }
+    if (
+      nextStateWorking.buildings.length <= 1 &&
+      (state.era >= 2 || nextStateWorking.stats.stability <= 30 || nextStateWorking.raidDefeats >= 2)
+    ) {
+      reasons.push('城內建築焚毀僅剩營火（≤ 1 座）');
+    }
+    nextStateWorking.raidWarning = null;
     nextStateWorking.completedEndingId = 'conquered_fall';
+    nextStateWorking.endingCause = {
+      headline: `${modal.title.replace(/^外患壓境・/, '')} 擊穿城防（${rolledGamble?.outcomeBadge ?? '城破慘敗'}）`,
+      conditionMet: `觸發條件：外患戰敗並觸發亡國紅線（${reasons.join('、')}）。`,
+      summary: `第 ${state.year} 年，面對「${modal.title}」選擇「${choice.label}」後擲骰落敗：${resultSummary}${victimNote}`,
+      advice:
+        '下局建議：頂部「🔥 烽火預警」會提前 4 年提示敵軍戰力，若我軍武力低於敵軍 0.9×，請優先招募武將或選擇「割地賠款」保命，切忌低安定時硬賭！',
+      year: state.year,
+    };
     nextStateWorking.pendingEvents = [];
     return nextStateWorking;
   }

@@ -148,4 +148,50 @@ describe('v3.1 Proposal B Economy, Dynamic Raids & 3-Layer Dynamic Dialogue', ()
     const alertLine = pickDynamicBubble(nap, gState, { ...gMismatch, bubble: undefined }, gEcon, () => 0.1);
     expect(alertLine).toContain('蠻族掠奪隊');
   });
+
+  it('produces detailed EndingReviewReport with exact trigger condition, timeline, and advice for dynasty_collapse and conquered_fall', async () => {
+    const { ENDING_MAP } = await import('../../data/endings');
+    const { buildEndingReview } = await import('../endingReview');
+    const { applyEventChoice } = await import('../events');
+    const { tickYear } = await import('../simulation');
+
+    // 1. Bankrupt dynasty_collapse explains exact stability=0 + low prosperity/military rule
+    const bankrupt = createInitialState({ rng: () => 0.5 });
+    bankrupt.year = 38;
+    bankrupt.stats.stability = 0;
+    bankrupt.stats.prosperity = 22;
+    bankrupt.stats.military = 12;
+    bankrupt.activeScars = [{ id: 'war_ravaged', yearsLeft: 6, sourceTitle: '戰亂', startedYear: 35 }];
+    const collapsed = tickYear(bankrupt, () => 0.99, { allowRegularEvents: false });
+    expect(collapsed.completedEndingId).toBe('dynasty_collapse');
+    expect(collapsed.endingCause).toBeTruthy();
+
+    const collapseReview = buildEndingReview(collapsed, ENDING_MAP.dynasty_collapse);
+    expect(collapseReview.cause.headline).toContain('安定歸零');
+    expect(collapseReview.cause.conditionMet).toContain('≥ 40');
+    expect(collapseReview.cause.conditionMet).toContain('≥ 25');
+    expect(collapseReview.activeScars).toHaveLength(1);
+    expect(collapseReview.recentTimeline.length).toBeGreaterThanOrEqual(1);
+    expect(collapseReview.recentTimeline[collapseReview.recentTimeline.length - 1].text).toContain('終局');
+    expect(collapseReview.recentTimeline[collapseReview.recentTimeline.length - 1].text).toContain('無法啟動緊急救市');
+
+    // 2. Foreign raid conquered_fall records exact enemy, choice, roll badge, and red-line condition
+    const raidState = createInitialState({ rng: () => 0.5 });
+    raidState.year = 65;
+    raidState.era = 2;
+    raidState.stats.military = 10;
+    raidState.stats.stability = 25;
+    raidState.stats.prosperity = 90;
+    spawnFig(raidState, 'confucius');
+    const raidModal = buildForeignRaidModal(raidState);
+    const defeated = applyEventChoice({ ...raidState, activeEvent: raidModal }, 'raid_fight_defense', () => 0.9);
+    expect(defeated.completedEndingId).toBe('conquered_fall');
+    expect(defeated.endingCause).toBeTruthy();
+
+    const fallReview = buildEndingReview(defeated, ENDING_MAP.conquered_fall);
+    expect(fallReview.cause.headline).toContain('草原鐵騎');
+    expect(fallReview.cause.conditionMet).toContain('≤ 15');
+    expect(fallReview.cause.summary).toContain('全軍迎戰');
+    expect(fallReview.cause.advice).toContain('烽火預警');
+  });
 });
