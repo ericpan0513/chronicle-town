@@ -142,7 +142,7 @@ export function selectDraftFigure(
     gridY: tile.y,
     targetX: tile.x,
     targetY: tile.y,
-    activeBubble: def.casualBubbles[0],
+    activeBubble: (def.casualBubbles[0] ?? '').replaceAll('{city}', state.cityName),
     bubbleTimer: 4,
     contributionScore: 0,
     spawnYear: state.year,

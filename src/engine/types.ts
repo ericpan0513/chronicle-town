@@ -146,6 +146,7 @@ export interface FigureDef {
   frictionQuip: string;
   reverseShockQuip: string;
   casualBubbles: string[];
+  pairBanter?: Record<string, string[]>;
   visual: FigureVisualProfile;
 }
 
@@ -595,6 +596,12 @@ export interface LogEntry {
   highlight?: boolean;
 }
 
+export interface RaidWarning {
+  arrivalYear: number;
+  estimatedPower: number;
+  enemyName: string;
+}
+
 export interface CityState {
   cityName: string;
   year: number;
@@ -641,6 +648,7 @@ export interface CityState {
   lastCitizenSparkYear: number;
   lastRaidYear: number;
   raidDefeats: number;
+  raidWarning?: RaidWarning | null;
   nextUid: number;
 }
 

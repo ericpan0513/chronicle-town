@@ -128,11 +128,13 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     merchant.regime = 'merchant_league';
     merchant.stats = { tech: 40, prosperity: 40, military: 20, stability: 70 };
     addLiving(merchant, 'adam_smith');
+    addLiving(merchant, 'cao_cao');
 
     const feudal = createInitialState({ rng: () => 0.5 });
     feudal.regime = 'feudal';
     feudal.stats = { tech: 40, prosperity: 40, military: 20, stability: 70 };
     addLiving(feudal, 'adam_smith');
+    addLiving(feudal, 'cao_cao');
 
     const nextMerchant = tickYear(merchant, () => 0.99);
     const nextFeudal = tickYear(feudal, () => 0.99);

@@ -91,7 +91,7 @@ export const TECH_NODES: TechNodeDef[] = [
     prereqs: ['bronze_metallurgy'],
     minYear: 65,
     baseResearchYears: 15,
-    conditions: { minMilitary: 32, minProsperity: 65 },
+    conditions: { minMilitary: 26, minProsperity: 65 },
     acceleratorPersonalities: ['ruler', 'ambitious', 'general'],
     acceleratorTags: ['imperial_unity', 'roman_glory', 'grand_strategy', 'legalist_reform'],
     rewardStats: { military: 12, prosperity: 12 },

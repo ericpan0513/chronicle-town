@@ -55,15 +55,19 @@ export const FIGURES_V2: FigureDef[] = [
     constitution: 0.9,
     personalityTags: ['philosopher', 'ambitious'],
     nativeTag: 'legalist_reform',
-    shortBio: '徙木立信的制度狂魔，連秦始皇想走後門買仙丹都要開連坐罰單。',
+    shortBio: '徙木立信的制度狂魔，連權貴想走後門都要開連坐罰單。',
     downgradedInvention: '部落軍功計分木刻榜',
     frictionQuip: '誰敢在營火旁發呆不耕織？全村連坐罰修木柵欄！',
     reverseShockQuip: '現代 KPI 績效考核？跟我的二十等軍功爵簡直一模一樣！',
     casualBubbles: [
       '徙木立信：誰把這根木頭搬到對面格，賞五十貝殼！',
-      '老子別躺平了，不事生產者罰當苦力！',
+      '法不阿貴！誰敢偷懶不事生產，一律罰修城牆！',
       '等一下，我自己定下的入住規定怎麼把我鎖在門外了…',
     ],
+    pairBanter: {
+      laozi: ['老子別躺平了，不事生產者罰當苦力！'],
+      qin_shihuang: ['陛下，軍功爵制配大一統法度，紙島必成強國！'],
+    },
     visual: {
       robeColor: '#3c352f',
       trimColor: '#c99438',
@@ -86,12 +90,17 @@ export const FIGURES_V2: FigureDef[] = [
     shortBio: '天變不足畏的硬核財政改革家，滿腦子青苗微貸與均輸市易法。',
     downgradedInvention: '原始穀種小額信用貸',
     frictionQuip: '天變不足畏、祖宗不足法——把國庫拿來滾利息錯了嗎？',
-    reverseShockQuip: '凱因斯兄！你說的逆週期財政刺激跟我一千年前的青苗法簡直雙胞胎！',
+    reverseShockQuip: '原來現代經濟學也在搞逆週期財政刺激，跟我一千年前的青苗法簡直雙胞胎！',
     casualBubbles: [
-      '唐玄宗又花光國庫辦派對了？快推青苗法補血！',
-      '亞當斯密，國營市易法哪裡不好？來廣場辯！',
+      '財政吃緊了嗎？推青苗法放貸收息，國庫馬上補血！',
+      '市易法平抑物價、均輸法調度物資，這才叫懂理財！',
       '別管我幾天沒洗臉，這張預算表一定要算平！',
     ],
+    pairBanter: {
+      tang_xuanzong: ['唐玄宗又花光國庫辦派對了？快推青苗法補血！'],
+      adam_smith: ['亞當・斯密，國營市易法哪裡不好？來廣場辯！'],
+      keynes: ['凱因斯兄！你說的逆週期財政刺激跟我青苗法簡直雙胞胎！'],
+    },
     visual: {
       robeColor: '#4c5f5a',
       trimColor: '#d9c69e',
@@ -111,15 +120,20 @@ export const FIGURES_V2: FigureDef[] = [
     constitution: 0.92,
     personalityTags: ['merchant', 'hedonist', 'ruler'],
     nativeTag: 'banking_credit',
-    shortBio: '佛羅倫斯頂級銀行家兼藝術大老闆，天天追著達文西催稿。',
+    shortBio: '佛羅倫斯頂級銀行家兼藝術大老闆，最愛砸錢贊助天才。',
     downgradedInvention: '部落複式記帳泥板銀行',
     frictionQuip: '這不是高利貸，這叫跨時代天使輪融資！',
     reverseShockQuip: '創投基金？當年整個文藝復興都是我家族當天使投資人砸出來的！',
     casualBubbles: [
-      '達文西！你的蒙娜麗莎拖十年了，銀行團要抽銀根啦！',
-      '李白剛剛在我的分行簽帳喝掉一整個酒窖…',
-      '賈伯斯，我們把這把石斧包裝成限量典藏版溢價十倍賣！',
+      '藝術與金融相輔相成，缺錢搞創作的來我分行談投資！',
+      '這座城只要有品味、有信用，商隊自然擠破城門！',
+      '別把錢埋在地底，拿來贊助工坊與學堂才能生出黃金！',
     ],
+    pairBanter: {
+      da_vinci: ['達文西！你的肖像畫拖十年了，銀行團要抽銀根啦！'],
+      li_bai: ['李白剛剛在我的分行簽帳喝掉一整個酒窖…'],
+      jobs: ['賈伯斯，我們把這件工藝品包裝成限量典藏版溢價十倍賣！'],
+    },
     visual: {
       robeColor: '#7a2534',
       trimColor: '#e4be5c',
@@ -145,9 +159,14 @@ export const FIGURES_V2: FigureDef[] = [
     reverseShockQuip: '原來全球自由貿易網真的長這樣，就是關稅怎麼又變高了？',
     casualBubbles: [
       '我們能吃到烤肉，不是靠屠夫仁慈，而是靠他想賺貝殼！',
-      '馬克思！別把我的看不見的手說成剝削工具！',
-      '瓦特老同學，你這蒸汽機再配專業分工簡直無敵！',
+      '專業分工讓效率翻倍，別讓一個人同時打石又種田！',
+      '少點壟斷與重稅，商人們自然會把這座島變繁榮！',
     ],
+    pairBanter: {
+      marx: ['馬克思！別把我的看不見的手說成剝削工具！'],
+      watt: ['瓦特老同學，你這蒸汽機再配專業分工簡直無敵！'],
+      wang_anshi: ['王安石兄，官府管太多市場反而僵化啦！'],
+    },
     visual: {
       robeColor: '#4c5b69',
       trimColor: '#e6dcc5',
@@ -170,12 +189,18 @@ export const FIGURES_V2: FigureDef[] = [
     shortBio: '經濟蕭條就印鈔挖坑再填坑的總經巨擘，順便很會炒外匯。',
     downgradedInvention: '逆週期部落大基建計畫',
     frictionQuip: '別跟我說市場長期會自己好，長期來看我們都老死了！',
-    reverseShockQuip: '秦始皇修兵馬俑、凱撒修競技場——完美的凱因斯財政乘數！',
+    reverseShockQuip: '大興土木修奇觀、拉動內需與就業——完美的凱因斯財政乘數！',
     casualBubbles: [
       '長期來看我們都死了，趁現在快舉債蓋奇觀救景氣！',
-      '牛頓老兄，當年買南海公司股票被套牢的感覺如何？',
-      '王安石兄！你一千年前就懂逆週期微貸，太神啦！',
+      '景氣冷清時政府就該果斷投資基建，別死守緊縮！',
+      '市場的情緒比天氣還難捉摸，先穩住信心再說！',
     ],
+    pairBanter: {
+      newton: ['牛頓老兄，當年買南海公司股票被套牢的感覺如何？'],
+      wang_anshi: ['王安石兄！你一千年前就懂逆週期微貸，太神啦！'],
+      qin_shihuang: ['秦始皇大修兵馬俑拉動就業，簡直是古代凱因斯！'],
+      caesar: ['凱撒修競技場刺激內需，這乘數效應我給滿分！'],
+    },
     visual: {
       robeColor: '#3a424d',
       trimColor: '#c9a65b',
@@ -198,12 +223,17 @@ export const FIGURES_V2: FigureDef[] = [
     shortBio: '發明標準化流水線並喊出日薪五美元，把工人直接變成自家顧客。',
     downgradedInvention: '滾木傳送帶標準化造屋線',
     frictionQuip: '這茅草屋只要是黑色的都行，給我一小時量產十棟！',
-    reverseShockQuip: '馬斯克，你這星際電動車怎麼比我的 T 型車還會噴火？',
+    reverseShockQuip: '現代全自動無人工廠？比我當年的 T 型車流水線還狂！',
     casualBubbles: [
       '顧客可以選任何顏色的馬車，只要它是黑色的！',
-      '給工人加薪到買得起自己造的車——馬克思你先別當機！',
-      '賈伯斯別追求什麼圓角鋁殼了，能壓低成本量產才是王道！',
+      '給工人加薪到買得起自己造的產品，這才叫良性循環！',
+      '把每個步驟標準化拆解，全城產量馬上翻三倍！',
     ],
+    pairBanter: {
+      marx: ['給工人加薪到買得起自己造的車——馬克思你先別當機！'],
+      jobs: ['賈伯斯別追求什麼圓角鋁殼了，能壓低成本量產才是王道！'],
+      musk: ['馬斯克，你這星際電動車怎麼比我的 T 型車還會噴火？'],
+    },
     visual: {
       robeColor: '#2f343c',
       trimColor: '#9fb0bf',
@@ -230,10 +260,14 @@ export const FIGURES_V2: FigureDef[] = [
     frictionQuip: '別怕，我先咬一口看看這果子會不會讓人看到小精靈！',
     reverseShockQuip: '現代超商飲料的成分表，比我當年嚐過的斷腸草還刺激！',
     casualBubbles: [
-      '佛萊明這塊發霉麵包…嗯，入口微苦、尾韻回甘，神藥！',
-      '秦始皇你那顆仙丹重金屬超標了，快吐出來！',
+      '這株野草入口微苦、尾韻回甘……嗯，記進本草經！',
+      '來路不明的煉丹藥別亂吞，還是天然草藥靠譜！',
       '教大家種五穀，別再整天追著野豬跑了！',
     ],
+    pairBanter: {
+      fleming: ['佛萊明這塊發霉麵包…嗯，入口微苦、尾韻回甘，神藥！'],
+      qin_shihuang: ['秦始皇你那顆仙丹重金屬超標了，快吐出來！'],
+    },
     visual: {
       robeColor: '#5c7a49',
       trimColor: '#c9a66b',
@@ -258,10 +292,15 @@ export const FIGURES_V2: FigureDef[] = [
     frictionQuip: '辦什麼豪華音樂派對！浪費木頭，不如拿來造守城機關！',
     reverseShockQuip: '小孔成像是我兩千年前寫進《墨經》的，相機記得付我版權費！',
     casualBubbles: [
-      '孔子，厚葬太花錢了！資源該拿去蓋實用工坊！',
+      '鋪張厚葬太花錢了！資源該拿去蓋實用工坊與城防！',
       '我反對侵略戰爭，所以我把防守連弩升級到了十連發。',
-      '達文西、諸葛亮，我們組個「木頭黑科技鐵三角」吧！',
+      '齒輪、滑輪、槓桿——這才是真正保護百姓的學問！',
     ],
+    pairBanter: {
+      confucius: ['孔子，厚葬太花錢了！資源該拿去蓋實用工坊！'],
+      da_vinci: ['達文西兄，我們組個「木頭黑科技工坊」吧！'],
+      zhuge_liang: ['諸葛軍師，把木牛流馬配我的非攻連弩如何？'],
+    },
     visual: {
       robeColor: '#4c4640',
       trimColor: '#b38b52',
@@ -281,15 +320,18 @@ export const FIGURES_V2: FigureDef[] = [
     constitution: 0.85,
     personalityTags: ['ruler', 'ambitious', 'general', 'visionary'],
     nativeTag: 'roman_glory',
-    shortBio: '走到哪都想把城市改叫「亞歷山大城」，嫌 7×7 小島不夠他騎馬熱身。',
+    shortBio: '走到哪都想把城市改叫「亞歷山大城」，嫌 9×9 小島不夠他騎馬熱身。',
     downgradedInvention: '史前超長木矛馬其頓方陣',
-    frictionQuip: '這座小島才七乘七格？我午休前就能一路打到世界盡頭！',
+    frictionQuip: '這座小島才九乘九格？我午休前就能一路打到世界盡頭！',
     reverseShockQuip: '什麼？前面已經沒陸地可以征服了？那我改去征服火星！',
     casualBubbles: [
       '建議把這座島改名為「亞歷山大城」——不接受反對！',
-      '凱撒別對著我雕像哭了，你也幹得不錯啦！',
+      '世界那麼大，這九乘九紙島只是我遠征的第一站！',
       '繩結解不開？拔劍一刀劈開不就好了！',
     ],
+    pairBanter: {
+      caesar: ['凱撒別對著我雕像哭了，你也幹得不錯啦！'],
+    },
     visual: {
       robeColor: '#8d2f2b',
       trimColor: '#e6c15c',
@@ -314,10 +356,14 @@ export const FIGURES_V2: FigureDef[] = [
     frictionQuip: '被發配到荒島？太好了，我看海邊生蠔挺肥美的！',
     reverseShockQuip: '美食部落客？我一千年前就在寫「日啖荔枝三百顆」業配文了！',
     casualBubbles: [
-      '李白你又把公費拿去喝酒？沒事，我賣東坡肉幫你賺回來！',
-      '楊貴妃別搶！嶺南荔枝我也要三百顆！',
-      '修完蘇堤剛好開一鍋慢火紅燒肉，全城安定度直接回血！',
+      '大江東去浪淘盡，先來一塊慢火東坡肉壓壓驚！',
+      '日啖荔枝三百顆，不辭長作{city}人！',
+      '修完長堤剛好開一鍋慢火紅燒肉，全城安定度直接回血！',
     ],
+    pairBanter: {
+      li_bai: ['李白你又把公費拿去喝酒？沒事，我賣東坡肉幫你賺回來！'],
+      yang_guifei: ['楊貴妃別搶！嶺南荔枝我也要三百顆！'],
+    },
     visual: {
       robeColor: '#7a8a7e',
       trimColor: '#e6d6b5',
@@ -340,12 +386,16 @@ export const FIGURES_V2: FigureDef[] = [
     shortBio: '造出如浮空航母般巨大的木頭寶船，豪氣撒幣換回一船長頸鹿當麒麟。',
     downgradedInvention: '超大型浮木獨木舟艦隊',
     frictionQuip: '這小島四面環海，不造十艘巨型寶船出海兜風太浪費啦！',
-    reverseShockQuip: '馬斯克，把我的寶船裝上火箭引擎，咱們去火星換外星麒麟！',
+    reverseShockQuip: '現代萬噸巨輪與星際航艦？比我的七下西洋寶船還壯觀！',
     casualBubbles: [
       '出海撒幣回國帶一頭長頸鹿，就跟大家說那是祥瑞麒麟！',
-      '成吉思汗走陸路、我走海路，全球物流雙霸主！',
+      '揚帆起航！四海萬國的奇珍異寶都在海平線那頭！',
       '海禁？誰敢把我的航海圖燒了我跟他急！',
     ],
+    pairBanter: {
+      genghis_khan: ['成吉思汗走陸路、我走海路，全球物流雙霸主！'],
+      musk: ['馬斯克，把我的寶船裝上火箭引擎，咱們去火星換外星麒麟！'],
+    },
     visual: {
       robeColor: '#2d5772',
       trimColor: '#e4be5c',
@@ -365,15 +415,21 @@ export const FIGURES_V2: FigureDef[] = [
     constitution: 0.85,
     personalityTags: ['general', 'revolutionary', 'visionary'],
     nativeTag: 'enlightenment_revolution',
-    shortBio: '高舉戰旗逆轉戰局的熱血少女，偶爾把無線電測試當成天降神諭。',
+    shortBio: '高舉戰旗逆轉戰局的熱血少女，靠堅定信念凝聚全城士氣。',
     downgradedInvention: '營火神諭士氣戰旗',
-    frictionQuip: '我真的聽見天上有人叫我們往左邊進攻！（其實是特斯拉在測廣播）',
-    reverseShockQuip: '拿破崙老鄉！原來法國幾百年後這麼威風啊！',
+    frictionQuip: '我真的聽見天上有人叫我們往左邊進攻，全軍跟我衝！',
+    reverseShockQuip: '幾百年後的火砲與鐵甲軍團？只要信念在，一樣所向披靡！',
     casualBubbles: [
       '高舉聖旗！哪怕我們只有木棍也要打出氣勢！',
-      '武則天陛下，權謀很厲害，但人心要靠信念凝聚喔！',
-      '咦，剛剛空中飄來的神秘聲音…圖靈你是不是在開麥克風？',
+      '權謀只能嚇人一時，唯有信念才能凝聚全城人心！',
+      '無論外敵多強，只要旗幟不倒我們就絕不退縮！',
     ],
+    pairBanter: {
+      wu_zetian: ['武則天陛下，權謀很厲害，但人心要靠信念凝聚喔！'],
+      turing: ['咦，剛剛空中飄來的神秘聲音…圖靈你是不是在開麥克風？'],
+      tesla: ['剛剛天上飄來的神秘聲音…特斯拉你是不是又在測無線電？'],
+      napoleon: ['拿破崙老鄉！原來法國幾百年後這麼威風啊！'],
+    },
     visual: {
       robeColor: '#cfd6dc',
       trimColor: '#c9433e',
@@ -399,9 +455,13 @@ export const FIGURES_V2: FigureDef[] = [
     reverseShockQuip: '韋伯太空望遠鏡！讓我偷瞄一眼木星就好！',
     casualBubbles: [
       '別站在斜塔下面！我要同時丟一顆大石頭跟小石頭下來啦！',
-      '秦始皇，我用望遠鏡看過月亮了，上面真的沒有嫦娥跟仙丹！',
-      '牛頓小弟，我這根接力棒就交給你把物理學寫完啦！',
+      '我用望遠鏡看過月亮了，上面全是隕石坑，真沒有仙丹！',
+      '真理不怕反覆實驗，讓我再校準一次望遠鏡！',
     ],
+    pairBanter: {
+      qin_shihuang: ['秦始皇，我用望遠鏡看過月亮了，上面真的沒有嫦娥跟仙丹！'],
+      newton: ['牛頓小弟，我這根接力棒就交給你把物理學寫完啦！'],
+    },
     visual: {
       robeColor: '#4e4259',
       trimColor: '#d9c698',
@@ -427,9 +487,13 @@ export const FIGURES_V2: FigureDef[] = [
     reverseShockQuip: '網路上怎麼一堆假名言都署我的名字？我真沒講過那些！',
     casualBubbles: [
       '民有、民治、民享——這座小島絕不能永遠分裂！',
-      '孔子老兄，來比比咱們倆誰是古今最高大文人！',
-      '馬克思先生，謝謝你當年寫信替我加油打氣！',
+      '一幢自我分裂的屋子站立不住，團結才是力量！',
+      '誠信與憲政，比任何刀劍都更能守護{city}！',
     ],
+    pairBanter: {
+      confucius: ['孔子老兄，來比比咱們倆誰是古今最高大文人！'],
+      marx: ['馬克思先生，謝謝你當年寫信替我加油打氣！'],
+    },
     visual: {
       robeColor: '#2c2b2e',
       trimColor: '#dcd4c4',
@@ -452,12 +516,15 @@ export const FIGURES_V2: FigureDef[] = [
     shortBio: '堅持免費無線供電的電學奇才，搞到全島頭髮豎起來卻忘了收電費。',
     downgradedInvention: '琥珀摩擦靜電雷擊木塔',
     frictionQuip: '這不是天雷神罰！這是高頻交流共振！別燒我的線圈！',
-    reverseShockQuip: '馬斯克！！你拿我的姓去賣電動車，版稅居然半毛都沒匯給我？！',
+    reverseShockQuip: '滿街都是交流電網與電動車？太棒了——順便問一下有付我專利費嗎？',
     casualBubbles: [
-      '馬斯克站住！拿我名字賣電動車，先結清專利費！',
+      '高頻共振線圈微調完成，全島馬上要發光啦！',
       '免費無線電力！…等等房東又來敲門催房租了。',
       '3、6、9——這座島繞三圈才會帶來靈感！',
     ],
+    pairBanter: {
+      musk: ['馬斯克站住！拿我名字賣電動車，先結清專利費！'],
+    },
     visual: {
       robeColor: '#2b3a4a',
       trimColor: '#7ad3e8',
@@ -483,9 +550,14 @@ export const FIGURES_V2: FigureDef[] = [
     reverseShockQuip: '和平是最高美德……順便問一下，咱們星際時代有原子能嗎？',
     casualBubbles: [
       '以眼還眼只會讓整座紙島變瞎，先一起搖紡車冷靜一下。',
-      '秦始皇你越鎮壓，我就絕食越久，看誰先扛不住！',
-      '老子兄，咱們倆並肩坐著不動就能把加班王諸葛亮急死。',
+      '暴政越鎮壓，和平抗爭的力量就越強大！',
+      '簡樸自足、彼此寬容，才是長治久安之道。',
     ],
+    pairBanter: {
+      qin_shihuang: ['秦始皇你越鎮壓，我就絕食越久，看誰先扛不住！'],
+      laozi: ['老子兄，咱們倆並肩坐著不動就能把全城急死。'],
+      zhuge_liang: ['諸葛軍師別天天熬夜加班了，來搖一會兒紡車歇歇吧。'],
+    },
     visual: {
       robeColor: '#efe9db',
       trimColor: '#b39567',

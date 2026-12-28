@@ -7,7 +7,6 @@ import {
   LEADERLESS_COMMUNE_EVENT,
   MONUMENT_CULT_EVENT,
   STRONGMAN_RESTORATION_CRISIS_EVENT,
-  WONDER_MAP,
 } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import { POLICY_ENTRENCH_YEARS, POLICY_MAP } from '../data/policies';
@@ -27,12 +26,15 @@ import {
   canTriggerCityElection,
   maybeTriggerCitizenSpark,
 } from './citizens';
+import { pickDynamicBubble } from './dialogue';
+import {
+  computeYearlyEconomyBreakdown,
+  ERA_MIL_OBSOLESCENCE_FLOOR,
+} from './economy';
 import { createDraftOffer } from './gacha';
-import { computeGovernanceModifiers } from './governance';
 import { advanceLifespans } from './lifespan';
-import { evaluateEraMismatch } from './mismatch';
-import { buildForeignRaidModal, canTriggerForeignRaid } from './raids';
-import { getHybridInheritedBubble, getWonderRelayMultiplier } from './relay';
+import { evaluateEraMismatch, type MismatchEvaluation } from './mismatch';
+import { advanceRaidWarningOrTrigger } from './raids';
 import { updateRelations } from './relations';
 import { advanceTechTree } from './techTree';
 import {
@@ -171,6 +173,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     lastCitizenSparkYear: 0,
     lastRaidYear: 0,
     raidDefeats: 0,
+    raidWarning: null,
     nextUid: 10,
   };
 }
@@ -202,6 +205,7 @@ export function resolveEndingOffer(state: CityState, accept: boolean): CityState
     return {
       ...state,
       pendingEndingOffer: null,
+      raidWarning: null,
       completedEndingId: endingId,
     };
   }
@@ -319,6 +323,7 @@ export function tickYear(
     pendingEvents: [...state.pendingEvents],
     dismissedEndings: [...state.dismissedEndings],
     immortalCrossedEras: { ...state.immortalCrossedEras },
+    raidWarning: state.raidWarning ? { ...state.raidWarning } : null,
   };
 
   // Decrement event cooldowns
@@ -328,12 +333,8 @@ export function tickYear(
 
   const living = next.figures.filter((f) => f.alive);
 
-  // 1. Move living figures slightly on the 7x7 island & update bubbles
-  let techGain = living.length > 0 ? 0.6 : 0;
-  let prosperityGain = living.length > 0 ? 0.5 : 0.05;
-  let militaryGain = living.length > 0 ? 0.15 : 0;
-  let stabilityDelta = living.length > 0 ? 0.1 : -0.65;
-
+  // 1. Move living figures slightly on the 9x9 island & evaluate cross-era mismatch
+  const mismatchMap = new Map<string, MismatchEvaluation>();
   for (const fig of living) {
     const def = FIGURE_MAP[fig.figureId];
     if (!def) continue;
@@ -356,36 +357,7 @@ export function tickYear(
     }
 
     const mismatch = evaluateEraMismatch(fig, next, rng);
-    const wonderCrafterMult = next.startingPerkId === 'wonder_crafter' ? 1.18 : 1;
-
-    const fTech = def.stats.tech * 0.28 * mismatch.techMultiplier * wonderCrafterMult;
-    const fPros = def.stats.prosperity * 0.24;
-    const fMil = def.stats.military * 0.14;
-    const fStab = (def.stats.stability - 5.2) * 0.15 - mismatch.stabilityDrag;
-
-    techGain += fTech;
-    prosperityGain += fPros;
-    militaryGain += fMil;
-    stabilityDelta += fStab;
-    fig.contributionScore += fTech + fPros;
-
-    // Update speech bubble
-    fig.bubbleTimer = Math.max(0, fig.bubbleTimer - 1);
-    if (fig.bubbleTimer === 0 && rng() < 0.22) {
-      const hybridBubble =
-        fig.inheritedTag && rng() < 0.4 ? getHybridInheritedBubble(fig, rng) : null;
-      if (fig.maxLifespan - fig.age <= 10 && !fig.immortal) {
-        fig.activeBubble = '歲月不饒人，該找個徒弟傳承遺志了…';
-      } else if (hybridBubble) {
-        fig.activeBubble = hybridBubble;
-      } else if (mismatch.bubble && rng() < 0.55) {
-        fig.activeBubble = mismatch.bubble;
-      } else {
-        fig.activeBubble =
-          def.casualBubbles[Math.floor(rng() * def.casualBubbles.length)];
-      }
-      fig.bubbleTimer = 4;
-    }
+    mismatchMap.set(fig.uid, mismatch);
 
     // Cross-era cultural shock renders as a lively speech bubble + ticker log (ZERO repetitive witchcraft popup!)
     const figFrictionKey = `__friction_${fig.uid}`;
@@ -403,47 +375,20 @@ export function tickYear(
     }
   }
 
-  // 2. Building, Wonder, Relation & Monument passive yields
-  for (const b of next.buildings) {
-    if (b.kind === 'workshop') techGain += 0.55;
-    if (b.kind === 'market') prosperityGain += 0.55;
-    if (b.kind === 'barracks') militaryGain += 0.45;
-    if (b.kind === 'academy') stabilityDelta += 0.25;
-    if (b.kind === 'wonder' && b.wonderId) {
-      const wDef = WONDER_MAP[b.wonderId];
-      if (wDef) {
-        const relayMult = getWonderRelayMultiplier(b);
-        techGain += (wDef.statBonus.tech ?? 0) * 0.35 * relayMult;
-        prosperityGain += (wDef.statBonus.prosperity ?? 0) * 0.35 * relayMult;
-        militaryGain += (wDef.statBonus.military ?? 0) * 0.25 * relayMult;
-        stabilityDelta += (wDef.statBonus.stability ?? 0) * 0.15 * relayMult;
-      }
+  // 2. Unified Yearly Economy Breakdown (Single Source of Truth shared with TopHud & GovernanceModal)
+  const economy = computeYearlyEconomyBreakdown(next, mismatchMap);
+
+  for (const fig of living) {
+    fig.contributionScore += economy.figureContributions[fig.uid] ?? 0;
+
+    // Update 3-layer dynamic speech bubble (live city status -> co-resident banter -> pure solo)
+    fig.bubbleTimer = Math.max(0, fig.bubbleTimer - 1);
+    if (fig.bubbleTimer === 0 && rng() < 0.24) {
+      const mismatch = mismatchMap.get(fig.uid) ?? evaluateEraMismatch(fig, next, () => 0.99);
+      fig.activeBubble = pickDynamicBubble(fig, next, mismatch, economy, rng);
+      fig.bubbleTimer = 4;
     }
   }
-
-  for (const mon of next.legacyMonuments) {
-    const tDef = LEGACY_TAG_DEFS[mon.tagId];
-    if (!tDef) continue;
-    techGain += (tDef.statBonus.tech ?? 0) * 0.25;
-    prosperityGain += (tDef.statBonus.prosperity ?? 0) * 0.25;
-    militaryGain += (tDef.statBonus.military ?? 0) * 0.18;
-    stabilityDelta += (tDef.statBonus.stability ?? 0) * 0.12;
-  }
-
-  // Living rivals boost drama (tech/mil) while slightly stressing stability
-  const livingUids = new Set(living.map((f) => f.uid));
-  const activeRivals = next.relations.filter(
-    (r) => r.type === 'rival' && livingUids.has(r.aUid) && livingUids.has(r.bUid),
-  ).length;
-  stabilityDelta -= activeRivals * 0.25;
-  militaryGain += activeRivals * 0.2;
-
-  // Unified institutional + ethos + policies additive layer (clamped [0.55, 1.85])
-  const gov = computeGovernanceModifiers(next);
-  let techMult = gov.techMult;
-  let prosMult = gov.prosperityMult;
-  let milMult = gov.militaryMult;
-  stabilityDelta += gov.totalStabilityDelta;
 
   // Entrench long-standing policies (>= 25 years) into ancestral laws (百年祖制)
   for (const pol of next.activePolicies) {
@@ -463,54 +408,11 @@ export function tickYear(
     }
   }
 
-  // Realistic governance & population penalties:
-  // A) Empty island (0 living figures) stagnates severely unless organized as an Anarchy Commune
-  if (living.length === 0) {
-    if (next.regime === 'anarchy_commune') {
-      techMult *= 0.35;
-      prosMult *= 0.65;
-      milMult *= 0.25;
-      stabilityDelta = Math.max(stabilityDelta, 0);
-    } else {
-      techMult *= 0.25;
-      prosMult *= 0.25;
-      milMult *= 0.15;
-    }
-  } else {
-    // B) Autocratic/feudal regimes without a legitimate leader suffer a power-vacuum drag
-    const hasLivingRulerNow = living.some((f) =>
-      FIGURE_MAP[f.figureId]?.personalityTags.includes('ruler'),
-    );
-    const hasLivingWarlordNow =
-      hasLivingRulerNow ||
-      living.some((f) => FIGURE_MAP[f.figureId]?.personalityTags.includes('general'));
-    if (next.regime === 'monarchy' && !hasLivingRulerNow) {
-      stabilityDelta -= 0.45;
-      milMult *= 0.82;
-      prosMult *= 0.88;
-    } else if (next.regime === 'feudal' && !hasLivingWarlordNow) {
-      stabilityDelta -= 0.35;
-      milMult *= 0.9;
-      prosMult *= 0.9;
-    }
-  }
-
-  // Apply active dual-edged Historical Scars (文明創傷) with 0.45x safety floor
-  let scarTechMult = 1;
-  let scarProsMult = 1;
-  let scarMilMult = 1;
-  let scarDraftMult = 1;
+  // Advance healing timers on active Historical Scars (modifiers were already applied in economy breakdown)
   const remainingScars: typeof next.activeScars = [];
-
   for (const scar of next.activeScars) {
     const sDef = CIV_SCAR_MAP[scar.id];
     if (!sDef) continue;
-    if (sDef.techMult) scarTechMult *= sDef.techMult;
-    if (sDef.prosperityMult) scarProsMult *= sDef.prosperityMult;
-    if (sDef.militaryMult) scarMilMult *= sDef.militaryMult;
-    if (sDef.stabilityDelta) stabilityDelta += sDef.stabilityDelta;
-    if (sDef.draftChargeMult) scarDraftMult *= sDef.draftChargeMult;
-
     const healers = getScarHealersInCity(next, scar.id);
     const healStep = healers.length > 0 ? 2 : 1;
     const nextLeft = scar.yearsLeft - healStep;
@@ -531,25 +433,19 @@ export function tickYear(
   }
   next.activeScars = remainingScars;
 
-  // Final living-town multiplier & stability guardrails (prevent runaway explosion or softlock)
-  const clampMult = (v: number) =>
-    living.length > 0 ? Math.max(0.35, Math.min(2.0, v)) : Math.max(0.15, Math.min(2.0, v));
-
-  techGain *= clampMult(techMult * Math.max(0.38, scarTechMult));
-  prosperityGain *= clampMult(prosMult * Math.max(0.38, scarProsMult) * gov.citizenVitalityMult);
-  militaryGain *= clampMult(milMult * Math.max(0.38, scarMilMult));
-
-  if (living.length > 0) {
-    stabilityDelta = Math.max(-1.6, Math.min(1.8, stabilityDelta));
-  }
-
-  // Apply stat changes
-  next.stats.tech = Math.max(0, Number((next.stats.tech + techGain).toFixed(1)));
-  next.stats.prosperity = Math.max(0, Number((next.stats.prosperity + prosperityGain).toFixed(1)));
-  next.stats.military = Math.max(0, Number((next.stats.military + militaryGain).toFixed(1)));
+  // Apply stat changes from unified economy breakdown
+  next.stats.tech = Math.max(0, Number((next.stats.tech + economy.netTech).toFixed(1)));
+  next.stats.prosperity = Math.max(
+    0,
+    Number((next.stats.prosperity + economy.netProsperity).toFixed(1)),
+  );
+  next.stats.military = Math.max(
+    0,
+    Number((next.stats.military + economy.netMilitary).toFixed(1)),
+  );
   next.stats.stability = Math.max(
     0,
-    Math.min(100, Number((next.stats.stability + stabilityDelta).toFixed(1))),
+    Math.min(100, Number((next.stats.stability + economy.netStability).toFixed(1))),
   );
   next.citizenPop = advanceCitizenPopulation(next);
 
@@ -557,9 +453,9 @@ export function tickYear(
   maybeBuildAutonomousBuilding(next, rng);
   maybeTriggerCitizenSpark(next, rng);
 
-  // 4. Draft charge accumulation (~every 15-18 years accelerated by prosperity + policies/ethos)
-  const combinedDraftMult = Math.max(0.6, Math.min(1.5, gov.draftChargeMult * Math.max(0.5, scarDraftMult)));
-  const chargeStep = (5.6 + Math.min(3.5, next.stats.prosperity * 0.025)) * combinedDraftMult;
+  // 4. Draft charge accumulation (~every 15-18 years calibrated to Proposal B prosperity curve)
+  const chargeStep =
+    (5.6 + Math.min(3.0, next.stats.prosperity * 0.015)) * economy.combinedDraftMult;
   next.draftProgress += chargeStep;
   if (next.draftProgress >= 100) {
     next.draftProgress -= 100;
@@ -575,6 +471,14 @@ export function tickYear(
     const nextEraDef = getEraDef(newEra);
     next.era = newEra;
     next.draftCharges += 1;
+
+    // Cross-era military equipment obsolescence (-18% with safe era floor)
+    const oldMil = next.stats.military;
+    const floorMil = ERA_MIL_OBSOLESCENCE_FLOOR[newEra];
+    if (oldMil > floorMil) {
+      next.stats.military = Math.max(floorMil, Number((oldMil * 0.82).toFixed(1)));
+    }
+
     // Upgrade generic building labels for new era
     for (const b of next.buildings) {
       if (b.kind !== 'campfire' && b.kind !== 'wonder') {
@@ -598,7 +502,7 @@ export function tickYear(
       era: next.era,
       kind: 'era',
       highlight: true,
-      text: `史載：${next.cityName}正式跨入「${nextEraDef.name}」！城內屋宇翻頁升級，並獲贈免費招募 1 次！`,
+      text: `史載：${next.cityName}正式跨入「${nextEraDef.name}」！屋宇翻頁升級、舊式兵備折舊 18% 亟待換裝，並獲贈免費招募 1 次！`,
     });
   }
 
@@ -770,17 +674,27 @@ export function tickYear(
       next.stabilityCrisisUsed = true;
       enqueueOrActivateEvent(next, createCrisisModal(next));
     } else {
+      next.raidWarning = null;
       next.completedEndingId = 'dynasty_collapse';
       return next;
     }
   }
 
-  // 9. Delayed Historical Boomerang Echoes, Hybrid Historical Events & Foreign Military Raids
+  // 9. Delayed Historical Boomerang Echoes, Due Border Beacon Raids & Hybrid Historical Events
   if (!next.activeEvent && !next.pendingEndingOffer) {
     const dueEcho = checkDueEchoEvent(next);
     if (dueEcho) {
       next.delayedEchoes = next.delayedEchoes.filter((e) => e.id !== dueEcho.echoId);
       enqueueOrActivateEvent(next, dueEcho.modal);
+    } else if (next.raidWarning && next.year >= next.raidWarning.arrivalYear) {
+      const dueRaid = advanceRaidWarningOrTrigger(
+        next,
+        options?.allowRegularEvents !== false,
+        rng,
+      );
+      if (dueRaid) {
+        enqueueOrActivateEvent(next, dueRaid);
+      }
     } else {
       const triggered = checkAndTriggerEvents(next, rng, {
         onlyIconicDuos: options?.allowRegularEvents === false,
@@ -806,8 +720,15 @@ export function tickYear(
         } else {
           enqueueOrActivateEvent(next, triggered);
         }
-      } else if (canTriggerForeignRaid(next, options?.allowRegularEvents !== false, rng)) {
-        enqueueOrActivateEvent(next, buildForeignRaidModal(next));
+      } else {
+        const raidModal = advanceRaidWarningOrTrigger(
+          next,
+          options?.allowRegularEvents !== false,
+          rng,
+        );
+        if (raidModal) {
+          enqueueOrActivateEvent(next, raidModal);
+        }
       }
     }
   }
@@ -830,6 +751,7 @@ export function tickYear(
     next.era === 5 &&
     (next.wondersBuilt.includes('starship_pad') || (bothEra5Pillars && next.stats.tech >= 600))
   ) {
+    next.raidWarning = null;
     next.completedEndingId = next.year <= 315 ? 'singularity_leap' : 'starship_ascension';
     return next;
   }
@@ -873,6 +795,7 @@ export function tickYear(
 
   // 10d. Soft Year 420 fallback ending
   if (next.year >= 420) {
+    next.raidWarning = null;
     next.completedEndingId = 'chronicle_epilogue';
     return next;
   }

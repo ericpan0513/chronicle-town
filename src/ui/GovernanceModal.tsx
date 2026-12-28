@@ -7,7 +7,9 @@ import {
   POLICY_MAP,
 } from '../data/policies';
 import { formatCitizenPop, getCitizenMoraleStatus } from '../engine/citizens';
+import { computeYearlyEconomyBreakdown } from '../engine/economy';
 import { computeGovernanceModifiers, REGIME_PROFILES } from '../engine/governance';
+import { computeDynamicRaidPower } from '../engine/raids';
 import type { CityState } from '../engine/types';
 
 interface GovernanceModalProps {
@@ -23,14 +25,21 @@ function fmtPct(mult: number): string {
 }
 
 function fmtDelta(val: number): string {
-  if (Math.abs(val) < 0.005) return '±0/年';
-  return val > 0 ? `+${val.toFixed(2)}/年` : `${val.toFixed(2)}/年`;
+  if (Math.abs(val) < 0.05) return '±0.0/年';
+  return val > 0 ? `+${val.toFixed(1)}/年` : `${val.toFixed(1)}/年`;
+}
+
+function fmtSigned(val: number): string {
+  if (Math.abs(val) < 0.05) return '±0.0';
+  return val > 0 ? `+${val.toFixed(1)}` : val.toFixed(1);
 }
 
 export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) {
   if (!open) return null;
 
   const gov = computeGovernanceModifiers(state);
+  const econ = computeYearlyEconomyBreakdown(state);
+  const nextRaidPower = computeDynamicRaidPower(state);
   const regimeInfo = REGIME_PROFILES[state.regime];
   const activePolicies = state.activePolicies ?? [];
   const morale = getCitizenMoraleStatus(state);
@@ -47,7 +56,7 @@ export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) 
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="modal-title">
-          <span>🏛️ 本朝國政與民風總覽</span>
+          <span>🏛️ 本朝國政與收支總覽</span>
           <span style={{ fontSize: 11.5, color: '#6b5239' }}>
             國策 {activePolicies.length}/{MAX_ACTIVE_POLICIES}
           </span>
@@ -60,6 +69,50 @@ export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) 
           <span>⚔️武力 {fmtPct(gov.militaryMult)}</span>
           <span>⚖️安定 {fmtDelta(gov.totalStabilityDelta)}</span>
           <span>🌳研發 {fmtPct(1 + gov.techTreeSpeedDelta)}</span>
+        </div>
+
+        {/* Section 1b: Transparent Yearly Economy & Upkeep Breakdown */}
+        <div className="gov-section">
+          <div className="gov-section-head">📊 年度收支、軍費與戰備折舊明細</div>
+          <div className="econ-breakdown-grid">
+            <div className="econ-row">
+              <strong>⚙️ 科技：{fmtDelta(econ.netTech)}</strong>
+              <span>
+                毛產出 +{econ.grossTech.toFixed(1)}
+                {econ.techSoftCapActive
+                  ? ` · ⏳觸及時代軟上限(${econ.techSoftCap}) ×0.28`
+                  : ` · 本時代上限 ${econ.techSoftCap}`}
+              </span>
+            </div>
+            <div className="econ-row">
+              <strong className={econ.netProsperity <= -0.05 ? 'neg' : ''}>
+                🪙 繁榮：{fmtDelta(econ.netProsperity)}
+              </strong>
+              <span>
+                產出 +{econ.grossProsperity.toFixed(1)} − 市政 {econ.civicUpkeep.toFixed(1)}
+                {econ.militaryUpkeep > 0.05 ? ` − 軍費 ${econ.militaryUpkeep.toFixed(1)}` : ''}
+                {econ.inflationDrag > 0.05 ? ` − 通膨 ${econ.inflationDrag.toFixed(1)}` : ''}
+              </span>
+            </div>
+            <div className="econ-row">
+              <strong className={econ.netMilitary <= -0.05 ? 'neg' : ''}>
+                ⚔️ 武力：{fmtDelta(econ.netMilitary)}
+              </strong>
+              <span>
+                產出 +{econ.grossMilitary.toFixed(1)} − 承平折舊({(econ.milDecayRate * 100).toFixed(1)}%)
+                {` ${econ.milDecay.toFixed(1)}`} · 預估外患戰力 ~{nextRaidPower}
+              </span>
+            </div>
+            <div className="econ-row">
+              <strong className={econ.netStability <= -0.05 ? 'neg' : ''}>
+                ⚖️ 安定：{fmtDelta(econ.netStability)}
+              </strong>
+              <span>
+                名家與制度 {fmtSigned(econ.grossStability)} − 大城熵增 {econ.sizeEntropy.toFixed(1)}
+                {econ.hubrisDrag > 0.05 ? ` − 承平懈怠 ${econ.hubrisDrag.toFixed(1)}` : ''}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Section 2: Current Regime */}

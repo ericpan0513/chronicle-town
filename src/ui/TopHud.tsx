@@ -1,5 +1,6 @@
 import { getEraDef, REGIME_LABELS } from '../data/eras';
 import { formatCitizenPop } from '../engine/citizens';
+import { computeYearlyEconomyBreakdown } from '../engine/economy';
 import { getEraProgressRatio } from '../engine/simulation';
 import { getPrimaryNextNode } from '../engine/techTree';
 import type { CityState } from '../engine/types';
@@ -11,6 +12,26 @@ interface TopHudProps {
   onOpenHelp: () => void;
   onOpenTechTree: () => void;
   onOpenGovernance: () => void;
+}
+
+function renderDeltaChip(val: number, suffix?: string) {
+  if (val >= 0.05) {
+    return (
+      <span className="stat-chip-delta up">
+        ▲+{val.toFixed(1)}
+        {suffix ?? ''}
+      </span>
+    );
+  }
+  if (val <= -0.05) {
+    return (
+      <span className="stat-chip-delta down">
+        ▼{val.toFixed(1)}
+        {suffix ?? ''}
+      </span>
+    );
+  }
+  return <span className="stat-chip-delta flat">±0.0{suffix ?? ''}</span>;
 }
 
 export function TopHud({
@@ -26,6 +47,13 @@ export function TopHud({
   const livingCount = state.figures.filter((f) => f.alive).length;
   const stabilityDanger = state.stats.stability <= 25;
   const primaryNext = getPrimaryNextNode(state);
+  const economy = computeYearlyEconomyBreakdown(state);
+  const warning = state.completedEndingId ? null : (state.raidWarning ?? null);
+  const warningDueNow = warning ? warning.arrivalYear <= state.year : false;
+  const warningYearsLeft = warning ? Math.max(1, warning.arrivalYear - state.year) : 0;
+  const warningUnderpowered = warning
+    ? state.stats.military < warning.estimatedPower * 0.9
+    : false;
 
   return (
     <header className="top-hud">
@@ -40,7 +68,7 @@ export function TopHud({
             type="button"
             className={`regime-pill ${state.regime === 'divided' ? 'divided' : ''}`}
             onClick={onOpenGovernance}
-            aria-label="查看本朝政體、國策、民風與市井民情"
+            aria-label="查看本朝政體、國策、民風與年度收支明細"
           >
             {state.regime === 'divided' ? '⚡ ' : ''}
             {REGIME_LABELS[state.regime]} ▾
@@ -93,30 +121,71 @@ export function TopHud({
         </div>
       </button>
 
-      <div className="stats-strip">
-        <div className="stat-chip">
+      <div className="stats-strip" role="group" aria-label="城市四大數值與年變動">
+        <button
+          type="button"
+          className="stat-chip clickable"
+          onClick={onOpenGovernance}
+          title="點擊查看年度收支明細"
+        >
           <span className="stat-chip-label">⚙️科技</span>
           <span className="stat-chip-value">{Math.floor(state.stats.tech)}</span>
-        </div>
-        <div className="stat-chip">
+          {renderDeltaChip(economy.netTech, economy.techSoftCapActive ? '⏳' : '')}
+        </button>
+        <button
+          type="button"
+          className={`stat-chip clickable ${economy.netProsperity <= -0.5 ? 'danger' : ''}`}
+          onClick={onOpenGovernance}
+          title="點擊查看年度收支與軍費明細"
+        >
           <span className="stat-chip-label">🪙繁榮</span>
           <span className="stat-chip-value">{Math.floor(state.stats.prosperity)}</span>
-        </div>
-        <div className="stat-chip">
+          {renderDeltaChip(economy.netProsperity)}
+        </button>
+        <button
+          type="button"
+          className={`stat-chip clickable ${warningUnderpowered ? 'danger' : ''}`}
+          onClick={onOpenGovernance}
+          title="點擊查看常備軍備與折舊明細"
+        >
           <span className="stat-chip-label">⚔️武力</span>
           <span className="stat-chip-value">{Math.floor(state.stats.military)}</span>
-        </div>
-        <div className={`stat-chip ${stabilityDanger ? 'danger' : ''}`}>
+          {renderDeltaChip(economy.netMilitary)}
+        </button>
+        <button
+          type="button"
+          className={`stat-chip clickable ${stabilityDanger ? 'danger' : ''}`}
+          onClick={onOpenGovernance}
+          title="點擊查看安定度與規模熵增明細"
+        >
           <span className="stat-chip-label">⚖️安定</span>
           <span className="stat-chip-value">{Math.floor(state.stats.stability)}</span>
-        </div>
+          {renderDeltaChip(economy.netStability)}
+        </button>
         <div className="stat-chip">
           <span className="stat-chip-label">👥名人</span>
           <span className="stat-chip-value">
             {livingCount}/{eraDef.popCap}
           </span>
+          <span className="stat-chip-delta flat">敗績{state.raidDefeats ?? 0}/3</span>
         </div>
       </div>
+
+      {warning && (
+        <div
+          className={`raid-beacon-bar ${warningUnderpowered ? 'urgent' : 'ready'}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span>
+            🔥 烽火預警：<strong>{warning.enemyName}</strong>（戰力~{warning.estimatedPower} · 我軍
+            {Math.floor(state.stats.military)}）
+          </span>
+          <span className="raid-beacon-eta">
+            {warningDueNow ? '兵臨城下！' : `${warningYearsLeft}年後抵達`}
+          </span>
+        </div>
+      )}
     </header>
   );
 }

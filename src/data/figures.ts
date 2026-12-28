@@ -251,8 +251,11 @@ export const FIGURES: FigureDef[] = [
     casualBubbles: [
       '此城佈局大有可為，容我再熬夜畫張圖…',
       '觀天象，今晚好像有人要發動兵變。',
-      '曹操是不是也在這座島上？我聞到了。',
+      '木牛流馬改良圖稿又畫了三卷，城中後勤包在我身上！',
     ],
+    pairBanter: {
+      cao_cao: ['曹操是不是也在這座島上？我聞到火藥味了。'],
+    },
     visual: {
       robeColor: '#dde3e0',
       trimColor: '#4e6372',
@@ -274,13 +277,17 @@ export const FIGURES: FigureDef[] = [
     nativeTag: 'grand_strategy',
     shortBio: '文武雙全又愛才，偏偏疑心病極重且常偏頭痛。',
     downgradedInvention: '石器屯田制',
-    frictionQuip: '頭又痛了，華佗在不在城裡？',
+    frictionQuip: '頭又痛了，這原始部落連個像樣的大夫都沒有嗎？',
     reverseShockQuip: '現代止痛藥真神！早知道當年就不砍醫生了。',
     casualBubbles: [
       '寧教我負天下人，休教這小島缺糧食！',
       '對酒當歌，順便看看誰的兵權太大。',
-      '那邊那個拿羽扇的，別躲了！',
+      '唯才是舉！只要有真本事，孤一律重用！',
     ],
+    pairBanter: {
+      zhuge_liang: ['那邊那個拿羽扇的，別躲了！'],
+      hua_tuo: ['頭又痛了，華佗大夫你在不在城裡？'],
+    },
     visual: {
       robeColor: '#692a2a',
       trimColor: '#c9a35b',
@@ -306,9 +313,12 @@ export const FIGURES: FigureDef[] = [
     reverseShockQuip: '無菌手術室！太夢幻了，能借我開一刀嗎？',
     casualBubbles: [
       '大家跟我一起做五禽戲，延年益壽！',
-      '曹操的頭痛嗎？打開頭殼洗一洗就好啦～',
+      '頑固偏頭痛嗎？喝碗麻沸散開刀洗一洗就好啦～',
       '別亂吃來路不明的長生丹啊各位！',
     ],
+    pairBanter: {
+      cao_cao: ['曹操的頭痛嗎？打開頭殼洗一洗就好啦～'],
+    },
     visual: {
       robeColor: '#5c7c6d',
       trimColor: '#e2d6bc',
@@ -363,8 +373,11 @@ export const FIGURES: FigureDef[] = [
     casualBubbles: [
       '外交的秘訣，就是把自己捲在地毯裡登場。',
       '這座小島的繁榮度不夠閃亮呀！',
-      '凱撒，你又在搶戲了喔。',
+      '商隊與黃金越多，這座城才越配得上我的王冠！',
     ],
+    pairBanter: {
+      caesar: ['凱撒，你又在搶戲了喔。'],
+    },
     visual: {
       robeColor: '#2c6b74',
       trimColor: '#e0b64e',
@@ -392,9 +405,13 @@ export const FIGURES: FigureDef[] = [
     reverseShockQuip: '這叫音樂節嗎？朕當年開的比這個大十倍！',
     casualBubbles: [
       '今晚梨園開趴，全城免加班！',
-      '安祿山這胖子跳胡旋舞真可愛，多給他點兵吧！',
-      '愛妃的荔枝快馬送到了沒？',
+      '盛世就是要霓裳羽衣、絲竹不斷！',
+      '今天國庫充盈嗎？朕想再辦一場萬國燈會！',
     ],
+    pairBanter: {
+      an_lushan: ['安祿山這胖子跳胡旋舞真可愛，多給他點兵吧！'],
+      yang_guifei: ['愛妃的荔枝快馬送到了沒？'],
+    },
     visual: {
       robeColor: '#c98e2b',
       trimColor: '#7a2323',
@@ -476,7 +493,7 @@ export const FIGURES: FigureDef[] = [
     reverseShockQuip: '去火星？上面有酒館嗎？沒有我就不去了！',
     casualBubbles: [
       '天生我材必有用，先把這壺酒滿上！',
-      '舉杯邀明月…咦，有人想造木頭火箭上去？',
+      '舉杯邀明月，對影成三人——乾杯！',
       '我剛把城裡的公費全拿去換好酒了，嘿嘿。',
     ],
     visual: {
@@ -528,7 +545,7 @@ export const FIGURES: FigureDef[] = [
     nativeTag: 'nomad_fury',
     shortBio: '看到圍牆就想拆，順便打通了東西方快遞驛站。',
     downgradedInvention: '草原騎狼突擊營',
-    frictionQuip: '這小島才七乘七格，我騎馬兩秒就繞完了！',
+    frictionQuip: '這小島才九乘九格，我騎馬兩秒就繞完了！',
     reverseShockQuip: '跨國物流網？當年我橫跨歐亞的驛站比這還狂！',
     casualBubbles: [
       '把城門拆了，咱們出去兜風！',
@@ -587,12 +604,15 @@ export const FIGURES: FigureDef[] = [
     shortBio: '蘋果砸頭發明微積分，但其實私下非常沉迷煉金術與炒股。',
     downgradedInvention: '巨石重力拋物線計算板',
     frictionQuip: '這不是魔法，這是 F=ma！別拿火把圍著我！',
-    reverseShockQuip: '愛因斯坦你說我的重力只是近似值？來單挑啊！',
+    reverseShockQuip: '什麼？現代物理說我的萬有引力只是低速近似值？！',
     casualBubbles: [
       '別吵，我正在算那顆蘋果掉下來的加速度。',
       '這小島的萬有引力好像有點怪怪的…',
       '順便問一下，最近南海公司股票能買嗎？',
     ],
+    pairBanter: {
+      einstein: ['愛因斯坦你說我的重力只是近似值？來單挑啊！'],
+    },
     visual: {
       robeColor: '#3f4b5b',
       trimColor: '#d9d2c3',
@@ -730,9 +750,14 @@ export const FIGURES: FigureDef[] = [
     reverseShockQuip: '連 AI 都要寫資本論了嗎？這下生產關係更刺激了。',
     casualBubbles: [
       '全世界打鐵的紙片人聯合起來！',
-      '我看那位科技大亨正在剝削大家的剩餘價值…',
+      '誰掌握生產工具，誰就掌握了這座島的命運！',
       '幫我問一下恩格斯寄稿費來了沒？',
     ],
+    pairBanter: {
+      musk: ['我看馬斯克那套科技狂想，分明在壓榨大家的剩餘價值…'],
+      jobs: ['賈伯斯把石斧溢價十倍賣，簡直是資本主義教科書！'],
+      adam_smith: ['亞當・斯密，你那隻看不見的手怎麼老往富人口袋裡伸？'],
+    },
     visual: {
       robeColor: '#363332',
       trimColor: '#a83c32',
@@ -789,8 +814,11 @@ export const FIGURES: FigureDef[] = [
     casualBubbles: [
       '上帝不擲骰子，但這位玩家好像一直在抽卡！',
       '質能互換懂嗎？就是這塊石頭其實超有能量！',
-      '牛頓老兄，借我把你的萬有引力改一下～',
+      '想像力比知識更重要，但我還是先算完這道光速公式！',
     ],
+    pairBanter: {
+      newton: ['牛頓老兄，借我把你的萬有引力改一下～'],
+    },
     visual: {
       robeColor: '#6d665c',
       trimColor: '#dcd4c4',
@@ -844,9 +872,12 @@ export const FIGURES: FigureDef[] = [
     reverseShockQuip: '你們問我這遊戲裡的紙片人算不算通過圖靈測試？',
     casualBubbles: [
       '給我足夠長的一捲紙帶，我就能模擬整座宇宙！',
-      '密碼破譯完成，等等這只是李白的醉話…',
+      '密碼破譯完成——等等，這只是街坊買菜的帳單…',
       '石頭擺一排就是原始電腦，邏輯沒毛病！',
     ],
+    pairBanter: {
+      li_bai: ['密碼破譯完成，等等這只是李白的醉話…'],
+    },
     visual: {
       robeColor: '#4c5968',
       trimColor: '#d9ccb6',
@@ -871,7 +902,7 @@ export const FIGURES: FigureDef[] = [
     frictionQuip: '這塊石斧邊緣太粗糙了！重磨！這不是我們要的極簡！',
     reverseShockQuip: 'One more thing…把這整座立體書小島做成無邊框！',
     casualBubbles: [
-      'One more thing…今天我們重新發明了茅草屋！',
+      'One more thing…今天我們重新發明了城鎮建築！',
       '這建築多了一根沒意義的柱子，拆掉！',
       '顧客不知道自己要什麼，直到我看完這張藍圖。',
     ],
@@ -901,7 +932,7 @@ export const FIGURES: FigureDef[] = [
     casualBubbles: [
       '這石頭空氣動力學不行啊，先綁兩根木頭試射！',
       '第一性原理：火箭不就是把木頭燒到飛起來嗎？',
-      '等我收個古代徒弟，遲早把這座島送上太空！',
+      '等我收個徒弟，遲早把這座島送上太空！',
     ],
     visual: {
       robeColor: '#26292e',
@@ -929,8 +960,11 @@ export const FIGURES: FigureDef[] = [
     casualBubbles: [
       '咦？這盤發霉的東西居然把壞菌吃光了！',
       '城裡有瘟疫？別慌，我的青黴素馬上就好！',
-      '華佗老兄，我們中西醫合璧一下！',
+      '別小看實驗室角落的霉菌，搞不好是救命靈藥！',
     ],
+    pairBanter: {
+      hua_tuo: ['華佗老兄，我們中西醫合璧一下！'],
+    },
     visual: {
       robeColor: '#dcd9cf',
       trimColor: '#4c7c66',

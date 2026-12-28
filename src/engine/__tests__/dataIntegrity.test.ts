@@ -62,4 +62,45 @@ describe('MVP & v2.0 Data Catalog Integrity', () => {
     expect(ENDINGS.some((e) => e.id === 'anarchy_utopia')).toBe(true);
     expect(ENDINGS.some((e) => e.id === 'chronicle_epilogue')).toBe(true);
   });
+
+  it('prevents solo figure dialogues from hardcoding absent character names or stale 7x7 map size and validates pairBanter keys', () => {
+    const shortAliases: Record<string, string[]> = {
+      caesar: ['凱撒'],
+      adam_smith: ['亞當斯密', '亞當・斯密'],
+      keynes: ['凱因斯'],
+      henry_ford: ['福特'],
+      lorenzo_medici: ['梅第奇'],
+      tesla: ['特斯拉'],
+      gandhi: ['甘地'],
+      joan_of_arc: ['貞德'],
+      alexander: ['亞歷山大'],
+      shennong: ['神農'],
+      curie: ['居禮'],
+    };
+
+    for (const fig of FIGURES) {
+      const soloTexts = [...fig.casualBubbles, fig.frictionQuip, fig.reverseShockQuip];
+      for (const text of soloTexts) {
+        expect(text, `${fig.id} mentions stale 7x7 map size`).not.toMatch(/七乘七|7x7|7×7/i);
+        for (const other of FIGURES) {
+          if (other.id === fig.id) continue;
+          const namesToForbid = [other.name, ...(shortAliases[other.id] ?? [])];
+          for (const token of namesToForbid) {
+            expect(
+              text.includes(token),
+              `${fig.id} solo dialogue "${text}" hardcodes absent figure "${token}" (${other.id}) — move to pairBanter!`,
+            ).toBe(false);
+          }
+        }
+      }
+
+      if (fig.pairBanter) {
+        for (const [targetId, lines] of Object.entries(fig.pairBanter)) {
+          expect(FIGURE_MAP[targetId], `${fig.id}.pairBanter target "${targetId}" missing`).toBeDefined();
+          expect(targetId).not.toBe(fig.id);
+          expect(lines.length).toBeGreaterThanOrEqual(1);
+        }
+      }
+    }
+  });
 });
