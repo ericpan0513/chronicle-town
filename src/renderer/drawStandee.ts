@@ -20,6 +20,7 @@ export function drawPaperStandee(
   scale: number,
   timeSec: number,
   isSelected: boolean,
+  isElectedLeader = false,
 ): void {
   const def = FIGURE_MAP[fig.figureId];
   if (!def) return;
@@ -30,6 +31,15 @@ export function drawPaperStandee(
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.scale(scale, scale);
+
+  // Elected leader golden aura ring around base
+  if (isElectedLeader) {
+    ctx.strokeStyle = 'rgba(229, 178, 56, 0.9)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 15.5, 7.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   // Selected crimson ring highlight around wooden standee base
   if (isSelected) {
@@ -50,15 +60,34 @@ export function drawPaperStandee(
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(sprite, -15, -38, CHAR_SPRITE_W, CHAR_SPRITE_H);
 
+  // Tiny floating pixel golden star above head for elected leader
+  if (isElectedLeader) {
+    const bob = Math.round(Math.sin(timeSec * 3.5) * 1.2);
+    ctx.fillStyle = '#2e1f14';
+    ctx.fillRect(-3, -43 + bob, 6, 6);
+    ctx.fillStyle = '#ffd859';
+    ctx.fillRect(-2, -42 + bob, 4, 4);
+    ctx.fillStyle = '#fff6c2';
+    ctx.fillRect(-1, -41 + bob, 2, 2);
+  }
+
   // Crisp tiny name tag under wooden base
   ctx.font = 'bold 9.5px "Noto Serif TC", "PingFang TC", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  const label = fig.name;
+  const label = isElectedLeader ? `★${fig.name}` : fig.name;
   const tw = ctx.measureText(label).width + 8;
-  ctx.fillStyle = isSelected ? 'rgba(255, 240, 224, 0.96)' : 'rgba(251, 245, 230, 0.92)';
-  ctx.strokeStyle = isSelected ? '#b53229' : 'rgba(63, 46, 31, 0.58)';
-  ctx.lineWidth = isSelected ? 1.2 : 0.9;
+  ctx.fillStyle = isSelected
+    ? 'rgba(255, 240, 224, 0.96)'
+    : isElectedLeader
+      ? 'rgba(255, 247, 214, 0.96)'
+      : 'rgba(251, 245, 230, 0.92)';
+  ctx.strokeStyle = isSelected
+    ? '#b53229'
+    : isElectedLeader
+      ? '#c78c20'
+      : 'rgba(63, 46, 31, 0.58)';
+  ctx.lineWidth = isSelected || isElectedLeader ? 1.2 : 0.9;
   ctx.beginPath();
   ctx.roundRect(-tw / 2, 6, tw, 13, 4);
   ctx.fill();
@@ -108,6 +137,38 @@ export function drawSpeechBubble(
   ctx.stroke();
 
   ctx.fillStyle = '#332215';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(display, bx + w / 2, by + h / 2 + 0.5);
+  ctx.restore();
+}
+
+export function drawCitizenBubble(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  canvasWidth: number,
+): void {
+  ctx.save();
+  ctx.font = '600 9.5px "PingFang TC", "Noto Sans TC", sans-serif';
+  const maxChars = 12;
+  const display = text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
+  const padX = 6;
+  const w = ctx.measureText(display).width + padX * 2;
+  const h = 18;
+  const bx = Math.max(8, Math.min(canvasWidth - w - 8, x - w / 2));
+  const by = Math.max(8, y - h - 4);
+
+  ctx.fillStyle = 'rgba(255, 250, 238, 0.86)';
+  ctx.strokeStyle = 'rgba(107, 82, 57, 0.55)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, w, h, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#4a3522';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(display, bx + w / 2, by + h / 2 + 0.5);

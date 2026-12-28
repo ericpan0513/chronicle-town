@@ -141,7 +141,8 @@ export function drawPaperIsland(
       const p2 = tileCorner(gx + 1, gy + 1, vp);
       const p3 = tileCorner(gx, gy + 1, vp);
 
-      const isPath = gx === 3 || gy === 3;
+      const mid = Math.floor(n / 2);
+      const isPath = gx === mid || gy === mid;
       const checker = (gx + gy) % 2 === 0;
       ctx.fillStyle = isPath
         ? checker
@@ -192,11 +193,12 @@ export function drawPaperIsland(
   // 4. Pixel Trees & Flower Bushes on unoccupied outer corners
   ctx.imageSmoothingEnabled = false;
   const occupied = new Set(state.buildings.map((b) => `${b.gridX},${b.gridY}`));
+  const edge = n - 1;
   const treeCoords = [
     [0, 0],
-    [6, 0],
-    [0, 5],
-    [6, 5],
+    [edge, 0],
+    [0, Math.max(1, edge - 1)],
+    [edge, Math.max(1, edge - 1)],
   ];
   const treeSprite = getPixelTreeSprite(state.era);
   for (const [tx, ty] of treeCoords) {
@@ -209,7 +211,8 @@ export function drawPaperIsland(
   const bushSprite = getPixelBushSprite();
   for (const [bx, by] of [
     [1, 0],
-    [5, 6],
+    [Math.max(1, edge - 1), edge],
+    [edge, 1],
   ]) {
     if (occupied.has(`${bx},${by}`)) continue;
     const pt = gridToScreen(bx, by, vp);
@@ -219,7 +222,7 @@ export function drawPaperIsland(
   // 5. Carved Pixel Legacy Stone Tablets along front-left rim
   for (let i = 0; i < state.legacyMonuments.length; i += 1) {
     const mon = state.legacyMonuments[i];
-    const pt = gridToScreen(0.35 + i * 1.15, 6.25, vp);
+    const pt = gridToScreen(0.35 + i * 1.15, n - 0.75, vp);
     const tDef = LEGACY_TAG_DEFS[mon.tagId];
     const tablet = getPixelTabletSprite(Boolean(mon.isStartingTablet));
     ctx.drawImage(tablet, Math.round(pt.x - 11), Math.round(pt.y - 22), 22, 26);

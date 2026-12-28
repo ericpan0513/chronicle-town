@@ -1,7 +1,7 @@
 import type { CityState } from '../engine/types';
 
 export type BottomTab = 'town' | 'tech' | 'figures' | 'codex';
-export type SpeedSetting = 0 | 1 | 2 | 4;
+export type SpeedSetting = 0 | 1 | 2;
 
 interface BottomBookProps {
   state: CityState;
@@ -103,14 +103,14 @@ export function BottomBook({
       </div>
 
       <div className="speed-bar" role="group" aria-label="時間倍速">
-        {([0, 1, 2, 4] as SpeedSetting[]).map((s) => (
+        {([0, 1, 2] as SpeedSetting[]).map((s) => (
           <button
             key={s}
             type="button"
             className={`speed-btn ${speed === s ? 'active' : ''}`}
             onClick={() => onSelectSpeed(s)}
           >
-            {s === 0 ? '⏸ 暫停' : `${s}x 速`}
+            {s === 0 ? '⏸ 暫停' : s === 1 ? '▶ 1x 悠閒' : '⏩ 2x 加速'}
           </button>
         ))}
       </div>

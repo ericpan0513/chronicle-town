@@ -3,6 +3,7 @@ import {
   CURATED_EVENTS,
   ECHO_EVENT_MAP,
   EMERGENT_EVENTS,
+  IMPERIAL_AUTOCRAT_IDS,
   NEGATIVE_EVENTS,
   REUNIFY_EVENT,
   STABILITY_CRISIS_EVENT,
@@ -15,16 +16,17 @@ import { POLICY_RECKONING_EVENTS } from '../data/policyEvents';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { crystallizeOrRelayLegacy } from './lifespan';
 import { unlockTechNodeImmediately } from './techTree';
-import type {
-  ActiveEventModal,
-  BuildingInstance,
-  ChoiceUnlockCondition,
-  CityState,
-  EventDef,
-  FigureInstance,
-  LegacyTagId,
-  RngFn,
-  TechNodeId,
+import {
+  GRID_SIZE,
+  type ActiveEventModal,
+  type BuildingInstance,
+  type ChoiceUnlockCondition,
+  type CityState,
+  type EventDef,
+  type FigureInstance,
+  type LegacyTagId,
+  type RngFn,
+  type TechNodeId,
 } from './types';
 
 function fillTemplate(
@@ -163,6 +165,7 @@ function findActorsForEvent(state: CityState, ev: EventDef): FigureInstance[] | 
   if (ev.maxEra && state.era > ev.maxEra) return null;
   if (ev.minYear !== undefined && state.year < ev.minYear) return null;
   if (ev.minLivingPop !== undefined && living.length < ev.minLivingPop) return null;
+  if (ev.minCitizenPop !== undefined && (state.citizenPop ?? 120) < ev.minCitizenPop) return null;
   if (ev.requiredTechNodeId && !state.unlockedTechNodes.includes(ev.requiredTechNodeId)) {
     return null;
   }
@@ -590,8 +593,8 @@ export function checkAndTriggerEvents(
 export function findFreeBuildTile(state: CityState, rng: RngFn): { x: number; y: number } | null {
   const occupied = new Set(state.buildings.map((b) => `${b.gridX},${b.gridY}`));
   const free: Array<{ x: number; y: number }> = [];
-  for (let x = 0; x < 7; x += 1) {
-    for (let y = 0; y < 7; y += 1) {
+  for (let x = 0; x < GRID_SIZE; x += 1) {
+    for (let y = 0; y < GRID_SIZE; y += 1) {
       if (!occupied.has(`${x},${y}`)) {
         free.push({ x, y });
       }
@@ -777,11 +780,12 @@ export function applyEventChoice(
 
   const eventCooldowns: Record<string, number> = {
     ...state.eventCooldowns,
-    [GLOBAL_EVENT_COOLDOWN_KEY]: modal.toastOnly
-      ? 6
-      : modal.category === 'friction'
-        ? 8
-        : GLOBAL_EVENT_COOLDOWN_YEARS,
+    [GLOBAL_EVENT_COOLDOWN_KEY]:
+      modal.toastOnly || modal.eventId === 'city_election_event'
+        ? 6
+        : modal.category === 'friction'
+          ? 8
+          : GLOBAL_EVENT_COOLDOWN_YEARS,
     [modal.eventId]:
       modal.eventId === 'qin_immortal_elixir'
         ? 24
@@ -789,9 +793,11 @@ export function applyEventChoice(
           ? 24
           : modal.eventId === 'forced_imperial_coup'
             ? 28
-            : modal.category === 'negative'
-              ? 36
-              : 40,
+            : modal.eventId === 'city_election_event'
+              ? 10
+              : modal.category === 'negative'
+                ? 36
+                : 40,
   };
   // Give reunification event a 12-year grace cooldown right after splitting so division actually bites!
   if (eff.setRegime === 'divided') {
@@ -839,6 +845,83 @@ export function applyEventChoice(
     }
   }
 
+  const citizenPop = Math.max(
+    40,
+    Math.round((Number.isFinite(state.citizenPop) ? state.citizenPop : 120) + (eff.citizenPopDelta ?? 0)),
+  );
+  let electedLeaderUid = state.electedLeaderUid ?? null;
+  let lastElectionYear = state.lastElectionYear ?? 0;
+  const relations = state.relations.map((r) => ({ ...r }));
+
+  if (modal.eventId === 'city_election_event') {
+    lastElectionYear = state.year;
+  }
+  if (eff.clearElectedLeader) {
+    electedLeaderUid = null;
+  } else if (eff.setElectedLeaderRole) {
+    const idx = eff.setElectedLeaderRole === 'primary' ? 0 : 1;
+    const chosenUid = modal.actorUids[idx];
+    if (chosenUid && figures.some((f) => f.uid === chosenUid && f.alive)) {
+      electedLeaderUid = chosenUid;
+    }
+    // If an ambitious autocrat lost the civic vote, record simmering rivalry tension!
+    const loserUid = modal.actorUids[idx === 0 ? 1 : 0];
+    const loserFig = loserUid ? figures.find((f) => f.uid === loserUid && f.alive) : undefined;
+    const winnerFig = chosenUid ? figures.find((f) => f.uid === chosenUid && f.alive) : undefined;
+    if (
+      winnerFig &&
+      loserFig &&
+      IMPERIAL_AUTOCRAT_IDS.includes(loserFig.figureId)
+    ) {
+      const existingRel = relations.find(
+        (r) =>
+          (r.aUid === winnerFig.uid && r.bUid === loserFig.uid) ||
+          (r.aUid === loserFig.uid && r.bUid === winnerFig.uid),
+      );
+      if (existingRel) {
+        existingRel.type = 'rival';
+        existingRel.strength = Math.min(100, existingRel.strength + 25);
+      } else {
+        relations.push({
+          id: `rel_${nextUid++}`,
+          aUid: winnerFig.uid,
+          bUid: loserFig.uid,
+          type: 'rival',
+          strength: 55,
+          formedYear: state.year,
+        });
+      }
+      logs.push({
+        id: `log_${nextUid++}`,
+        year: state.year,
+        era: state.era,
+        kind: 'relation',
+        highlight: true,
+        text: `⚡ 選舉餘波：落選的${loserFig.name}怒拂衣袖，對民選領袖${winnerFig.name}心生怨懟！`,
+      });
+    }
+  } else if (electedLeaderUid) {
+    // Coup / revolution / division invalidates the previous civic mandate
+    const isMandateInvalidated =
+      eff.setRegime === 'divided' ||
+      modal.eventId === 'forced_imperial_coup' ||
+      (modal.eventId === 'strongman_restoration_crisis' && eff.setRegime === 'monarchy') ||
+      (modal.eventId === 'french_revolution' && eff.setRegime === 'republic') ||
+      (modal.eventId === 'an_lushan_rebellion' &&
+        (eff.setRegime === 'feudal' || choice.id === 'mawei_sacrifice'));
+    if (isMandateInvalidated) {
+      electedLeaderUid = null;
+      logs.push({
+        id: `log_${nextUid++}`,
+        year: state.year,
+        era: state.era,
+        kind: 'chronicle',
+        highlight: true,
+        text: `🏛️ 政局劇變，原民選領袖任期隨之中斷！`,
+      });
+    }
+  }
+
   const nextStateWorking: CityState = {
     ...state,
     nextUid,
@@ -851,6 +934,7 @@ export function applyEventChoice(
     unlockedTechNodes: [...state.unlockedTechNodes],
     techProgress: nextTechProgress,
     figures,
+    relations,
     legacyMonuments: state.legacyMonuments.map((m) => ({ ...m })),
     logs,
     draftCharges: state.draftCharges + (eff.grantDraftCharges ?? 0),
@@ -861,6 +945,9 @@ export function applyEventChoice(
     delayedEchoes,
     activeScars,
     activePolicies,
+    citizenPop,
+    electedLeaderUid,
+    lastElectionYear,
     activeEvent: null,
   };
 
@@ -877,6 +964,9 @@ export function applyEventChoice(
       victim.deathCause =
         eff.killDeathCause ??
         (eff.killActorRole === 'primary' ? '於政變刺殺中殞命' : '於內戰中戰敗退場');
+      if (nextStateWorking.electedLeaderUid === victim.uid) {
+        nextStateWorking.electedLeaderUid = null;
+      }
       const deathLog = crystallizeOrRelayLegacy(nextStateWorking, victim);
       nextStateWorking.logs.push(deathLog);
     }
@@ -891,6 +981,9 @@ export function applyEventChoice(
         fig.alive = false;
         fig.deathYear = state.year;
         fig.deathCause = '染疫／饑荒病逝';
+        if (nextStateWorking.electedLeaderUid === fig.uid) {
+          nextStateWorking.electedLeaderUid = null;
+        }
         const deathLog = crystallizeOrRelayLegacy(nextStateWorking, fig);
         nextStateWorking.logs.push(deathLog);
       }
@@ -933,6 +1026,9 @@ export function applyEventChoice(
         target.alive = false;
         target.deathYear = state.year;
         target.deathCause = '誤服水銀仙丹駕崩';
+        if (nextStateWorking.electedLeaderUid === target.uid) {
+          nextStateWorking.electedLeaderUid = null;
+        }
         extraResultText = `大悲劇！金丹水銀超標，${target.name}當場駕崩！`;
         const deathLog = crystallizeOrRelayLegacy(nextStateWorking, target);
         nextStateWorking.logs.push(deathLog);

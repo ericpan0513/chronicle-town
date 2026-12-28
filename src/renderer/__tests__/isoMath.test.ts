@@ -98,4 +98,42 @@ describe('Isometric Projection & Mobile Touch Hit-Testing', () => {
     const hit = hitTestEntity(frontCenter.x + 12, frontCenter.y - 18, state, vp, animPos);
     expect(hit).toEqual({ type: 'figure', id: 'front_fig' });
   });
+
+  it('defaults to 9x9 island fitting all 4 corners inside mobile portrait viewports and hits edge monuments at row 8.25', () => {
+    const viewports = [
+      { w: 375, h: 340 },
+      { w: 390, h: 420 },
+      { w: 430, h: 480 },
+    ];
+
+    for (const { w, h } of viewports) {
+      const vp = computeIsoViewport(w, h);
+      expect(vp.gridSize).toBe(9);
+      const corners = [
+        gridToScreen(0, 0, vp),
+        gridToScreen(8, 0, vp),
+        gridToScreen(0, 8, vp),
+        gridToScreen(8, 8, vp),
+      ];
+      for (const p of corners) {
+        expect(p.x).toBeGreaterThanOrEqual(10);
+        expect(p.x).toBeLessThanOrEqual(w - 10);
+        expect(p.y).toBeGreaterThanOrEqual(10);
+        expect(p.y).toBeLessThanOrEqual(h - 10);
+      }
+    }
+
+    const vp = computeIsoViewport(390, 420);
+    for (let gx = 0; gx < 9; gx += 1) {
+      for (let gy = 0; gy < 9; gy += 1) {
+        const pt = gridToScreen(gx, gy, vp);
+        expect(screenToGrid(pt.x, pt.y, vp)).toEqual({ gx, gy });
+      }
+    }
+
+    const state = createInitialState({ startingTabletTag: 'starship_dream', rng: () => 0.5 });
+    const monPt = gridToScreen(0.35, 8.25, vp);
+    const monHit = hitTestEntity(monPt.x, monPt.y - 10, state, vp, new Map());
+    expect(monHit).toEqual({ type: 'monument', id: state.legacyMonuments[0].id });
+  });
 });

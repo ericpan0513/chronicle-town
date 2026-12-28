@@ -69,6 +69,23 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
                   {def.shortBio}
                 </div>
               )}
+              {state.electedLeaderUid === fig.uid && (
+                <div
+                  style={{
+                    marginTop: 4,
+                    display: 'inline-block',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: '#7a4d08',
+                    background: '#fff3c4',
+                    border: '1px solid #d49d2a',
+                    borderRadius: 6,
+                    padding: '2px 7px',
+                  }}
+                >
+                  🏅 現任民選領袖（安定 +0.25/年 · 研發 +8% · 繁榮 +6%）
+                </div>
+              )}
             </div>
           </div>
 

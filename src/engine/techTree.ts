@@ -127,7 +127,12 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
   const minFloor = living.length > 0 ? 0.35 : 0.15;
   const speedMultiplier = Math.max(
     minFloor,
-    Math.min(2.6, Number(((baseRate + bonus) * Math.max(0.45, scarSpeedMult)).toFixed(2))),
+    Math.min(
+      2.6,
+      Number(
+        ((baseRate + bonus) * Math.max(0.45, scarSpeedMult) * gov.citizenVitalityMult).toFixed(2),
+      ),
+    ),
   );
   return { status: 'researching', progress, missingReasons: [], speedMultiplier };
 }

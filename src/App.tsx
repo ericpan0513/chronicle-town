@@ -194,7 +194,7 @@ export function App() {
 
   useEffect(() => {
     if (isPaused) return;
-    const intervalMs = Math.round(900 / effectiveSpeed);
+    const intervalMs = Math.round(1800 / effectiveSpeed);
     const id = window.setInterval(() => {
       const allowRegularEvents = Date.now() - lastEventClosedAtRef.current >= MIN_EVENT_REAL_MS;
       setState((prev) => tickYear(prev, Math.random, { allowRegularEvents }));

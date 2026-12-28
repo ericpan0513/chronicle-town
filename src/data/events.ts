@@ -1086,6 +1086,53 @@ export const EMERGENT_EVENTS: EventDef[] = [
       },
     ],
   },
+  {
+    id: 'citizen_petition_reform',
+    title: '街頭聯署・市民興學減稅陳情！',
+    category: 'emergent',
+    rarity: 'SR',
+    repeatable: true,
+    minEra: 2,
+    minCitizenPop: 180,
+    chronicleTemplate:
+      '史載：{year}年，{city}商販與手工業者連夜於十字街頭聯署千人血書，懇請減免苛稅、開辦庶民學堂，讓尋常子弟也能識字學藝！',
+    choices: [
+      {
+        id: 'petition_accept',
+        label: '順應民意・減稅興學培育庶民！',
+        hint: '繁榮 -10、安定 +14、科技 +12、人口 +45、民風→啟蒙',
+        effect: {
+          stats: { prosperity: -10, stability: 14, tech: 12 },
+          citizenPopDelta: 45,
+          addCivTag: 'enlightened',
+          chronicleResult: '學堂鐘聲響徹街巷，百姓拍手稱慶，四方流民紛紛慕名遷入！',
+        },
+      },
+      {
+        id: 'petition_reject',
+        label: '公庫吃緊・婉拒聯署維持原稅',
+        hint: '繁榮 +14、安定 -10、市民失望外流 -30 人',
+        effect: {
+          stats: { prosperity: 14, stability: -10 },
+          citizenPopDelta: -30,
+          chronicleResult: '聯署書被高閣束之，稅收暫保充裕，但不少工匠嘆息收拾包袱離去。',
+        },
+      },
+      {
+        id: 'petition_market_deal',
+        label: '推出「公私合營與市集減免方案」，官民雙贏！',
+        hint: '繁榮 +16、安定 +12、科技 +8、人口 +55（免稅又賺錢！）',
+        unlockBadge: '💰 亞當斯密 / 凱因斯 / 王安石 / 梅第奇 專屬',
+        unlockCondition: { figureIds: ['adam_smith', 'keynes', 'wang_anshi', 'lorenzo_medici'] },
+        badgeTone: 'figure',
+        effect: {
+          stats: { prosperity: 16, stability: 12, tech: 8 },
+          citizenPopDelta: 55,
+          chronicleResult: '{specialist}巧算稅基彈性，既減輕百姓負擔又引爆商市繁榮，全城口碑爆棚！',
+        },
+      },
+    ],
+  },
 ];
 
 // One-time Stability = 0 last-chance crisis rescue modal
@@ -1525,6 +1572,57 @@ export const NEGATIVE_EVENTS: EventDef[] = [
       },
     ],
   },
+  {
+    id: 'citizen_general_strike',
+    title: '全城罷市・底層庶民抗議！',
+    category: 'negative',
+    rarity: 'SR',
+    isNegative: true,
+    repeatable: true,
+    minEra: 2,
+    minCitizenPop: 150,
+    maxStability: 45,
+    forbiddenRegimes: ['anarchy_commune'],
+    chronicleTemplate:
+      '史載：{year}年，{city}連年動盪不安，全城店鋪一夜齊刷刷拉下門板！上百名百姓高舉「要飯碗、要公道」木牌聚集廣場罷市抗議！',
+    choices: [
+      {
+        id: 'strike_concede',
+        label: '退讓妥協・開倉賑濟安撫民心',
+        hint: '繁榮 -18、安定 +16、人口 +20（平息街頭風暴）',
+        effect: {
+          stats: { prosperity: -18, stability: 16 },
+          citizenPopDelta: 20,
+          chronicleResult: '賑濟糧車緩緩駛入街坊，商戶陸續重新開張，民怨漸漸平息。',
+        },
+      },
+      {
+        id: 'strike_crackdown',
+        label: '派兵強行驅散開市！',
+        hint: '武力 +8、安定 -14、市民外逃 -60 人、附加創傷【🗡️ 派系猜忌】',
+        effect: {
+          stats: { military: 8, stability: -14 },
+          citizenPopDelta: -60,
+          applyScar: { id: 'factional_paranoia' },
+          chronicleResult: '鐵騎踏過冷清街頭，鋪子雖被迫開門，卻滿城鴉雀無聲、人心盡散！',
+        },
+      },
+      {
+        id: 'strike_civic_charter',
+        label: '請出 {specialist} 親赴街頭對話，簽訂《市民公約》！',
+        hint: '安定 +20、科技 +10、繁榮 +6、人口 +35、民風→啟蒙',
+        unlockBadge: '🕊️ 聖雄甘地 / 林肯 / 馬克思 / 孔子 專屬',
+        unlockCondition: { figureIds: ['gandhi', 'lincoln', 'marx', 'confucius'] },
+        badgeTone: 'figure',
+        effect: {
+          stats: { stability: 20, tech: 10, prosperity: 6 },
+          citizenPopDelta: 35,
+          addCivTag: 'enlightened',
+          chronicleResult: '{specialist}赤手走入抗議人群促膝長談，雙方當場簽下公約，街市重現歡聲笑語！',
+        },
+      },
+    ],
+  },
 ];
 
 // Reunification event to recover from 'divided' nation split
@@ -1733,6 +1831,52 @@ export const FORCED_IMPERIAL_COUP_EVENT: EventDef = {
   ],
 };
 
+export const CITY_ELECTION_EVENT: EventDef = {
+  id: 'city_election_event',
+  title: '紙島市民大選・萬民投票！',
+  category: 'emergent',
+  rarity: 'SSR',
+  repeatable: true,
+  chronicleTemplate:
+    '史載：{year}年，{city}街坊百姓群聚廣場搭起木台，自發對城中雙雄【{actorA}】與【{actorB}】投下神聖一票，決定誰來出任本屆民選執政領袖！',
+  choices: [
+    {
+      id: 'accept_election_winner',
+      label: '順應民意・擁戴 {actorA} 就任民選領袖！',
+      hint: '{actorA} 獲頒 ★民選領袖光環（安定 +0.25/年・研發 +8%・繁榮 +6%），安定 +10、繁榮 +10、科技 +6',
+      effect: {
+        stats: { stability: 10, prosperity: 10, tech: 6 },
+        setElectedLeaderRole: 'primary',
+        chronicleResult: '歡呼聲震徹紙島，{actorA}戴上民選桂冠，承諾不負萬民所託！',
+      },
+    },
+    {
+      id: 'override_election_runnerup',
+      label: '暗中護盤・力挺 {actorB} 爆冷翻盤！',
+      hint: '{actorB} 獲頒 ★民選領袖光環，武力 +8，但市民議論作票導致安定 -10、繁榮 -6',
+      effect: {
+        stats: { stability: -10, prosperity: -6, military: 8 },
+        setElectedLeaderRole: 'secondary',
+        chronicleResult: '驗票箱傳來詭異翻盤聲，{actorB}驚險奪魁，街頭百姓交頭接耳議論紛紛！',
+      },
+    },
+    {
+      id: 'cancel_election_autocracy',
+      label: '沒收選票・宣布欽定統治，取消市民選舉！',
+      hint: '清除民選領袖、武力 +12、安定 -12、市民外逃 -30 人',
+      unlockBadge: '👑 君主專制 / 藩鎮割據 專屬',
+      unlockCondition: { regimes: ['monarchy', 'feudal'] },
+      badgeTone: 'policy',
+      effect: {
+        stats: { military: 12, stability: -12 },
+        clearElectedLeader: true,
+        citizenPopDelta: -30,
+        chronicleResult: '衛兵當場封箱散場，百姓憤而收攤返家，不少商戶連夜乘舟離去！',
+      },
+    },
+  ],
+};
+
 // Unified catalog of curated, v2, reckoning, and negative events for Codex tracking & tech-node coverage
 export const ALL_TRACKED_EVENTS: EventDef[] = [
   ...CURATED_EVENTS,
@@ -1741,5 +1885,6 @@ export const ALL_TRACKED_EVENTS: EventDef[] = [
   ...NEGATIVE_EVENTS,
   STRONGMAN_RESTORATION_CRISIS_EVENT,
   FORCED_IMPERIAL_COUP_EVENT,
+  CITY_ELECTION_EVENT,
 ];
 

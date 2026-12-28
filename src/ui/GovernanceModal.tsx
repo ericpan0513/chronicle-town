@@ -6,6 +6,7 @@ import {
   POLICY_ENTRENCH_YEARS,
   POLICY_MAP,
 } from '../data/policies';
+import { formatCitizenPop, getCitizenMoraleStatus } from '../engine/citizens';
 import { computeGovernanceModifiers, REGIME_PROFILES } from '../engine/governance';
 import type { CityState } from '../engine/types';
 
@@ -32,6 +33,10 @@ export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) 
   const gov = computeGovernanceModifiers(state);
   const regimeInfo = REGIME_PROFILES[state.regime];
   const activePolicies = state.activePolicies ?? [];
+  const morale = getCitizenMoraleStatus(state);
+  const electedLeader = state.electedLeaderUid
+    ? state.figures.find((f) => f.alive && f.uid === state.electedLeaderUid) ?? null
+    : null;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -63,6 +68,26 @@ export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) 
           <div className="gov-card">
             <div style={{ fontSize: 12, color: '#3f2a1a', lineHeight: 1.45 }}>
               {regimeInfo.summary}
+            </div>
+          </div>
+        </div>
+
+        {/* Section 2b: Living Citizens Morale & Elected Leader */}
+        <div className="gov-section">
+          <div className="gov-section-head">🏘️ 市井民情與民選領袖</div>
+          <div className="gov-card">
+            <div className="gov-card-top">
+              <strong>
+                👥 城中百姓：{formatCitizenPop(state.citizenPop ?? 120)} 人（{morale.label}）
+              </strong>
+              <span className="gov-pill-tag">
+                活力倍率 {gov.citizenVitalityMult.toFixed(2)}×
+              </span>
+            </div>
+            <div className="gov-line good" style={{ marginTop: 4 }}>
+              {electedLeader
+                ? `🏅 現任民選領袖：★${electedLeader.name}（安定 +0.25/年 · 研發 +8% · 繁榮 +6%）`
+                : '🗳️ 尚無現任民選領袖（Era 2+ 出現 2 位以上候選人將由百姓公投選舉）'}
             </div>
           </div>
         </div>

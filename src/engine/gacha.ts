@@ -1,7 +1,15 @@
 import { getEraDef } from '../data/eras';
 import { FIGURES, FIGURE_MAP } from '../data/figures';
 import { computeInitialLifespan } from './lifespan';
-import type { CityState, DraftOffer, DraftOption, FigureInstance, RngFn } from './types';
+import {
+  GRID_CENTER,
+  GRID_SIZE,
+  type CityState,
+  type DraftOffer,
+  type DraftOption,
+  type FigureInstance,
+  type RngFn,
+} from './types';
 
 const GEN_NUMERALS = ['', '', '二世', '三世', '四世', '五世'];
 
@@ -85,14 +93,14 @@ export function findFreeWalkTile(state: CityState, rng: RngFn): { x: number; y: 
       .map((b) => `${b.gridX},${b.gridY}`),
   );
   const candidates: Array<{ x: number; y: number }> = [];
-  for (let x = 0; x < 7; x += 1) {
-    for (let y = 0; y < 7; y += 1) {
+  for (let x = 0; x < GRID_SIZE; x += 1) {
+    for (let y = 0; y < GRID_SIZE; y += 1) {
       if (!blocked.has(`${x},${y}`)) {
         candidates.push({ x, y });
       }
     }
   }
-  if (candidates.length === 0) return { x: 3, y: 3 };
+  if (candidates.length === 0) return { x: GRID_CENTER, y: GRID_CENTER };
   return candidates[Math.floor(rng() * candidates.length)];
 }
 

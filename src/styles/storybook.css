@@ -69,36 +69,38 @@ body,
 
 .era-ribbon {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   background: linear-gradient(180deg, #fbf3e1 0%, #ecd9b5 100%);
   border: 1.5px solid var(--border-ink);
   border-radius: 10px;
-  padding: 4px 9px;
+  padding: 4px 7px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .era-title {
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--crimson-dark);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.2px;
   white-space: nowrap;
 }
 
 .era-meta {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--ink-soft);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .regime-pill {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 999px;
   background: #6c4d32;
   color: #fdf5e4;
@@ -369,7 +371,7 @@ body,
 
 .speed-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
   width: 100%;
 }

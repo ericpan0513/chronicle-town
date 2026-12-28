@@ -1,4 +1,5 @@
 import { getEraDef, REGIME_LABELS } from '../data/eras';
+import { formatCitizenPop } from '../engine/citizens';
 import { getEraProgressRatio } from '../engine/simulation';
 import { getPrimaryNextNode } from '../engine/techTree';
 import type { CityState } from '../engine/types';
@@ -31,12 +32,15 @@ export function TopHud({
       <div className="hud-ribbon-row">
         <div className="era-ribbon">
           <span className="era-title">{eraDef.name}</span>
-          <span className="era-meta">第 {state.year} 年</span>
+          <span className="era-meta">第{state.year}年</span>
+          <span className="era-meta" title="城中一般百姓人口">
+            🏘️{formatCitizenPop(state.citizenPop ?? 120)}
+          </span>
           <button
             type="button"
             className={`regime-pill ${state.regime === 'divided' ? 'divided' : ''}`}
             onClick={onOpenGovernance}
-            aria-label="查看本朝政體、國策與民風"
+            aria-label="查看本朝政體、國策、民風與市井民情"
           >
             {state.regime === 'divided' ? '⚡ ' : ''}
             {REGIME_LABELS[state.regime]} ▾

@@ -1,4 +1,4 @@
-import type { CityState } from '../engine/types';
+import { GRID_SIZE, type CityState } from '../engine/types';
 
 export interface IsoViewport {
   width: number;
@@ -14,16 +14,16 @@ export interface IsoViewport {
 export function computeIsoViewport(
   width: number,
   height: number,
-  gridSize = 7,
+  gridSize = GRID_SIZE,
 ): IsoViewport {
   const safeW = Math.max(200, width);
   const safeH = Math.max(200, height);
 
   // Leave generous margin for standee heads at top and layered cardstock thickness at bottom
-  const availW = safeW - 44;
-  const availH = safeH - 86;
+  const availW = safeW - 36;
+  const availH = safeH - 78;
 
-  // Full 7x7 diamond spans gridSize * tileW horizontally and gridSize * tileH vertically
+  // Full grid diamond spans gridSize * tileW horizontally and gridSize * tileH vertically
   const tileWFromW = availW / gridSize;
   const tileWFromH = (availH / gridSize) * 2;
   const tileW = Math.max(24, Math.min(tileWFromW, tileWFromH));
@@ -122,7 +122,7 @@ export function hitTestEntity(
   // 3. Check edge legacy monuments (anchored along lower-left rim)
   for (let i = 0; i < state.legacyMonuments.length; i += 1) {
     const mon = state.legacyMonuments[i];
-    const pt = gridToScreen(0.35 + i * 1.15, 6.25, vp);
+    const pt = gridToScreen(0.35 + i * 1.15, vp.gridSize - 0.75, vp);
     const dist = Math.hypot(sx - pt.x, sy - (pt.y - 10));
     if (dist <= 24) {
       return { type: 'monument', id: mon.id };

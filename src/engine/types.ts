@@ -1,3 +1,6 @@
+export const GRID_SIZE = 9;
+export const GRID_CENTER = 4;
+
 export type EraId = 1 | 2 | 3 | 4 | 5;
 
 export type RegimeTag =
@@ -414,6 +417,9 @@ export interface EventChoiceEffect {
   lifePenaltyActor?: number;
   techProgressPenalty?: number;
   sacrificeWonder?: boolean;
+  citizenPopDelta?: number;
+  setElectedLeaderRole?: 'primary' | 'secondary';
+  clearElectedLeader?: boolean;
   chronicleResult: string;
 }
 
@@ -459,6 +465,7 @@ export interface EventDef {
   maxEra?: EraId;
   minYear?: number;
   minLivingPop?: number;
+  minCitizenPop?: number;
   requiredTechNodeId?: TechNodeId;
   forbiddenTechNodeId?: TechNodeId;
   requiredFigureIds?: string[];
@@ -591,6 +598,10 @@ export interface CityState {
   poetryStreakYears: number;
   emptyTownYears: number;
   leaderlessYears: number;
+  citizenPop: number;
+  electedLeaderUid: string | null;
+  lastElectionYear: number;
+  lastCitizenSparkYear: number;
   nextUid: number;
 }
 

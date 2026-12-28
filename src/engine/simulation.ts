@@ -1,6 +1,7 @@
 import { ENDING_MAP } from '../data/endings';
 import { getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
 import {
+  CITY_ELECTION_EVENT,
   FORCED_IMPERIAL_COUP_EVENT,
   IMPERIAL_AUTOCRAT_IDS,
   LEADERLESS_COMMUNE_EVENT,
@@ -20,20 +21,28 @@ import {
   createCrisisModal,
   findFreeBuildTile,
 } from './events';
+import {
+  advanceCitizenPopulation,
+  buildCityElectionModal,
+  canTriggerCityElection,
+  maybeTriggerCitizenSpark,
+} from './citizens';
 import { createDraftOffer } from './gacha';
 import { computeGovernanceModifiers } from './governance';
 import { advanceLifespans } from './lifespan';
 import { evaluateEraMismatch } from './mismatch';
 import { updateRelations } from './relations';
 import { advanceTechTree } from './techTree';
-import type {
-  ActiveEventModal,
-  BuildingInstance,
-  BuildingKind,
-  CityState,
-  EraId,
-  LegacyTagId,
-  RngFn,
+import {
+  GRID_CENTER,
+  GRID_SIZE,
+  type ActiveEventModal,
+  type BuildingInstance,
+  type BuildingKind,
+  type CityState,
+  type EraId,
+  type LegacyTagId,
+  type RngFn,
 } from './types';
 
 export interface CreateInitialOptions {
@@ -84,8 +93,8 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
       kind: 'campfire',
       name: '始祖營火',
       eraBuilt: 1,
-      gridX: 3,
-      gridY: 3,
+      gridX: GRID_CENTER,
+      gridY: GRID_CENTER,
       builtYear: 1,
       popAnim: 1,
     },
@@ -94,8 +103,8 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
       kind: 'housing',
       name: '茅草屋',
       eraBuilt: 1,
-      gridX: 2,
-      gridY: 2,
+      gridX: GRID_CENTER - 1,
+      gridY: GRID_CENTER - 1,
       builtYear: 1,
       popAnim: 1,
     },
@@ -154,6 +163,10 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     poetryStreakYears: 0,
     emptyTownYears: 0,
     leaderlessYears: 0,
+    citizenPop: 120,
+    electedLeaderUid: null,
+    lastElectionYear: 0,
+    lastCitizenSparkYear: 0,
     nextUid: 10,
   };
 }
@@ -216,7 +229,7 @@ function enqueueOrActivateEvent(state: CityState, modal: ActiveEventModal): void
 }
 
 function maybeBuildAutonomousBuilding(state: CityState, rng: RngFn): void {
-  const maxBuildings = 4 + state.era * 3;
+  const maxBuildings = 6 + state.era * 4;
   if (state.buildings.length >= maxBuildings) return;
   const living = state.figures.filter((f) => f.alive);
   if (living.length === 0) return;
@@ -327,8 +340,8 @@ export function tickYear(
         [0, -1],
       ];
       const [dx, dy] = dirs[Math.floor(rng() * dirs.length)];
-      const nx = Math.max(0, Math.min(6, fig.gridX + dx));
-      const ny = Math.max(0, Math.min(6, fig.gridY + dy));
+      const nx = Math.max(0, Math.min(GRID_SIZE - 1, fig.gridX + dx));
+      const ny = Math.max(0, Math.min(GRID_SIZE - 1, fig.gridY + dy));
       fig.gridX = nx;
       fig.gridY = ny;
       fig.targetX = nx;
@@ -511,7 +524,7 @@ export function tickYear(
     living.length > 0 ? Math.max(0.35, Math.min(2.0, v)) : Math.max(0.15, Math.min(2.0, v));
 
   techGain *= clampMult(techMult * Math.max(0.45, scarTechMult));
-  prosperityGain *= clampMult(prosMult * Math.max(0.45, scarProsMult));
+  prosperityGain *= clampMult(prosMult * Math.max(0.45, scarProsMult) * gov.citizenVitalityMult);
   militaryGain *= clampMult(milMult * Math.max(0.45, scarMilMult));
 
   if (living.length > 0) {
@@ -526,9 +539,11 @@ export function tickYear(
     0,
     Math.min(100, Number((next.stats.stability + stabilityDelta).toFixed(1))),
   );
+  next.citizenPop = advanceCitizenPopulation(next);
 
-  // 3. Autonomous building construction
+  // 3. Autonomous building construction & grassroots citizen sparks
   maybeBuildAutonomousBuilding(next, rng);
+  maybeTriggerCitizenSpark(next, rng);
 
   // 4. Draft charge accumulation (~every 15-18 years accelerated by prosperity + policies/ethos)
   const combinedDraftMult = Math.max(0.6, Math.min(1.5, gov.draftChargeMult * Math.max(0.5, scarDraftMult)));
@@ -581,6 +596,24 @@ export function tickYear(
 
   const lifeRes = advanceLifespans(next, rng);
   next.logs.push(...lifeRes.inheritedLogs);
+
+  // Clear elected leader mandate if the elected figure passed away this year
+  if (next.electedLeaderUid) {
+    const electedFig = next.figures.find((f) => f.uid === next.electedLeaderUid);
+    if (!electedFig || !electedFig.alive) {
+      next.electedLeaderUid = null;
+      if (electedFig) {
+        next.logs.push({
+          id: `log_${next.nextUid++}`,
+          year: next.year,
+          era: next.era,
+          kind: 'chronicle',
+          highlight: true,
+          text: `🏛️ 史載：民選領袖${electedFig.name}任滿辭世，${next.cityName}萬民焚香懷念其德政！`,
+        });
+      }
+    }
+  }
 
   // 7. Empty-City Interregnum (8-year vacuum with Monument Cult at year 5 & folk hero at year 8) + Leaderless Era tracking
   const livingAfterDeath = next.figures.filter((f) => f.alive);
@@ -706,6 +739,14 @@ export function tickYear(
           buildEventModal(next, STRONGMAN_RESTORATION_CRISIS_EVENT, [leadAutocrat]),
         );
       }
+    }
+  }
+
+  // 7c. Civic Elections (respects global breathing window & allowRegularEvents)
+  if (canTriggerCityElection(next, options?.allowRegularEvents !== false)) {
+    const electionModal = buildCityElectionModal(next, CITY_ELECTION_EVENT, buildEventModal);
+    if (electionModal) {
+      enqueueOrActivateEvent(next, electionModal);
     }
   }
 

@@ -1,5 +1,6 @@
 import { CIV_TAG_MAP } from '../data/civTags';
 import { POLICY_MAP } from '../data/policies';
+import { getCitizenVitalityMultiplier } from './citizens';
 import type { CityState, RegimeTag } from './types';
 
 export interface GovernanceSummary {
@@ -7,7 +8,7 @@ export interface GovernanceSummary {
   regimeProsMult: number;
   regimeMilMult: number;
   regimeStabDelta: number;
-  // Additive deltas from civTags + activePolicies (already clamped)
+  // Additive deltas from civTags + activePolicies + elected leader aura (already clamped)
   techDelta: number;
   prosperityDelta: number;
   militaryDelta: number;
@@ -20,6 +21,8 @@ export interface GovernanceSummary {
   militaryMult: number;
   totalStabilityDelta: number;
   draftChargeMult: number;
+  citizenVitalityMult: number;
+  hasElectedLeader: boolean;
 }
 
 export interface RegimeEconomicProfile {
@@ -132,6 +135,16 @@ export function computeGovernanceModifiers(state: CityState): GovernanceSummary 
     rawDraftDelta += def.draftChargeDelta ?? 0;
   }
 
+  const hasElectedLeader = Boolean(
+    state.electedLeaderUid &&
+      state.figures.some((f) => f.alive && f.uid === state.electedLeaderUid),
+  );
+  if (hasElectedLeader) {
+    rawStabDelta += 0.25;
+    rawTreeDelta += 0.08;
+    rawProsDelta += 0.06;
+  }
+
   // Guardrails against runaway stacking or stability death spirals
   const techDelta = clamp(Number(rawTechDelta.toFixed(3)), -0.3, 0.45);
   const prosperityDelta = clamp(Number(rawProsDelta.toFixed(3)), -0.3, 0.45);
@@ -139,6 +152,7 @@ export function computeGovernanceModifiers(state: CityState): GovernanceSummary 
   const stabilityDelta = clamp(Number(rawStabDelta.toFixed(3)), -0.45, 0.55);
   const techTreeSpeedDelta = clamp(Number(rawTreeDelta.toFixed(3)), -0.25, 0.4);
   const draftChargeDelta = clamp(Number(rawDraftDelta.toFixed(3)), -0.25, 0.35);
+  const citizenVitalityMult = getCitizenVitalityMultiplier(state);
 
   return {
     regimeTechMult: rp.techMult,
@@ -156,5 +170,7 @@ export function computeGovernanceModifiers(state: CityState): GovernanceSummary 
     militaryMult: clamp(Number((rp.militaryMult + militaryDelta).toFixed(3)), 0.55, 1.85),
     totalStabilityDelta: Number((rp.stabilityDelta + stabilityDelta).toFixed(3)),
     draftChargeMult: clamp(Number((1 + draftChargeDelta).toFixed(3)), 0.7, 1.4),
+    citizenVitalityMult,
+    hasElectedLeader,
   };
 }
