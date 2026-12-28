@@ -31,6 +31,8 @@ import { createDraftOffer } from './gacha';
 import { computeGovernanceModifiers } from './governance';
 import { advanceLifespans } from './lifespan';
 import { evaluateEraMismatch } from './mismatch';
+import { buildForeignRaidModal, canTriggerForeignRaid } from './raids';
+import { getHybridInheritedBubble, getWonderRelayMultiplier } from './relay';
 import { updateRelations } from './relations';
 import { advanceTechTree } from './techTree';
 import {
@@ -167,6 +169,8 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     electedLeaderUid: null,
     lastElectionYear: 0,
     lastCitizenSparkYear: 0,
+    lastRaidYear: 0,
+    raidDefeats: 0,
     nextUid: 10,
   };
 }
@@ -297,7 +301,10 @@ export function tickYear(
     stats: { ...state.stats },
     civTags: [...state.civTags],
     figures: state.figures.map((f) => ({ ...f })),
-    buildings: state.buildings.map((b) => ({ ...b })),
+    buildings: state.buildings.map((b) => ({
+      ...b,
+      relayHistory: b.relayHistory ? [...b.relayHistory] : undefined,
+    })),
     relations: state.relations.map((r) => ({ ...r })),
     legacyMonuments: state.legacyMonuments.map((m) => ({ ...m })),
     triggeredEvents: [...state.triggeredEvents],
@@ -365,8 +372,12 @@ export function tickYear(
     // Update speech bubble
     fig.bubbleTimer = Math.max(0, fig.bubbleTimer - 1);
     if (fig.bubbleTimer === 0 && rng() < 0.22) {
+      const hybridBubble =
+        fig.inheritedTag && rng() < 0.4 ? getHybridInheritedBubble(fig, rng) : null;
       if (fig.maxLifespan - fig.age <= 10 && !fig.immortal) {
         fig.activeBubble = '歲月不饒人，該找個徒弟傳承遺志了…';
+      } else if (hybridBubble) {
+        fig.activeBubble = hybridBubble;
       } else if (mismatch.bubble && rng() < 0.55) {
         fig.activeBubble = mismatch.bubble;
       } else {
@@ -401,10 +412,11 @@ export function tickYear(
     if (b.kind === 'wonder' && b.wonderId) {
       const wDef = WONDER_MAP[b.wonderId];
       if (wDef) {
-        techGain += (wDef.statBonus.tech ?? 0) * 0.35;
-        prosperityGain += (wDef.statBonus.prosperity ?? 0) * 0.35;
-        militaryGain += (wDef.statBonus.military ?? 0) * 0.25;
-        stabilityDelta += (wDef.statBonus.stability ?? 0) * 0.15;
+        const relayMult = getWonderRelayMultiplier(b);
+        techGain += (wDef.statBonus.tech ?? 0) * 0.35 * relayMult;
+        prosperityGain += (wDef.statBonus.prosperity ?? 0) * 0.35 * relayMult;
+        militaryGain += (wDef.statBonus.military ?? 0) * 0.25 * relayMult;
+        stabilityDelta += (wDef.statBonus.stability ?? 0) * 0.15 * relayMult;
       }
     }
   }
@@ -523,9 +535,9 @@ export function tickYear(
   const clampMult = (v: number) =>
     living.length > 0 ? Math.max(0.35, Math.min(2.0, v)) : Math.max(0.15, Math.min(2.0, v));
 
-  techGain *= clampMult(techMult * Math.max(0.45, scarTechMult));
-  prosperityGain *= clampMult(prosMult * Math.max(0.45, scarProsMult) * gov.citizenVitalityMult);
-  militaryGain *= clampMult(milMult * Math.max(0.45, scarMilMult));
+  techGain *= clampMult(techMult * Math.max(0.38, scarTechMult));
+  prosperityGain *= clampMult(prosMult * Math.max(0.38, scarProsMult) * gov.citizenVitalityMult);
+  militaryGain *= clampMult(milMult * Math.max(0.38, scarMilMult));
 
   if (living.length > 0) {
     stabilityDelta = Math.max(-1.6, Math.min(1.8, stabilityDelta));
@@ -750,10 +762,11 @@ export function tickYear(
     }
   }
 
-  // 8. [Review Focus #5] Stability = 0 one-time crisis rescue vs Dynasty Collapse
+  // 8. [Review Focus #5] Stability = 0 one-time crisis rescue (only if treasury or army can still respond) vs Dynasty Collapse
   if (state.stats.stability <= 0 || next.stats.stability <= 0) {
     next.stats.stability = 0;
-    if (!next.stabilityCrisisUsed) {
+    const canMountRescue = next.stats.prosperity >= 40 || next.stats.military >= 25;
+    if (!next.stabilityCrisisUsed && canMountRescue) {
       next.stabilityCrisisUsed = true;
       enqueueOrActivateEvent(next, createCrisisModal(next));
     } else {
@@ -762,7 +775,7 @@ export function tickYear(
     }
   }
 
-  // 9. Delayed Historical Boomerang Echoes & Hybrid Historical Events check
+  // 9. Delayed Historical Boomerang Echoes, Hybrid Historical Events & Foreign Military Raids
   if (!next.activeEvent && !next.pendingEndingOffer) {
     const dueEcho = checkDueEchoEvent(next);
     if (dueEcho) {
@@ -793,6 +806,8 @@ export function tickYear(
         } else {
           enqueueOrActivateEvent(next, triggered);
         }
+      } else if (canTriggerForeignRaid(next, options?.allowRegularEvents !== false, rng)) {
+        enqueueOrActivateEvent(next, buildForeignRaidModal(next));
       }
     }
   }

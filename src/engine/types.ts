@@ -193,6 +193,9 @@ export interface BuildingInstance {
   builtYear: number;
   builderName?: string;
   popAnim: number; // 0 -> 1 spring scale
+  relayStage?: 1 | 2 | 3;
+  relayHistory?: string[];
+  lastRelayYear?: number;
 }
 
 export interface Relation {
@@ -392,6 +395,27 @@ export interface DelayedEcho {
   originTitle: string;
 }
 
+export interface EventGambleOutcome {
+  weight: number;
+  outcomeBadge: string;
+  stats?: Partial<CityStats>;
+  setRegime?: RegimeTag;
+  addCivTag?: CivTag;
+  removeCivTag?: CivTag;
+  applyScar?: { id: CivScarId; years?: number };
+  destroyAnyBuildingCount?: number;
+  killActorRole?: 'primary' | 'secondary' | 'both' | 'random';
+  killDeathCause?: string;
+  citizenPopDelta?: number;
+  activeTechBoost?: number;
+  techProgressPenalty?: number;
+  grantDraftCharges?: number;
+  setRelationType?: 'ally' | 'rival';
+  raidDefeatDelta?: number;
+  upgradeWonderRelay?: boolean;
+  chronicleResult: string;
+}
+
 export interface EventChoiceEffect {
   stats?: Partial<CityStats>;
   setRegime?: RegimeTag;
@@ -404,6 +428,7 @@ export interface EventChoiceEffect {
   buildWonderId?: string;
   unlockTechNodeId?: TechNodeId;
   techProgressBoost?: { nodeId: TechNodeId; amount: number };
+  activeTechBoost?: number;
   scheduleEcho?: { eventId: string; delayYears: number };
   applyScar?: { id: CivScarId; years?: number };
   destroyHousingCount?: number;
@@ -411,7 +436,7 @@ export interface EventChoiceEffect {
   grantDraftCharges?: number;
   advanceEraBoost?: number;
   alchemyGamble?: boolean; // Qin Shi Huang repeatable immortality gamble
-  killActorRole?: 'primary' | 'secondary';
+  killActorRole?: 'primary' | 'secondary' | 'both' | 'random';
   killDeathCause?: string;
   lifePenaltyAll?: number;
   lifePenaltyActor?: number;
@@ -420,6 +445,11 @@ export interface EventChoiceEffect {
   citizenPopDelta?: number;
   setElectedLeaderRole?: 'primary' | 'secondary';
   clearElectedLeader?: boolean;
+  setRelationType?: 'ally' | 'rival';
+  raidDefeatDelta?: number;
+  upgradeWonderRelay?: boolean;
+  destroyTargetWonder?: boolean;
+  gamble?: EventGambleOutcome[];
   chronicleResult: string;
 }
 
@@ -475,6 +505,11 @@ export interface EventDef {
   requireTwoPersonalities?: PersonalityTag[];
   requirePersonalityPair?: [PersonalityTag[], PersonalityTag[]];
   requireRulerRival?: boolean;
+  requireAnyRival?: { minStrength?: number; requireInstigatorTag?: boolean };
+  requireAgingRuler?: { minTenure: number; minAge: number };
+  requireWonder?: boolean;
+  requireUpgradableWonder?: boolean;
+  requireWorkshop?: boolean;
   requiredRegime?: RegimeTag;
   forbiddenRegimes?: RegimeTag[];
   requiredCivTags?: CivTag[];
@@ -486,12 +521,13 @@ export interface EventDef {
   policyChanceBonus?: Partial<Record<PolicyId, number>>;
   actorCast?: ActorCastRule;
   maxStability?: number;
+  minStability?: number;
   minTech?: number;
   minMilitary?: number;
   minProsperity?: number;
   requireRivals?: boolean;
   wonderId?: string;
-  chronicleTemplate: string; // supports {city}, {actorA}, {actorB}, {year}
+  chronicleTemplate: string; // supports {city}, {actorA}, {actorB}, {year}, {wonder}
   choices: EventChoice[];
 }
 
@@ -507,6 +543,7 @@ export interface ActiveEventModal {
   chronicleText: string;
   actorNames: string[];
   actorUids: string[];
+  targetBuildingId?: string;
   choices: EventChoice[];
   isCrisis?: boolean;
 }
@@ -602,6 +639,8 @@ export interface CityState {
   electedLeaderUid: string | null;
   lastElectionYear: number;
   lastCitizenSparkYear: number;
+  lastRaidYear: number;
+  raidDefeats: number;
   nextUid: number;
 }
 

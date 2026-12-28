@@ -32,7 +32,7 @@ import { StartOverlay } from './ui/StartOverlay';
 import { TechTreeDrawer } from './ui/TechTreeDrawer';
 import { TopHud } from './ui/TopHud';
 
-const MIN_EVENT_REAL_MS = 10000;
+const MIN_EVENT_REAL_MS = 7000;
 
 export function App() {
   const [meta, setMeta] = useState<MetaSave>(() => loadMetaSave());
@@ -155,14 +155,20 @@ export function App() {
     state,
   ]);
 
-  // Watch non-blocking environmental disaster toasts -> show banner + 3s automatic 1x slow-mo
+  // Watch non-blocking disaster / gamble-result toasts -> disaster effects trigger crisis bell + 3s slow-mo
   useEffect(() => {
     const incoming = state.activeToast;
     if (!incoming || incoming.id === prevToastIdRef.current) return;
     prevToastIdRef.current = incoming.id;
-    sfx.playCrisisBell();
+    const isDisasterOrBrutal = Boolean(incoming.effect);
+    if (isDisasterOrBrutal) {
+      sfx.playCrisisBell();
+      setSlowMoActive(true);
+    } else {
+      sfx.playPopUp();
+      setSlowMoActive(false);
+    }
     setVisibleToast(incoming);
-    setSlowMoActive(true);
     const slowTimer = window.setTimeout(() => setSlowMoActive(false), 3000);
     const hideTimer = window.setTimeout(() => {
       setVisibleToast((cur) => (cur?.id === incoming.id ? null : cur));
@@ -351,7 +357,9 @@ export function App() {
           >
             <div className="disaster-toast-head">
               <span>
-                {visibleToast.effect === 'snow' ? '❄️' : '🌋'} {visibleToast.title}
+                {visibleToast.title.startsWith('🎲')
+                  ? visibleToast.title
+                  : `${visibleToast.effect === 'snow' ? '❄️' : visibleToast.effect === 'quake' ? '🌋' : '✨'} ${visibleToast.title}`}
               </span>
               <span style={{ fontSize: 10.5, opacity: 0.78 }}>
                 {slowMoActive && speed > 1 ? '慢鏡中 · 點擊關閉' : '點擊關閉'}

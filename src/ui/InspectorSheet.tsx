@@ -1,6 +1,7 @@
 import { getEraDef } from '../data/eras';
 import { WONDER_MAP } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { getWonderRelayMultiplier } from '../engine/relay';
 import type { CityState } from '../engine/types';
 import type { HitResult } from '../renderer/isoMath';
 import { PixelPortrait } from './PixelPortrait';
@@ -156,6 +157,8 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
     const b = state.buildings.find((x) => x.id === target.id);
     if (!b) return null;
     const wDef = b.wonderId ? WONDER_MAP[b.wonderId] : null;
+    const relayStage = b.relayStage ?? 1;
+    const relayMultPct = Math.round(getWonderRelayMultiplier(b) * 100);
     return (
       <div className="modal-backdrop sheet-align" onClick={onClose}>
         <div className="parchment-sheet" onClick={(e) => e.stopPropagation()}>
@@ -166,14 +169,42 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
             </button>
           </h3>
           <p className="modal-subtitle">
-            建於第 {b.builtYear} 年（{getEraDef(b.eraBuilt).name}）
-            {b.builderName ? ` · 由 ${b.builderName} 主導興建` : ''}
+            建於第 {b.builtYear} 年
+            {b.lastRelayYear
+              ? ` · 第 ${b.lastRelayYear} 年翻修為${getEraDef(b.eraBuilt).name}規格`
+              : `（${getEraDef(b.eraBuilt).name}）`}
+            {b.builderName ? ` · 初代由 ${b.builderName} 奠基` : ''}
           </p>
+          {wDef && relayStage >= 2 && (
+            <div
+              style={{
+                marginBottom: 8,
+                display: 'inline-block',
+                fontSize: 11.5,
+                fontWeight: 800,
+                color: relayStage >= 3 ? '#7a4d08' : '#264b73',
+                background: relayStage >= 3 ? '#fff3c4' : '#e6f2ff',
+                border: `1px solid ${relayStage >= 3 ? '#d49d2a' : '#7baad6'}`,
+                borderRadius: 6,
+                padding: '3px 8px',
+              }}
+            >
+              {relayStage >= 3 ? '👑' : '🌟'} 百年接力 {relayStage} 階奇觀 · 被動加成 {relayMultPct}%
+            </div>
+          )}
           <div className="item-card">
             {wDef
               ? wDef.description
               : '由城中歷史人物自動修建的時代紙藝建築，隨時代演進自動翻頁升級！'}
           </div>
+          {b.relayHistory && b.relayHistory.length > 0 && (
+            <div className="item-card" style={{ borderColor: '#c99b3b', background: '#fdf7e3' }}>
+              <strong>📜 跨代接力履歷：</strong>
+              <div style={{ marginTop: 4, fontSize: 12, lineHeight: 1.5, color: '#4d3722' }}>
+                {b.relayHistory.join(' → ')}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );

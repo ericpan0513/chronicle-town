@@ -49,6 +49,8 @@ function makeTestState(overrides: Partial<CityState> = {}): CityState {
     electedLeaderUid: null,
     lastElectionYear: 0,
     lastCitizenSparkYear: 0,
+    lastRaidYear: 0,
+    raidDefeats: 0,
     nextUid: 100,
     ...overrides,
   };

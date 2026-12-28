@@ -160,9 +160,9 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     addLiving(state, 'shennong');
     state.activeEvent = buildEventModal(state, jiaozi, state.figures);
 
-    // Resolving an event starts a 12-year global breathing window
+    // Resolving an event starts a 7-year global breathing window in v3.0
     state = applyEventChoice(state, 'silver_reserve_cap', () => 0.5);
-    expect(state.eventCooldowns.__global).toBe(12);
+    expect(state.eventCooldowns.__global).toBe(7);
     expect(checkAndTriggerEvents(state, () => 0.001)).toBeNull();
 
     // After ticking 12 years, regular events become eligible again
@@ -286,9 +286,10 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
       ),
     ).toBe(true);
 
-    // 3. Anti-death-spiral cap: applying 3 distinct scars caps simultaneous scars at 2 (oldest replaced)
+    // 3. Anti-death-spiral cap: v3.0 allows up to 3 simultaneous scars before oldest is replaced
     const plague = NEGATIVE_EVENTS.find((e) => e.id === 'black_plague_outbreak')!;
     const crash = NEGATIVE_EVENTS.find((e) => e.id === 'financial_bubble_crash')!;
+    const quake = NEGATIVE_EVENTS.find((e) => e.choices.some((c) => c.id === 'endure_quake'))!;
     let capped = createInitialState({ rng: () => 0.5 });
     addLiving(capped, 'qin_shihuang');
     capped.activeEvent = buildEventModal(capped, purge, capped.figures);
@@ -297,7 +298,14 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     capped = applyEventChoice(capped, 'ignore_quarantine', () => 0.5);
     capped.activeEvent = buildEventModal(capped, crash, []);
     capped = applyEventChoice(capped, 'print_money', () => 0.5);
-    expect(capped.activeScars).toHaveLength(2);
-    expect(capped.activeScars.map((s) => s.id)).toEqual(['plague_shadow', 'credit_collapse']);
+    expect(capped.activeScars).toHaveLength(3);
+    capped.activeEvent = buildEventModal(capped, quake, []);
+    capped = applyEventChoice(capped, 'endure_quake', () => 0.5);
+    expect(capped.activeScars).toHaveLength(3);
+    expect(capped.activeScars.map((s) => s.id)).toEqual([
+      'plague_shadow',
+      'credit_collapse',
+      'quake_ruins',
+    ]);
   });
 });

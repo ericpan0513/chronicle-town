@@ -1,8 +1,15 @@
 import type { EventDef, WonderDef } from '../engine/types';
+import { CHAOS_INTRIGUE_EVENTS } from './chaosEvents';
 import { ECHO_EVENT_MAP, ECHO_EVENTS, V2_EVENTS } from './eventsV2';
 import { POLICY_RECKONING_EVENTS } from './policyEvents';
 
-export { ECHO_EVENT_MAP, ECHO_EVENTS, POLICY_RECKONING_EVENTS, V2_EVENTS };
+export {
+  CHAOS_INTRIGUE_EVENTS,
+  ECHO_EVENT_MAP,
+  ECHO_EVENTS,
+  POLICY_RECKONING_EVENTS,
+  V2_EVENTS,
+};
 
 export const WONDERS_CATALOG: WonderDef[] = [
   {
@@ -1883,6 +1890,7 @@ export const ALL_TRACKED_EVENTS: EventDef[] = [
   ...V2_EVENTS,
   ...POLICY_RECKONING_EVENTS,
   ...NEGATIVE_EVENTS,
+  ...CHAOS_INTRIGUE_EVENTS,
   STRONGMAN_RESTORATION_CRISIS_EVENT,
   FORCED_IMPERIAL_COUP_EVENT,
   CITY_ELECTION_EVENT,

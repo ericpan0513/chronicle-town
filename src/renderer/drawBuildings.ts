@@ -46,8 +46,25 @@ export function drawBuilding(
     ctx.drawImage(sprite, -16, -25, 32, 32);
   } else if (b.kind === 'wonder') {
     const wDef = b.wonderId ? WONDER_MAP[b.wonderId] : undefined;
-    const visualType = wDef?.visualType ?? 'stone_rocket';
+    const relayStage = b.relayStage ?? 1;
+    const visualType =
+      b.wonderId === 'stone_rocket' && relayStage >= 3
+        ? 'starship_pad'
+        : (wDef?.visualType ?? 'stone_rocket');
     const sprite = getWonderSprite(visualType);
+
+    // Stage 3 golden ground aura pulsing beneath legendary multi-generation wonders
+    if (relayStage >= 3) {
+      const auraR = 26 + Math.sin(timeSec * 4) * 2.5;
+      const grad = ctx.createRadialGradient(0, -4, 4, 0, -4, auraR);
+      grad.addColorStop(0, 'rgba(255, 218, 92, 0.34)');
+      grad.addColorStop(1, 'rgba(255, 190, 48, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(0, -1, auraR, auraR * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Anchor bottom-center (34, 68) at (0, 2)
     ctx.drawImage(sprite, -34, -66, 68, 78);
 
@@ -58,6 +75,11 @@ export function drawBuilding(
       drawPixelSmokePuffs(ctx, 6, -12, timeSec * 1.4, '#ffd278');
     } else if (visualType === 'stone_rocket') {
       drawPixelSmokePuffs(ctx, 0, -4, timeSec * 1.2, '#f5c07a');
+    }
+
+    // Generational Relay Stage visual badges & stardust
+    if (relayStage >= 2) {
+      drawWonderRelayEmblem(ctx, relayStage, timeSec);
     }
   } else {
     const sprite = getGenericBuildingSprite(b.eraBuilt, b.kind);
@@ -109,4 +131,53 @@ function drawPixelSmokePuffs(
     ctx.fillRect(sx + 1, sy - 1, size - 1, size - 1);
   }
   ctx.globalAlpha = 1;
+}
+
+function drawWonderRelayEmblem(
+  ctx: CanvasRenderingContext2D,
+  relayStage: number,
+  timeSec: number,
+): void {
+  const bob = Math.round(Math.sin(timeSec * 3.2) * 1.5);
+  const topY = -61 + bob;
+
+  if (relayStage >= 3) {
+    // Stage 3: Golden 3-prong pixel crown + twinkling stardust
+    ctx.fillStyle = '#5c3408';
+    ctx.fillRect(-6, topY - 1, 12, 6);
+    ctx.fillStyle = '#ffd54a';
+    ctx.fillRect(-5, topY + 2, 10, 2);
+    ctx.fillRect(-5, topY, 2, 2);
+    ctx.fillRect(-1, topY - 2, 2, 4);
+    ctx.fillRect(3, topY, 2, 2);
+    ctx.fillStyle = '#fff4b8';
+    ctx.fillRect(-1, topY - 1, 2, 1);
+
+    // Rising golden stardust pixels
+    for (let i = 0; i < 3; i += 1) {
+      const phase = (timeSec * 0.8 + i * 0.33) % 1;
+      const px = Math.round(Math.sin(phase * 5 + i * 2.1) * 14);
+      const py = Math.round(-20 - phase * 42);
+      ctx.globalAlpha = Math.max(0, (1 - phase) * 0.9);
+      ctx.fillStyle = i % 2 === 0 ? '#ffe066' : '#fff8d1';
+      ctx.fillRect(px, py, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    // Stage 2: Silver-azure star emblem + gentle shimmer
+    ctx.fillStyle = '#2d4766';
+    ctx.fillRect(-4, topY + 1, 8, 2);
+    ctx.fillRect(-1, topY - 2, 2, 8);
+    ctx.fillStyle = '#cfe8ff';
+    ctx.fillRect(-3, topY + 1, 6, 2);
+    ctx.fillRect(-1, topY - 1, 2, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-1, topY + 1, 2, 2);
+
+    const phase = (timeSec * 0.7) % 1;
+    ctx.globalAlpha = Math.max(0, (1 - phase) * 0.8);
+    ctx.fillStyle = '#d8eeff';
+    ctx.fillRect(Math.round(8 + Math.sin(phase * 4) * 3), Math.round(-36 - phase * 18), 2, 2);
+    ctx.globalAlpha = 1;
+  }
 }

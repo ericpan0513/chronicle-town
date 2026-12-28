@@ -32,6 +32,16 @@ export const ENDINGS: EndingDef[] = [
       '史載：城中政令失序、民心離散，數代奇觀皆付一炬。後人掘土見木製火箭殘骸，莫能名其所以。',
   },
   {
+    id: 'conquered_fall',
+    title: '城破亡國',
+    subtitle: '武備廢弛、強敵壓境，紙上江山一夜易主',
+    stampText: '城破國亡',
+    isHidden: false,
+    isVictory: false,
+    chronicleEpilogue:
+      '史載：外敵鐵騎與艦隊踏平紙島防線，城內只顧埋首書堆與商市卻忘了練兵，終致國破家亡、史冊斷頁！',
+  },
+  {
     id: 'poetic_utopia',
     title: '詩酒烏托邦',
     subtitle: '全城放棄內捲科技，集體吟詩喝酒直到宇宙盡頭',

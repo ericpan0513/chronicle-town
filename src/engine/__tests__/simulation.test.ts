@@ -206,6 +206,7 @@ describe('Simulation, Hybrid Events, Gacha & Storage', () => {
     // First Stability=0 triggers one-time crisis modal, second triggers dynasty_collapse
     addLivingFigure(state, 'caesar');
     state.stats.stability = 0;
+    state.stats.prosperity = 50;
     state = tickYear(state, rng);
     expect(state.activeEvent?.eventId).toBe('stability_crisis_rescue');
     expect(state.stabilityCrisisUsed).toBe(true);

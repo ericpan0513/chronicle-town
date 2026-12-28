@@ -67,6 +67,18 @@ function arePersonalitiesConflicting(aId: string, bId: string): boolean {
   return false;
 }
 
+const VOLATILE_RIVAL_IDS = new Set([
+  'qin_shihuang',
+  'cao_cao',
+  'caesar',
+  'wu_zetian',
+  'genghis_khan',
+  'napoleon',
+  'alexander',
+  'an_lushan',
+  'robespierre',
+]);
+
 export function updateRelations(
   state: CityState,
   rng: RngFn,
@@ -74,32 +86,79 @@ export function updateRelations(
   const living = state.figures.filter((f) => f.alive);
   const newRelations: Relation[] = [];
   const logs: LogEntry[] = [];
+  const hasParanoia = (state.activeScars ?? []).some((s) => s.id === 'factional_paranoia');
+  const unstableCity = state.stats.stability < 45 || hasParanoia;
 
   for (let i = 0; i < living.length; i += 1) {
     for (let j = i + 1; j < living.length; j += 1) {
       const a = living[i];
       const b = living[j];
       const dist = Math.abs(a.gridX - b.gridX) + Math.abs(a.gridY - b.gridY);
-      if (dist > 1) continue;
-
       const existing = getRelation(state.relations, a.uid, b.uid);
+
       if (existing) {
-        existing.strength = Math.min(100, existing.strength + 4);
+        if (existing.type === 'rival') {
+          // Living rivals simmer city-wide even when far apart!
+          const volatile =
+            VOLATILE_RIVAL_IDS.has(a.figureId) ||
+            VOLATILE_RIVAL_IDS.has(b.figureId) ||
+            FIGURE_MAP[a.figureId]?.personalityTags.includes('revolutionary') ||
+            FIGURE_MAP[b.figureId]?.personalityTags.includes('revolutionary');
+          existing.strength = Math.min(100, existing.strength + (volatile ? 12 : 8));
+        } else if (existing.type === 'ally' && unstableCity && rng() < 0.08) {
+          // Allies fracture into bitter rivals under instability or factional paranoia!
+          existing.type = 'rival';
+          existing.strength = 60;
+          logs.push({
+            id: `log_${state.nextUid++}`,
+            year: state.year,
+            era: state.era,
+            kind: 'relation',
+            highlight: true,
+            text: `⚡ 猜忌生變：${a.name}與${b.name}因政見不合當街反目，昔日盟友化為死敵！`,
+          });
+        } else if (dist <= 3) {
+          existing.strength = Math.min(100, existing.strength + 4);
+        }
         continue;
       }
 
-      // Chance to form a new relation when adjacent
+      const conflicting = arePersonalitiesConflicting(a.figureId, b.figureId);
       const hasAcademy = state.wondersBuilt.includes('academy_gate');
-      const formChance = hasAcademy ? 0.32 : 0.24;
+
+      if (dist > 3) {
+        // City-wide ideological clash even across the 9x9 island!
+        if (!conflicting || rng() >= 0.14) continue;
+        const rel: Relation = {
+          id: `rel_${state.nextUid++}`,
+          aUid: a.uid,
+          bUid: b.uid,
+          type: 'rival',
+          strength: 55,
+          formedYear: state.year,
+        };
+        state.relations.push(rel);
+        newRelations.push(rel);
+        logs.push({
+          id: `log_${state.nextUid++}`,
+          year: state.year,
+          era: state.era,
+          kind: 'relation',
+          text: `🔥 隔空論戰：${a.name}與${b.name}於議事堂針鋒相對，不打照面也結為宿敵！`,
+        });
+        continue;
+      }
+
+      // Widened 9x9 encounter chance (dist <= 3)
+      const formChance = hasAcademy ? 0.42 : 0.34;
       if (rng() > formChance) continue;
 
-      const conflicting = arePersonalitiesConflicting(a.figureId, b.figureId);
       const ageDiff = Math.abs(a.age - b.age);
 
       let type: RelationType = 'ally';
       let mentorUid: string | undefined;
 
-      if (conflicting && rng() < 0.72) {
+      if (conflicting && rng() < 0.78) {
         type = 'rival';
       } else if (ageDiff >= 10) {
         type = 'mentor';
@@ -113,7 +172,7 @@ export function updateRelations(
         aUid: a.uid,
         bUid: b.uid,
         type,
-        strength: 50,
+        strength: type === 'rival' ? 55 : 50,
         formedYear: state.year,
         mentorUid,
       };
