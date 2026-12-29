@@ -112,6 +112,18 @@ export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) 
                 {econ.hubrisDrag > 0.05 ? ` − 承平懈怠 ${econ.hubrisDrag.toFixed(1)}` : ''}
               </span>
             </div>
+            <div className="econ-row">
+              <strong>🤝 人際協同（封頂生效）</strong>
+              <span>
+                盟友 {econ.relationSynergy.cappedAlly}/{Math.max(3, econ.relationSynergy.allyCount)} ·
+                師徒 {econ.relationSynergy.cappedMentor}/{Math.max(2, econ.relationSynergy.mentorCount)} ·
+                宿敵 {econ.relationSynergy.cappedRival}/{Math.max(3, econ.relationSynergy.rivalCount)}｜
+                科{fmtSigned(econ.relationSynergy.techDelta)} 繁{fmtSigned(econ.relationSynergy.prosperityDelta)} 武{fmtSigned(econ.relationSynergy.militaryDelta)} 安{fmtSigned(econ.relationSynergy.stabilityDelta)}
+                {econ.relationSynergy.techTreeSpeedBonus > 0
+                  ? ` · 研發+${Math.round(econ.relationSynergy.techTreeSpeedBonus * 100)}%`
+                  : ''}
+              </span>
+            </div>
           </div>
         </div>
 

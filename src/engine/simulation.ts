@@ -26,7 +26,8 @@ import {
   canTriggerCityElection,
   maybeTriggerCitizenSpark,
 } from './citizens';
-import { pickDynamicBubble } from './dialogue';
+import { pickDynamicBubble, pickTwoPersonScene } from './dialogue';
+import { triggerDynamicDisaster } from './disasters';
 import {
   computeYearlyEconomyBreakdown,
   ERA_MIL_OBSOLESCENCE_FLOOR,
@@ -36,7 +37,7 @@ import { createDraftOffer } from './gacha';
 import { advanceLifespans } from './lifespan';
 import { evaluateEraMismatch, type MismatchEvaluation } from './mismatch';
 import { advanceRaidWarningOrTrigger } from './raids';
-import { updateRelations } from './relations';
+import { moveWithSocialGravity, updateRelations } from './relations';
 import { advanceTechTree } from './techTree';
 import {
   GRID_CENTER,
@@ -176,6 +177,12 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     lastRaidYear: 0,
     raidDefeats: 0,
     raidWarning: null,
+    lastDisasterYear: 0,
+    disasterCooldowns: {},
+    eraCataclysmUsed: {},
+    activeInteraction: null,
+    lastInteractionYear: 0,
+    recentSceneKeys: [],
     nextUid: 10,
   };
 }
@@ -258,16 +265,38 @@ function maybeBuildAutonomousBuilding(state: CityState, rng: RngFn): void {
     'barracks',
     'academy',
   ];
+  const counts = Object.fromEntries(
+    kinds.map((k) => [k, state.buildings.filter((b) => b.kind === k).length]),
+  ) as Record<Exclude<BuildingKind, 'campfire' | 'wonder'>, number>;
+
+  const weights = kinds.map((k) => {
+    let w = 1.0;
+    if (def) {
+      if (k === 'workshop') w += def.stats.tech * 0.28;
+      if (k === 'market') w += def.stats.prosperity * 0.28;
+      if (k === 'barracks') w += def.stats.military * 0.3;
+      if (k === 'academy') w += def.stats.stability * 0.26;
+      if (k === 'housing') w += 1.2;
+    }
+    // Scarcity catch-up prevents workshop monoculture and keeps barracks/academy growing
+    w /= 1 + counts[k] * 0.55;
+    if (k === 'barracks' && state.raidWarning) w += 2.2;
+    if (k === 'academy' && state.stats.stability < 48) w += 1.6;
+    return w;
+  });
+  const totalW = weights.reduce((a, b) => a + b, 0);
+  let roll = rng() * totalW;
   let chosen: Exclude<BuildingKind, 'campfire' | 'wonder'> = 'housing';
-  if (def) {
-    if (def.stats.tech >= 8) chosen = 'workshop';
-    else if (def.stats.prosperity >= 8) chosen = 'market';
-    else if (def.stats.military >= 8) chosen = 'barracks';
-    else if (def.stats.stability >= 8) chosen = 'academy';
-    else chosen = kinds[Math.floor(rng() * kinds.length)];
+  for (let i = 0; i < kinds.length; i += 1) {
+    roll -= weights[i];
+    if (roll <= 0) {
+      chosen = kinds[i];
+      break;
+    }
   }
 
-  const name = GENERIC_BUILDING_NAMES[state.era][chosen];
+  const baseName = GENERIC_BUILDING_NAMES[state.era][chosen];
+  const name = `${builder.name}・${baseName}`;
   state.buildings.push({
     id: `bld_${state.nextUid++}`,
     kind: chosen,
@@ -327,37 +356,38 @@ export function tickYear(
     dismissedEndings: [...state.dismissedEndings],
     immortalCrossedEras: { ...state.immortalCrossedEras },
     raidWarning: state.raidWarning ? { ...state.raidWarning } : null,
+    disasterCooldowns: { ...(state.disasterCooldowns ?? {}) },
+    eraCataclysmUsed: { ...(state.eraCataclysmUsed ?? {}) },
+    activeInteraction: state.activeInteraction ? { ...state.activeInteraction } : null,
+    recentSceneKeys: [...(state.recentSceneKeys ?? [])],
   };
 
-  // Decrement event cooldowns
+  // Decrement event & disaster cooldowns
   for (const key of Object.keys(next.eventCooldowns)) {
     next.eventCooldowns[key] = Math.max(0, next.eventCooldowns[key] - 1);
+  }
+  if (next.disasterCooldowns) {
+    for (const key of Object.keys(next.disasterCooldowns) as Array<keyof typeof next.disasterCooldowns>) {
+      const val = next.disasterCooldowns[key] ?? 0;
+      next.disasterCooldowns[key] = Math.max(0, val - 1);
+    }
   }
 
   const living = next.figures.filter((f) => f.alive);
 
-  // 1. Move living figures slightly on the 9x9 island & evaluate cross-era mismatch
+  // 1. Move living figures with B2 social gravity (no stacking, respects sceneLockTicks)
+  for (const fig of living) {
+    if (fig.sceneLockTicks && fig.sceneLockTicks > 0) {
+      fig.sceneLockTicks = Math.max(0, fig.sceneLockTicks - 1);
+    }
+  }
+  moveWithSocialGravity(next, rng, GRID_SIZE);
+
+  // Evaluate cross-era mismatch
   const mismatchMap = new Map<string, MismatchEvaluation>();
   for (const fig of living) {
     const def = FIGURE_MAP[fig.figureId];
     if (!def) continue;
-
-    // Random walk 1 step occasionally so adjacent relations naturally evolve
-    if (rng() < 0.65) {
-      const dirs = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ];
-      const [dx, dy] = dirs[Math.floor(rng() * dirs.length)];
-      const nx = Math.max(0, Math.min(GRID_SIZE - 1, fig.gridX + dx));
-      const ny = Math.max(0, Math.min(GRID_SIZE - 1, fig.gridY + dy));
-      fig.gridX = nx;
-      fig.gridY = ny;
-      fig.targetX = nx;
-      fig.targetY = ny;
-    }
 
     const mismatch = evaluateEraMismatch(fig, next, rng);
     mismatchMap.set(fig.uid, mismatch);
@@ -381,12 +411,54 @@ export function tickYear(
   // 2. Unified Yearly Economy Breakdown (Single Source of Truth shared with TopHud & GovernanceModal)
   const economy = computeYearlyEconomyBreakdown(next, mismatchMap);
 
+  // 2b. B2 Two-Person Mini-Scene Theatre lifecycle
+  if (next.activeInteraction) {
+    const aliveA = living.some((f) => f.uid === next.activeInteraction!.aUid);
+    const aliveB = living.some((f) => f.uid === next.activeInteraction!.bUid);
+    if (!aliveA || !aliveB || next.activeInteraction.yearsLeft <= 1) {
+      next.activeInteraction = null;
+    } else {
+      next.activeInteraction.yearsLeft -= 1;
+    }
+  }
+  if (!next.activeInteraction && living.length >= 2 && rng() < 0.34) {
+    const scene = pickTwoPersonScene(next, economy, rng);
+    if (scene) {
+      next.activeInteraction = scene;
+      next.lastInteractionYear = next.year;
+      next.recentSceneKeys = [...(next.recentSceneKeys ?? []), scene.sceneKey].slice(-12);
+      next.nextUid += 1;
+      const figA = living.find((f) => f.uid === scene.aUid);
+      const figB = living.find((f) => f.uid === scene.bUid);
+      if (figA) {
+        figA.sceneLockTicks = 2;
+        figA.activeBubble = undefined;
+        figA.bubbleTimer = 3;
+      }
+      if (figB) {
+        figB.sceneLockTicks = 2;
+        figB.activeBubble = undefined;
+        figB.bubbleTimer = 3;
+      }
+      next.logs.push({
+        id: `log_${next.nextUid++}`,
+        year: next.year,
+        era: next.era,
+        kind: 'relation',
+        text: `${scene.deltaLabel ?? '💬 對戲'}：${scene.aName}「${scene.lineA}」↔ ${scene.bName}「${scene.lineB}」`,
+      });
+    }
+  }
+
   for (const fig of living) {
     fig.contributionScore += economy.figureContributions[fig.uid] ?? 0;
 
-    // Update 3-layer dynamic speech bubble (live city status -> co-resident banter -> pure solo)
+    // Update 3-layer dynamic speech bubble (skip figures currently locked in a B2 dual scene)
     fig.bubbleTimer = Math.max(0, fig.bubbleTimer - 1);
-    if (fig.bubbleTimer === 0 && rng() < 0.24) {
+    const inScene =
+      next.activeInteraction &&
+      (next.activeInteraction.aUid === fig.uid || next.activeInteraction.bUid === fig.uid);
+    if (!inScene && fig.bubbleTimer === 0 && rng() < 0.24) {
       const mismatch = mismatchMap.get(fig.uid) ?? evaluateEraMismatch(fig, next, () => 0.99);
       fig.activeBubble = pickDynamicBubble(fig, next, mismatch, economy, rng);
       fig.bubbleTimer = 4;
@@ -482,10 +554,11 @@ export function tickYear(
       next.stats.military = Math.max(floorMil, Number((oldMil * 0.82).toFixed(1)));
     }
 
-    // Upgrade generic building labels for new era
+    // Upgrade generic building labels for new era while preserving builder attribution
     for (const b of next.buildings) {
       if (b.kind !== 'campfire' && b.kind !== 'wonder') {
-        b.name = GENERIC_BUILDING_NAMES[next.era][b.kind];
+        const baseName = GENERIC_BUILDING_NAMES[next.era][b.kind];
+        b.name = b.builderName ? `${b.builderName}・${baseName}` : baseName;
         b.eraBuilt = next.era;
         b.popAnim = 0;
       }
@@ -507,6 +580,15 @@ export function tickYear(
       highlight: true,
       text: `史載：${next.cityName}正式跨入「${nextEraDef.name}」！屋宇翻頁升級、舊式兵備折舊 18% 亟待換裝，並獲贈免費招募 1 次！`,
     });
+    next.activeToast = {
+      id: `toast_${next.nextUid++}`,
+      eventId: `era_${next.era}`,
+      title: `📖 跨入「${nextEraDef.name}」`,
+      text: `屋宇翻頁升級、人口上限擴充至 ${nextEraDef.popCap}，並獲贈免費招募 1 次！`,
+      summaryHint: '舊式兵備折舊 18% 亟待換裝 · 科技軟上限同步解放',
+      tone: 'era',
+      year: next.year,
+    };
   }
 
   // 6. Relations & Lifespans
@@ -515,6 +597,32 @@ export function tickYear(
 
   const lifeRes = advanceLifespans(next, rng);
   next.logs.push(...lifeRes.inheritedLogs);
+
+  if (lifeRes.died.length > 0) {
+    // Circuit-break active B2 mini-scene if either actor died
+    if (next.activeInteraction) {
+      const deadUids = new Set(lifeRes.died.map((d) => d.uid));
+      if (
+        deadUids.has(next.activeInteraction.aUid) ||
+        deadUids.has(next.activeInteraction.bUid)
+      ) {
+        next.activeInteraction = null;
+      }
+    }
+    if (!next.activeToast) {
+      const firstDead = lifeRes.died[0];
+      const latestLog = lifeRes.inheritedLogs[0]?.text ?? `${firstDead.name}辭世。`;
+      next.activeToast = {
+        id: `toast_${next.nextUid++}`,
+        eventId: `death_${firstDead.uid}`,
+        title: `🕯️ ${firstDead.name} 謝幕`,
+        text: latestLog.replace(/^史載：/, ''),
+        summaryHint: lifeRes.died.length > 1 ? `同年另有 ${lifeRes.died.length - 1} 位先賢辭世` : '遺澤化作傳承火種與遺碑',
+        tone: 'death',
+        year: next.year,
+      };
+    }
+  }
 
   // Clear elected leader mandate if the elected figure passed away this year
   if (next.electedLeaderUid) {
@@ -727,6 +835,7 @@ export function tickYear(
               text: triggered.chronicleText,
               summaryHint: triggered.choices[0].hint,
               effect: triggered.toastEffect,
+              tone: 'disaster',
               year: next.year,
             },
           });
@@ -734,13 +843,26 @@ export function tickYear(
           enqueueOrActivateEvent(next, triggered);
         }
       } else {
-        const raidModal = advanceRaidWarningOrTrigger(
-          next,
-          options?.allowRegularEvents !== false,
-          rng,
-        );
-        if (raidModal) {
-          enqueueOrActivateEvent(next, raidModal);
+        const disasterRes = !next.activeToast
+          ? triggerDynamicDisaster(next, rng, {
+              allowRegularEvents: options?.allowRegularEvents !== false,
+            })
+          : null;
+        if (disasterRes) {
+          if (disasterRes.modal) {
+            enqueueOrActivateEvent(next, disasterRes.modal);
+          } else if (disasterRes.toast) {
+            next.activeToast = disasterRes.toast;
+          }
+        } else {
+          const raidModal = advanceRaidWarningOrTrigger(
+            next,
+            options?.allowRegularEvents !== false,
+            rng,
+          );
+          if (raidModal) {
+            enqueueOrActivateEvent(next, raidModal);
+          }
         }
       }
     }

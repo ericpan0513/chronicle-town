@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { NEGATIVE_EVENTS } from '../../data/events';
 import { FIGURE_MAP } from '../../data/figures';
-import { applyEventChoice, checkAndTriggerEvents } from '../events';
+import { applyEventChoice, buildEventModal, checkAndTriggerEvents } from '../events';
 import { createInitialState, tickYear } from '../simulation';
 
 function addFigure(
@@ -118,8 +119,10 @@ describe('Negative Events, Ruler Clashes & Nation Split', () => {
     addFigure(state, 'da_vinci', { age: 25, maxLifespan: 60 });
     addFigure(state, 'watt', { age: 25, maxLifespan: 60 });
 
-    const modal = checkAndTriggerEvents(state, () => 0.01);
-    expect(modal?.eventId).toBe('black_plague_outbreak');
+    // Superseded static plague must not fire directly from checkAndTriggerEvents (moved to A2 disaster engine)
+    expect(checkAndTriggerEvents(state, () => 0.01)?.eventId).not.toBe('black_plague_outbreak');
+    const plagueDef = NEGATIVE_EVENTS.find((e) => e.id === 'black_plague_outbreak')!;
+    const modal = buildEventModal(state, plagueDef, []);
     state.activeEvent = modal;
 
     const afterPlague = applyEventChoice(state, 'ignore_quarantine', () => 0.5);

@@ -170,8 +170,49 @@ export interface FigureInstance {
   targetY: number;
   activeBubble?: string;
   bubbleTimer: number;
+  sceneLockTicks?: number;
   contributionScore: number;
   spawnYear: number;
+}
+
+export type DisasterVfxType =
+  | 'quake'
+  | 'wildfire'
+  | 'monsoon'
+  | 'locust'
+  | 'smog'
+  | 'snow'
+  | 'solar_storm'
+  | 'drought'
+  | 'plague';
+
+export type DisasterId =
+  | 'wildfire_conflagration'
+  | 'river_flood_deluge'
+  | 'scorching_drought_famine'
+  | 'locust_swarm_blight'
+  | 'tectonic_megaquake'
+  | 'black_plague_pestilence'
+  | 'volcanic_ash_winter'
+  | 'industrial_smog_choke'
+  | 'carrington_solar_emp';
+
+export type InteractionMood = 'ally' | 'mentor' | 'rival' | 'debate';
+
+export interface ActiveInteractionScene {
+  id: string;
+  sceneKey: string;
+  mood: InteractionMood;
+  aUid: string;
+  bUid: string;
+  aName: string;
+  bName: string;
+  lineA: string;
+  lineB: string;
+  deltaLabel?: string;
+  year: number;
+  durationYears: number;
+  yearsLeft: number;
 }
 
 export type BuildingKind =
@@ -197,6 +238,7 @@ export interface BuildingInstance {
   relayStage?: 1 | 2 | 3;
   relayHistory?: string[];
   lastRelayYear?: number;
+  savedNote?: string;
 }
 
 export interface Relation {
@@ -478,7 +520,11 @@ export interface ActiveToastBanner {
   title: string;
   text: string;
   summaryHint: string;
-  effect?: 'quake' | 'snow' | 'drought';
+  effect?: DisasterVfxType;
+  tone?: 'disaster' | 'era' | 'death' | 'gamble';
+  targetBuildingId?: string;
+  targetTile?: { gx: number; gy: number };
+  heroRescue?: { figureUid: string; icon: string; badgeText: string };
   year: number;
 }
 
@@ -490,7 +536,8 @@ export interface EventDef {
   isNegative?: boolean;
   unavoidable?: boolean;
   toastOnly?: boolean;
-  toastEffect?: 'quake' | 'snow' | 'drought';
+  toastEffect?: DisasterVfxType;
+  supersededByDisasterEngine?: boolean;
   repeatable?: boolean;
   minEra?: EraId;
   maxEra?: EraId;
@@ -540,7 +587,7 @@ export interface ActiveEventModal {
   isNegative?: boolean;
   unavoidable?: boolean;
   toastOnly?: boolean;
-  toastEffect?: 'quake' | 'snow' | 'drought';
+  toastEffect?: DisasterVfxType;
   chronicleText: string;
   actorNames: string[];
   actorUids: string[];
@@ -658,6 +705,12 @@ export interface CityState {
   lastRaidYear: number;
   raidDefeats: number;
   raidWarning?: RaidWarning | null;
+  lastDisasterYear?: number;
+  disasterCooldowns?: Partial<Record<DisasterId, number>>;
+  eraCataclysmUsed?: Partial<Record<EraId, boolean>>;
+  activeInteraction?: ActiveInteractionScene | null;
+  lastInteractionYear?: number;
+  recentSceneKeys?: string[];
   nextUid: number;
 }
 

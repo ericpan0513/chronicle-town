@@ -1,6 +1,6 @@
 import { getEraDef } from '../data/eras';
 import { FIGURES, FIGURE_MAP } from '../data/figures';
-import { computeInitialLifespan } from './lifespan';
+import { computeInitialLifespan, crystallizeOrRelayLegacy } from './lifespan';
 import {
   GRID_CENTER,
   GRID_SIZE,
@@ -239,3 +239,48 @@ export function rerollDraft(state: CityState, rng: RngFn): CityState {
     activeDraft: fresh,
   };
 }
+
+/**
+ * Allows 1-tap retirement of the oldest living non-immortal figure when the town is at popCap
+ * during a Draft, passing on their legacy cleanly via mentor/monument relay.
+ */
+export function retireElderForDraft(state: CityState): CityState {
+  const elders = state.figures
+    .filter((f) => f.alive && !f.immortal)
+    .sort((a, b) => b.age - a.age);
+  if (elders.length === 0) return state;
+
+  const target = elders[0];
+  const nextFigures = state.figures.map((f) =>
+    f.uid === target.uid
+      ? {
+          ...f,
+          alive: false,
+          deathYear: state.year,
+          deathCause: '榮休讓賢',
+        }
+      : { ...f },
+  );
+  const nextState: CityState = {
+    ...state,
+    figures: nextFigures,
+    legacyMonuments: state.legacyMonuments.map((m) => ({ ...m })),
+    logs: [...state.logs],
+    electedLeaderUid: state.electedLeaderUid === target.uid ? null : state.electedLeaderUid,
+    activeInteraction:
+      state.activeInteraction &&
+      (state.activeInteraction.aUid === target.uid || state.activeInteraction.bUid === target.uid)
+        ? null
+        : state.activeInteraction,
+  };
+
+  const clonedTarget = nextState.figures.find((f) => f.uid === target.uid)!;
+  const legacyLog = crystallizeOrRelayLegacy(nextState, clonedTarget);
+  nextState.logs.push({
+    ...legacyLog,
+    text: `🕊️ ${clonedTarget.name}榮休讓賢！${legacyLog.text.replace(/^史載：/, '')}`,
+  });
+
+  return nextState;
+}
+

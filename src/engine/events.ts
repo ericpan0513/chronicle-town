@@ -555,7 +555,7 @@ export function checkDueEchoEvent(
 }
 
 export const GLOBAL_EVENT_COOLDOWN_KEY = '__global';
-export const GLOBAL_EVENT_COOLDOWN_YEARS = 7;
+export const GLOBAL_EVENT_COOLDOWN_YEARS = 8;
 
 export function checkAndTriggerEvents(
   state: CityState,
@@ -563,13 +563,14 @@ export function checkAndTriggerEvents(
   options?: { onlyIconicDuos?: boolean },
 ): ActiveEventModal | null {
   const globalCd = state.eventCooldowns[GLOBAL_EVENT_COOLDOWN_KEY] ?? 0;
-  // Hard breathing window (at least 8 years after a 12-year cooldown starts); iconic 2-figure combos can break through when <= 4 so legends don't die of old age waiting!
-  if (globalCd > 4) {
+  // Hard breathing window (at least 5 years after an 8-year cooldown starts); iconic 2-figure combos can break through when <= 3 so legends don't die waiting!
+  if (globalCd > 3) {
     return null;
   }
   const onlyIconicDuos = Boolean(options?.onlyIconicDuos) || globalCd > 0;
 
   const canTrigger = (ev: EventDef) => {
+    if (ev.supersededByDisasterEngine) return false;
     if (!ev.repeatable && state.triggeredEvents.includes(ev.id)) return false;
     const cd = state.eventCooldowns[ev.id] ?? 0;
     return cd <= 0;
@@ -871,18 +872,25 @@ export function applyEventChoice(
   }
 
   if (eff.destroyAnyBuildingCount && eff.destroyAnyBuildingCount > 0) {
-    let removed = 0;
-    buildings = buildings.filter((b) => {
-      if (
-        removed < eff.destroyAnyBuildingCount! &&
-        b.kind !== 'campfire' &&
-        b.kind !== 'wonder'
-      ) {
-        removed += 1;
-        return false;
+    let remaining = eff.destroyAnyBuildingCount;
+    if (modal.targetBuildingId && remaining > 0) {
+      const idx = buildings.findIndex(
+        (b) => b.id === modal.targetBuildingId && b.kind !== 'campfire' && b.kind !== 'wonder',
+      );
+      if (idx >= 0) {
+        buildings.splice(idx, 1);
+        remaining -= 1;
       }
-      return true;
-    });
+    }
+    while (remaining > 0) {
+      const candidates = buildings
+        .map((b, i) => ({ b, i }))
+        .filter(({ b }) => b.kind !== 'campfire' && b.kind !== 'wonder');
+      if (candidates.length === 0) break;
+      const pick = candidates[Math.floor(rng() * candidates.length)];
+      buildings.splice(pick.i, 1);
+      remaining -= 1;
+    }
   }
 
   if (eff.buildWonderId && !wondersBuilt.includes(eff.buildWonderId)) {
@@ -1351,9 +1359,20 @@ export function applyEventChoice(
       text: `${resultSummary}${victimNote}`,
       summaryHint: isBrutal ? '歷史無情，亂世考驗仍在繼續！' : '險中求勝，史官連忙記下神展開！',
       effect: isBrutal ? 'quake' : undefined,
+      tone: 'gamble',
       year: state.year,
     };
     nextStateWorking.activeToast = toast;
+  }
+
+  // Clear any active B2 dual-scene if one of its actors died in this event
+  if (nextStateWorking.activeInteraction) {
+    const { aUid, bUid } = nextStateWorking.activeInteraction;
+    const aAlive = nextStateWorking.figures.some((f) => f.uid === aUid && f.alive);
+    const bAlive = nextStateWorking.figures.some((f) => f.uid === bUid && f.alive);
+    if (!aAlive || !bAlive) {
+      nextStateWorking.activeInteraction = null;
+    }
   }
 
   // Check catastrophic Foreign Raid defeat -> Conquered Fall ending!

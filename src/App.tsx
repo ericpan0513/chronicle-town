@@ -5,7 +5,7 @@ import { CIV_TAG_LABELS } from './data/eras';
 import { POLICY_MAP } from './data/policies';
 import { CIV_SCAR_MAP, getScarHealersInCity } from './data/scars';
 import { applyEventChoice } from './engine/events';
-import { cancelDraftWithRefund, rerollDraft, selectDraftFigure, skipDraft } from './engine/gacha';
+import { cancelDraftWithRefund, rerollDraft, retireElderForDraft, selectDraftFigure, skipDraft } from './engine/gacha';
 import {
   createInitialState,
   openNextDraft,
@@ -32,7 +32,37 @@ import { StartOverlay } from './ui/StartOverlay';
 import { TechTreeDrawer } from './ui/TechTreeDrawer';
 import { TopHud } from './ui/TopHud';
 
-const MIN_EVENT_REAL_MS = 7000;
+const MIN_EVENT_REAL_MS = 9000;
+const TOAST_DURATION_MS = 7000;
+const SLOW_MO_DURATION_MS = 3500;
+
+function getToastIcon(toast: ActiveToastBanner): string {
+  if (toast.tone === 'era') return '';
+  if (toast.tone === 'death') return '';
+  if (toast.tone === 'gamble' || toast.title.startsWith('🎲')) return '';
+  switch (toast.effect) {
+    case 'quake':
+      return '🌋 ';
+    case 'wildfire':
+      return '🔥 ';
+    case 'monsoon':
+      return '🌧️ ';
+    case 'locust':
+      return '🦗 ';
+    case 'smog':
+      return '🏭 ';
+    case 'snow':
+      return '❄️ ';
+    case 'solar_storm':
+      return '🧲 ';
+    case 'drought':
+      return '☀️ ';
+    case 'plague':
+      return '☠️ ';
+    default:
+      return '✨ ';
+  }
+}
 
 export function App() {
   const [meta, setMeta] = useState<MetaSave>(() => loadMetaSave());
@@ -47,6 +77,7 @@ export function App() {
   const [governanceOpen, setGovernanceOpen] = useState(false);
   const [visibleToast, setVisibleToast] = useState<ActiveToastBanner | null>(null);
   const [slowMoActive, setSlowMoActive] = useState(false);
+  const [hasInspected, setHasInspected] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<TownCanvasController | null>(null);
@@ -55,6 +86,8 @@ export function App() {
   const prevToastIdRef = useRef<string | null>(null);
   const lastEventClosedAtRef = useRef<number>(0);
   const recordedEndingRef = useRef<string | null>(null);
+  const toastRemainingMsRef = useRef<number>(TOAST_DURATION_MS);
+  const slowMoRemainingMsRef = useRef<number>(SLOW_MO_DURATION_MS);
 
   // Mount Canvas 2D Pop-Up Storybook renderer
   useEffect(() => {
@@ -65,7 +98,10 @@ export function App() {
     ctrl.mount(canvas, (hit) => {
       sfx.unlock();
       if (hit) {
-        sfx.playPaperFlip();
+        setHasInspected(true);
+        if (hit.type !== 'figure') {
+          sfx.playPaperFlip();
+        }
         setInspectTarget(hit);
       } else {
         setInspectTarget(null);
@@ -77,18 +113,20 @@ export function App() {
     };
   }, []);
 
-  // Sync CityState into Canvas renderer
+  // Sync CityState & visibleToast into Canvas renderer
   useEffect(() => {
     controllerRef.current?.syncState(
       state,
       inspectTarget?.type === 'figure' ? inspectTarget.id : null,
+      visibleToast,
     );
-  }, [state, inspectTarget]);
+  }, [state, inspectTarget, visibleToast]);
 
-  // Audio cues on era upgrade & major events + incremental MetaSave sync
+  // Audio cues on era upgrade & major events + refresh breathing window on era advance
   useEffect(() => {
     if (state.era > prevEraRef.current) {
       sfx.playEraFanfare();
+      lastEventClosedAtRef.current = Date.now();
       prevEraRef.current = state.era;
     }
     const currEvId = state.activeEvent?.eventId ?? null;
@@ -155,30 +193,6 @@ export function App() {
     state,
   ]);
 
-  // Watch non-blocking disaster / gamble-result toasts -> disaster effects trigger crisis bell + 3s slow-mo
-  useEffect(() => {
-    const incoming = state.activeToast;
-    if (!incoming || incoming.id === prevToastIdRef.current) return;
-    prevToastIdRef.current = incoming.id;
-    const isDisasterOrBrutal = Boolean(incoming.effect);
-    if (isDisasterOrBrutal) {
-      sfx.playCrisisBell();
-      setSlowMoActive(true);
-    } else {
-      sfx.playPopUp();
-      setSlowMoActive(false);
-    }
-    setVisibleToast(incoming);
-    const slowTimer = window.setTimeout(() => setSlowMoActive(false), 3000);
-    const hideTimer = window.setTimeout(() => {
-      setVisibleToast((cur) => (cur?.id === incoming.id ? null : cur));
-    }, 5200);
-    return () => {
-      window.clearTimeout(slowTimer);
-      window.clearTimeout(hideTimer);
-    };
-  }, [state.activeToast]);
-
   const inspectedScar = inspectScarId
     ? (state.activeScars ?? []).find((s) => s.id === inspectScarId) ?? null
     : null;
@@ -196,17 +210,74 @@ export function App() {
     governanceOpen ||
     Boolean(drawerMode);
 
-  const effectiveSpeed = slowMoActive && speed > 1 ? 1 : speed;
+  // Decoupled Effect 1: Ingest new toast without tearing down active countdown on subsequent ticks
+  useEffect(() => {
+    const incoming = state.activeToast;
+    if (!incoming || incoming.id === prevToastIdRef.current) return;
+    prevToastIdRef.current = incoming.id;
+    toastRemainingMsRef.current = TOAST_DURATION_MS;
+    lastEventClosedAtRef.current = Date.now();
+    setVisibleToast(incoming);
 
+    const isDisaster = Boolean(incoming.effect || incoming.tone === 'disaster');
+    if (isDisaster) {
+      slowMoRemainingMsRef.current = SLOW_MO_DURATION_MS;
+      setSlowMoActive(true);
+    }
+    // Avoid duplicating SFX already fired by townCanvas (effect/heroRescue) or era fanfare
+    if (!incoming.effect && !incoming.heroRescue && incoming.tone !== 'era') {
+      sfx.playPopUp();
+    }
+  }, [state.activeToast]);
+
+  // Decoupled Effect 2: Pause-aware countdown for visibleToast
+  useEffect(() => {
+    if (!visibleToast || isPaused) return;
+    const toastId = visibleToast.id;
+    const remaining = Math.max(200, toastRemainingMsRef.current);
+    const start = Date.now();
+    const timer = window.setTimeout(() => {
+      toastRemainingMsRef.current = 0;
+      setVisibleToast((cur) => (cur?.id === toastId ? null : cur));
+    }, remaining);
+    return () => {
+      window.clearTimeout(timer);
+      toastRemainingMsRef.current = Math.max(
+        0,
+        toastRemainingMsRef.current - (Date.now() - start),
+      );
+    };
+  }, [visibleToast?.id, isPaused]);
+
+  // Decoupled Effect 3: Pause-aware countdown for slowMoActive
+  useEffect(() => {
+    if (!slowMoActive || isPaused) return;
+    const remaining = Math.max(150, slowMoRemainingMsRef.current);
+    const start = Date.now();
+    const timer = window.setTimeout(() => {
+      slowMoRemainingMsRef.current = 0;
+      setSlowMoActive(false);
+    }, remaining);
+    return () => {
+      window.clearTimeout(timer);
+      slowMoRemainingMsRef.current = Math.max(
+        0,
+        slowMoRemainingMsRef.current - (Date.now() - start),
+      );
+    };
+  }, [slowMoActive, isPaused, visibleToast?.id]);
+
+  // Mobile-friendly pacing (1x = 2000ms, 2x = 1050ms; disaster slow-mo slows BOTH speeds by 1.65x!)
   useEffect(() => {
     if (isPaused) return;
-    const intervalMs = Math.round(1800 / effectiveSpeed);
+    const baseMs = speed === 1 ? 2000 : 1050;
+    const intervalMs = slowMoActive ? Math.round(baseMs * 1.65) : baseMs;
     const id = window.setInterval(() => {
       const allowRegularEvents = Date.now() - lastEventClosedAtRef.current >= MIN_EVENT_REAL_MS;
       setState((prev) => tickYear(prev, Math.random, { allowRegularEvents }));
     }, intervalMs);
     return () => window.clearInterval(id);
-  }, [isPaused, effectiveSpeed]);
+  }, [isPaused, speed, slowMoActive]);
 
   const handleStartNewRun = useCallback(
     (opts: {
@@ -222,8 +293,11 @@ export function App() {
       prevEventRef.current = null;
       prevToastIdRef.current = null;
       lastEventClosedAtRef.current = 0;
+      toastRemainingMsRef.current = TOAST_DURATION_MS;
+      slowMoRemainingMsRef.current = SLOW_MO_DURATION_MS;
       setVisibleToast(null);
       setSlowMoActive(false);
+      setHasInspected(false);
       setState(fresh);
       setSpeed(1);
       setInspectTarget(null);
@@ -244,11 +318,13 @@ export function App() {
 
   const handleSelectFigure = useCallback((figureId: string) => {
     sfx.playPopUp();
+    lastEventClosedAtRef.current = Date.now();
     setState((prev) => selectDraftFigure(prev, figureId, Math.random));
   }, []);
 
   const handleSkipDraft = useCallback(() => {
     sfx.playPaperFlip();
+    lastEventClosedAtRef.current = Date.now();
     setState((prev) => skipDraft(prev));
   }, []);
 
@@ -259,7 +335,13 @@ export function App() {
 
   const handleCancelDraftRefund = useCallback(() => {
     sfx.playPaperFlip();
+    lastEventClosedAtRef.current = Date.now();
     setState((prev) => cancelDraftWithRefund(prev));
+  }, []);
+
+  const handleRetireElder = useCallback(() => {
+    sfx.playPaperFlip();
+    setState((prev) => retireElderForDraft(prev));
   }, []);
 
   const handleChooseEvent = useCallback((choiceId: string) => {
@@ -304,13 +386,6 @@ export function App() {
     setGovernanceOpen(true);
   }, []);
 
-  const stageFxClass =
-    visibleToast?.effect === 'quake'
-      ? 'toast-fx-quake'
-      : visibleToast?.effect === 'snow'
-        ? 'toast-fx-snow'
-        : '';
-
   const activeScars = state.activeScars ?? [];
   const activePolicies = state.activePolicies ?? [];
   const hasOverlayBadges =
@@ -340,35 +415,47 @@ export function App() {
           setDrawerMode('tech');
         }}
         onOpenGovernance={handleOpenGovernance}
+        onOpenFigures={() => handleSelectTab('figures')}
       />
 
-      <section className={`stage-wrap ${stageFxClass}`} aria-label="紙藝等角小島舞台">
+      <section className="stage-wrap" aria-label="紙藝等角小島舞台">
         <canvas ref={canvasRef} className="stage-canvas" />
 
         {visibleToast && (
           <button
             type="button"
-            className={`disaster-toast-banner ${visibleToast.effect ?? ''}`}
+            key={visibleToast.id}
+            className={`disaster-toast-banner ${visibleToast.effect ?? ''} tone-${visibleToast.tone ?? 'disaster'}`}
             onClick={() => {
+              toastRemainingMsRef.current = 0;
+              slowMoRemainingMsRef.current = 0;
               setVisibleToast(null);
               setSlowMoActive(false);
             }}
-            aria-label={`天災快報：${visibleToast.title}`}
+            aria-label={`快報：${visibleToast.title}`}
           >
             <div className="disaster-toast-head">
               <span>
-                {visibleToast.title.startsWith('🎲')
-                  ? visibleToast.title
-                  : `${visibleToast.effect === 'snow' ? '❄️' : visibleToast.effect === 'quake' ? '🌋' : '✨'} ${visibleToast.title}`}
+                {getToastIcon(visibleToast)}
+                {visibleToast.title}
               </span>
               <span style={{ fontSize: 10.5, opacity: 0.78 }}>
-                {slowMoActive && speed > 1 ? '慢鏡中 · 點擊關閉' : '點擊關閉'}
+                {slowMoActive ? '慢鏡中 · 點擊關閉' : '點擊關閉'}
               </span>
             </div>
             <div className="disaster-toast-text">{visibleToast.text}</div>
             <div className="disaster-toast-meta">
               <span>{visibleToast.summaryHint}</span>
               <span>第 {visibleToast.year} 年</span>
+            </div>
+            <div className="disaster-toast-progress">
+              <div
+                className="disaster-toast-progress-fill"
+                style={{
+                  animationDuration: `${TOAST_DURATION_MS}ms`,
+                  animationPlayState: isPaused ? 'paused' : 'running',
+                }}
+              />
             </div>
           </button>
         )}
@@ -443,9 +530,11 @@ export function App() {
           </div>
         )}
 
-        <div className="stage-hint-pill">
-          點擊人物、政體、國策或民風標籤查看詳情
-        </div>
+        {!hasInspected && !inspectTarget && (
+          <div className="stage-hint-pill">
+            點擊人物、政體、國策或民風標籤查看詳情
+          </div>
+        )}
       </section>
 
       <BottomBook
@@ -474,9 +563,11 @@ export function App() {
         onSkip={handleSkipDraft}
         onReroll={handleRerollDraft}
         onCancelRefund={handleCancelDraftRefund}
+        onRetireElder={handleRetireElder}
       />
 
       <EventModal
+        state={state}
         event={state.activeEvent}
         endingOffer={state.pendingEndingOffer}
         onChooseEvent={handleChooseEvent}
@@ -547,6 +638,10 @@ export function App() {
         state={state}
         target={inspectTarget}
         onClose={() => setInspectTarget(null)}
+        onSelectFigure={(uid) => {
+          sfx.playFocusPing();
+          setInspectTarget({ type: 'figure', id: uid });
+        }}
       />
 
       {drawerMode === 'tech' && (

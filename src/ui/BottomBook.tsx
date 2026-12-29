@@ -1,3 +1,4 @@
+import { getEraDef } from '../data/eras';
 import type { CityState } from '../engine/types';
 
 export type BottomTab = 'town' | 'tech' | 'figures' | 'codex';
@@ -22,8 +23,20 @@ export function BottomBook({
   onSelectTab,
   onOpenChronicle,
 }: BottomBookProps) {
-  const recentLogs = state.logs.slice(-2).reverse();
+  // Dual-track chronicle: pin latest highlight within 5 years on Line 1, latest other log on Line 2
+  const pinnedHighlight = [...state.logs]
+    .reverse()
+    .find((l) => l.highlight && state.year - l.year <= 5);
+  const recentLogs = pinnedHighlight
+    ? [
+        pinnedHighlight,
+        ...[...state.logs].reverse().filter((l) => l.id !== pinnedHighlight.id).slice(0, 1),
+      ]
+    : state.logs.slice(-2).reverse();
+
   const livingCount = state.figures.filter((f) => f.alive).length;
+  const eraDef = getEraDef(state.era);
+  const isPopFull = livingCount >= eraDef.popCap;
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const pct = state.draftCharges > 0 ? 1 : Math.min(1, state.draftProgress / 100);
@@ -63,7 +76,7 @@ export function BottomBook({
         <div className="thumb-action-col">
           <button
             type="button"
-            className={`wax-seal-btn ${canDraft ? 'ready' : ''}`}
+            className={`wax-seal-btn ${canDraft ? (isPopFull ? 'ready pop-full' : 'ready') : ''}`}
             disabled={!canDraft}
             onClick={onPressDraft}
             aria-label="招募歷史人物"
@@ -82,7 +95,7 @@ export function BottomBook({
                 cy="39"
                 r={radius}
                 fill="none"
-                stroke={canDraft ? '#e5b84b' : '#b86232'}
+                stroke={canDraft ? (isPopFull ? '#c8914b' : '#e5b84b') : '#b86232'}
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
@@ -91,8 +104,8 @@ export function BottomBook({
             </svg>
             <div className="wax-seal-core">
               <span style={{ fontSize: 15 }}>招募</span>
-              <span style={{ fontSize: 10, opacity: 0.9 }}>
-                {canDraft ? '點擊抽人' : `${Math.floor(state.draftProgress)}%`}
+              <span style={{ fontSize: 9.5, opacity: 0.92 }}>
+                {canDraft ? (isPopFull ? '滿員・換賞' : '點擊抽人') : `${Math.floor(state.draftProgress)}%`}
               </span>
             </div>
             {state.draftCharges > 0 && (

@@ -1,8 +1,12 @@
 import { getEraDef } from '../data/eras';
+import { CURATED_EVENTS, V2_EVENTS } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { ICONIC_PAIR_SCENES } from '../data/pairScenes';
 import { CIV_SCAR_MAP, canFigureCureScar } from '../data/scars';
 import { isCrossEraShockProne } from '../engine/mismatch';
-import type { CityState } from '../engine/types';
+import { arePersonalitiesConflicting } from '../engine/relations';
+import { getPrimaryNextNode } from '../engine/techTree';
+import type { CityState, FigureDef } from '../engine/types';
 import { PixelPortrait } from './PixelPortrait';
 
 interface DraftModalProps {
@@ -11,6 +15,83 @@ interface DraftModalProps {
   onSkip: () => void;
   onReroll: () => void;
   onCancelRefund: () => void;
+  onRetireElder: () => void;
+}
+
+interface SmartBadge {
+  text: string;
+  tone: 'cure' | 'tech' | 'duo' | 'raid' | 'rival';
+}
+
+function computeSmartBadges(state: CityState, def: FigureDef): SmartBadge[] {
+  const badges: SmartBadge[] = [];
+  const living = state.figures.filter((f) => f.alive);
+  const livingIds = new Set(living.map((f) => f.figureId));
+
+  // 1. Scar Cure
+  const curableScars = (state.activeScars ?? []).filter((s) =>
+    canFigureCureScar(def, CIV_SCAR_MAP[s.id]),
+  );
+  if (curableScars.length > 0) {
+    badges.push({
+      text: `💚 對症治癒：${CIV_SCAR_MAP[curableScars[0].id].name}`,
+      tone: 'cure',
+    });
+  }
+
+  // 2. Tech Tree Accelerator
+  const nextNode = getPrimaryNextNode(state)?.node;
+  if (nextNode) {
+    const accelerates =
+      nextNode.acceleratorPersonalities.some((p) => def.personalityTags.includes(p)) ||
+      (nextNode.acceleratorTags?.includes(def.nativeTag) ?? false);
+    if (accelerates) {
+      badges.push({
+        text: `🌳 加速【${nextNode.name}】`,
+        tone: 'tech',
+      });
+    }
+  }
+
+  // 3. Living Duo Synergy (iconic pair scenes or curated 2+ figure events)
+  const duoPartners = new Set<string>();
+  for (const s of ICONIC_PAIR_SCENES) {
+    if (s.aId === def.id && livingIds.has(s.bId)) duoPartners.add(s.bId);
+    if (s.bId === def.id && livingIds.has(s.aId)) duoPartners.add(s.aId);
+  }
+  for (const ev of [...CURATED_EVENTS, ...V2_EVENTS]) {
+    const req = ev.requiredFigureIds;
+    if (!req || req.length < 2 || !req.includes(def.id)) continue;
+    for (const rId of req) {
+      if (rId !== def.id && livingIds.has(rId)) duoPartners.add(rId);
+    }
+  }
+  if (duoPartners.size > 0) {
+    const firstId = [...duoPartners][0];
+    badges.push({
+      text: `✨ 雙人歪史【${FIGURE_MAP[firstId]?.name ?? firstId}】`,
+      tone: 'duo',
+    });
+  }
+
+  // 4. Raid General
+  if (state.raidWarning && def.stats.military >= 7) {
+    badges.push({
+      text: '🛡️ 烽火名將',
+      tone: 'raid',
+    });
+  }
+
+  // 5. Rival Warning
+  const conflictTarget = living.find((f) => arePersonalitiesConflicting(def.id, f.figureId));
+  if (conflictTarget) {
+    badges.push({
+      text: `⚔️ 恐結宿敵【${conflictTarget.name}】`,
+      tone: 'rival',
+    });
+  }
+
+  return badges.slice(0, 2);
 }
 
 export function DraftModal({
@@ -19,14 +100,20 @@ export function DraftModal({
   onSkip,
   onReroll,
   onCancelRefund,
+  onRetireElder,
 }: DraftModalProps) {
   const offer = state.activeDraft;
   if (!offer) return null;
 
   const eraDef = getEraDef(state.era);
-  const livingCount = state.figures.filter((f) => f.alive).length;
+  const living = state.figures.filter((f) => f.alive);
+  const livingCount = living.length;
   const isPopFull = livingCount >= eraDef.popCap && !offer.isEmergency;
+  const oldestMortal = living
+    .filter((f) => !f.immortal)
+    .sort((a, b) => b.age - a.age)[0];
   const canReroll = !isPopFull && (state.freeRerolls > 0 || state.stats.prosperity >= 15);
+  const canCancelRefund = offer.rerolledCount === 0;
 
   return (
     <div className="modal-backdrop">
@@ -37,12 +124,20 @@ export function DraftModal({
             人口 {livingCount}/{eraDef.popCap}
           </span>
         </h2>
+
+        <div className="modal-stats-ribbon" aria-label="當前城市數值">
+          <span>⚙️{Math.floor(state.stats.tech)}</span>
+          <span>🪙{Math.floor(state.stats.prosperity)}</span>
+          <span>⚔️{Math.floor(state.stats.military)}</span>
+          <span>⚖️{Math.floor(state.stats.stability)}</span>
+        </div>
+
         <p className="modal-subtitle">
           {isPopFull
-            ? '小島人口已達本時代上限！可保留招募令先返回，或換取 +15 繁榮與安定。'
+            ? '人口已滿！可請最年長者榮休讓位、保留招募令，或換取 +15 繁榮與安定。'
             : offer.isEmergency
               ? '時空裂縫開啟！快選一位名人空降紙島延續香火！'
-              : '每位名人都附帶「傳承思想」，可加速對應科技，身故後會傳給徒弟或立碑永久生效。'}
+              : '每位名人附帶傳承思想，加速對應科技並與在世人物產生即時協同。'}
         </p>
 
         <div className="draft-card-list">
@@ -52,9 +147,7 @@ export function DraftModal({
             const tagDef = LEGACY_TAG_DEFS[def.nativeTag];
             const eraGap = def.nativeEra - state.era;
             const shockProne = isCrossEraShockProne(def, eraGap);
-            const curableScars = (state.activeScars ?? []).filter((s) =>
-              canFigureCureScar(def, CIV_SCAR_MAP[s.id]),
-            );
+            const smartBadges = computeSmartBadges(state, def);
 
             return (
               <button
@@ -70,77 +163,90 @@ export function DraftModal({
                     <div className="draft-card-top">
                       <div>
                         <span className="draft-name">{opt.displayName}</span>{' '}
-                        <span style={{ fontSize: 11.5, color: '#6b5239' }}>
-                          {def.title} · 原生{getEraDef(def.nativeEra).shortName}
+                        <span style={{ fontSize: 11, color: '#6b5239' }}>
+                          {def.title} · {getEraDef(def.nativeEra).shortName}
                         </span>
                       </div>
                       <span className={`rarity-badge ${def.rarity}`}>{def.rarity}</span>
                     </div>
 
-                    <div style={{ fontSize: 12, color: '#3f2a1a', lineHeight: 1.35 }}>
+                    <div style={{ fontSize: 11.5, color: '#3f2a1a', lineHeight: 1.3 }}>
                       {def.shortBio}
                     </div>
                   </div>
                 </div>
 
+                {smartBadges.length > 0 && (
+                  <div className="draft-smart-badges">
+                    {smartBadges.map((b, i) => (
+                      <span key={i} className={`smart-badge tone-${b.tone}`}>
+                        {b.text}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 <div className="draft-tag-box">
                   <div className="draft-legacy-line">
                     <strong>
-                      {tagDef.icon} 傳承思想【{tagDef.name}】
+                      {tagDef.icon} 【{tagDef.name}】
                     </strong>
                     <span>{tagDef.shortBuff}</span>
                   </div>
-                  {curableScars.length > 0 && (
-                    <span className="draft-cure-badge">
-                      💚 對症良藥：可 2 倍速治癒【
-                      {curableScars
-                        .map((s) => `${CIV_SCAR_MAP[s.id].icon}${CIV_SCAR_MAP[s.id].name}`)
-                        .join('、')}
-                      】
-                    </span>
-                  )}
                   {eraGap >= 2 && (
                     <span className={`mismatch-tag ${shockProne ? '' : 'peaceful'}`}>
                       {shockProne
-                        ? `⚡ 跨時代天才（超前 ${eraGap} 時代）：科技 ×1.45｜安定 -${eraGap >= 3 ? '0.35' : '0.2'}/年（追上時代或啟蒙解除）`
-                        : `✨ 跨時代奇才（超前 ${eraGap} 時代）：科技 ×1.45（和平融入、不扣安定）`}
+                        ? `⚡ 超前 ${eraGap} 時代：科×1.45｜安 -${eraGap >= 3 ? '0.35' : '0.2'}/年`
+                        : `✨ 超前 ${eraGap} 時代：科×1.45（和平融入）`}
                     </span>
                   )}
                   {eraGap <= -2 && (
                     <span className="mismatch-tag peaceful">
-                      🌀 老祖宗闖現代：偶發趣味文化吐槽（無負面懲罰）
+                      🌀 老祖宗闖現代（無負面懲罰）
                     </span>
                   )}
                 </div>
 
                 <div className="mini-stats-row">
-                  <span>⚙️科技 {def.stats.tech}</span>
-                  <span>🪙繁榮 {def.stats.prosperity}</span>
-                  <span>⚔️武力 {def.stats.military}</span>
-                  <span>⚖️安定 {def.stats.stability}</span>
+                  <span>⚙️{def.stats.tech}</span>
+                  <span>🪙{def.stats.prosperity}</span>
+                  <span>⚔️{def.stats.military}</span>
+                  <span>⚖️{def.stats.stability}</span>
                 </div>
               </button>
             );
           })}
         </div>
 
+        {isPopFull && oldestMortal && (
+          <button
+            type="button"
+            className="primary-btn retire-elder-btn"
+            style={{ marginBottom: 8 }}
+            onClick={onRetireElder}
+          >
+            🕊️ 請最年長者榮休讓位（{oldestMortal.name} · {oldestMortal.age}歲）
+          </button>
+        )}
+
         <div className="draft-footer-row">
-          {isPopFull ? (
-            <button type="button" className="secondary-btn" onClick={onCancelRefund}>
-              ↩️ 保留招募令返回
-            </button>
-          ) : (
+          {!isPopFull && (
             <button
               type="button"
               className="secondary-btn"
               disabled={!canReroll}
               onClick={onReroll}
             >
-              🎲 重骰（{state.freeRerolls > 0 ? `免費剩 ${state.freeRerolls}` : '15 繁榮'}）
+              🎲 重骰（{state.freeRerolls > 0 ? `免${state.freeRerolls}` : '15繁'}）
+            </button>
+          )}
+          {canCancelRefund && (
+            <button type="button" className="secondary-btn" onClick={onCancelRefund}>
+              ↩️ 暫緩返回
             </button>
           )}
           <button type="button" className="secondary-btn" onClick={onSkip}>
-            換獎勵（+15 繁榮/安定）
+            換獎勵（+15繁/安）
           </button>
         </div>
       </div>

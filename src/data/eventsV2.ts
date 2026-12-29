@@ -1288,6 +1288,7 @@ export const V2_EVENTS: EventDef[] = [
     unavoidable: true,
     toastOnly: true,
     toastEffect: 'snow',
+    supersededByDisasterEngine: true,
     minYear: 35,
     requiredTechNodeId: 'iron_and_waterwheel',
     forbiddenTechNodeId: 'electricity_semiconductors',

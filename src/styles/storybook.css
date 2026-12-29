@@ -1816,3 +1816,258 @@ body,
   line-height: 1.45;
   color: #26472f;
 }
+
+/* ===== v4.0: TAP-TO-FOCUS, DUAL SCENES, TOAST PROGRESS & MOBILE UX ===== */
+.modal-backdrop.sheet-align.inspector-focus {
+  background: rgba(24, 15, 8, 0.08);
+  backdrop-filter: none;
+}
+
+.parchment-sheet.inspector-sheet-compact {
+  max-height: 46dvh;
+  padding-top: 11px;
+}
+
+.relation-jump-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1.5px solid #8a6c49;
+  background: #fffaf0;
+  color: #352417;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+}
+
+.relation-jump-btn.tone-ally {
+  border-color: #2f8a58;
+  background: #eef8f1;
+}
+
+.relation-jump-btn.tone-mentor {
+  border-color: #c78a1e;
+  background: #fff8e6;
+}
+
+.relation-jump-btn.tone-rival {
+  border-color: #c43a2e;
+  background: #fef0ee;
+}
+
+.relation-jump-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.rel-effect-sub {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #5e4730;
+}
+
+.building-saved-badge {
+  margin-bottom: 8px;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1f5c35;
+  background: #e6f5ea;
+  border: 1.2px solid #3f8a5a;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.modal-stats-ribbon {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 10px;
+  margin: 4px 0 8px;
+  border-radius: 8px;
+  background: rgba(255, 250, 238, 0.9);
+  border: 1px solid rgba(110, 82, 50, 0.35);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #3c2818;
+}
+
+.draft-smart-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.smart-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border: 1px solid transparent;
+}
+
+.smart-badge.tone-cure {
+  background: #e7f6ec;
+  border-color: #2f8a58;
+  color: #1c5a37;
+}
+
+.smart-badge.tone-tech {
+  background: #e9f2fc;
+  border-color: #356fa6;
+  color: #1f486e;
+}
+
+.smart-badge.tone-duo {
+  background: #fff6dc;
+  border-color: #c78a1e;
+  color: #7a4d08;
+}
+
+.smart-badge.tone-raid {
+  background: #fdebe7;
+  border-color: #b83a2c;
+  color: #7a1f16;
+}
+
+.smart-badge.tone-rival {
+  background: #f5ebf8;
+  border-color: #7e4b8c;
+  color: #542d61;
+}
+
+.retire-elder-btn {
+  background: linear-gradient(180deg, #6e583b 0%, #4e3b24 100%);
+  border-color: #352716;
+}
+
+.wax-seal-btn.ready.pop-full .wax-seal-core {
+  background: radial-gradient(circle at 35% 30%, #9b6c3a 0%, #6d4622 72%, #4a2e14 100%);
+  border-color: #462a11;
+}
+
+.slot-grid.scrollable {
+  max-height: 158px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.raid-beacon-bar.clickable {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+}
+
+.disaster-toast-banner {
+  overflow: hidden;
+  padding-bottom: 11px;
+}
+
+.disaster-toast-meta span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.disaster-toast-banner.tone-era {
+  border-color: #b58420;
+  background: linear-gradient(180deg, rgba(255, 249, 224, 0.97) 0%, rgba(246, 228, 174, 0.97) 100%);
+}
+
+.disaster-toast-banner.tone-era .disaster-toast-head,
+.disaster-toast-banner.tone-era .disaster-toast-meta {
+  color: #784f08;
+}
+
+.disaster-toast-banner.tone-death {
+  border-color: #6b5844;
+  background: linear-gradient(180deg, rgba(244, 238, 228, 0.97) 0%, rgba(224, 212, 194, 0.97) 100%);
+}
+
+.disaster-toast-banner.tone-death .disaster-toast-head,
+.disaster-toast-banner.tone-death .disaster-toast-meta {
+  color: #4d3c2b;
+}
+
+.disaster-toast-banner.tone-gamble {
+  border-color: #7a428c;
+  background: linear-gradient(180deg, rgba(250, 242, 254, 0.97) 0%, rgba(232, 214, 242, 0.97) 100%);
+}
+
+.disaster-toast-banner.tone-gamble .disaster-toast-head,
+.disaster-toast-banner.tone-gamble .disaster-toast-meta {
+  color: #552366;
+}
+
+.disaster-toast-banner.monsoon {
+  border-color: #366494;
+  background: linear-gradient(180deg, rgba(236, 245, 254, 0.97) 0%, rgba(206, 224, 244, 0.97) 100%);
+}
+
+.disaster-toast-banner.monsoon .disaster-toast-head,
+.disaster-toast-banner.monsoon .disaster-toast-meta {
+  color: #1f4469;
+}
+
+.disaster-toast-banner.solar_storm {
+  border-color: #59328a;
+  background: linear-gradient(180deg, rgba(246, 238, 255, 0.97) 0%, rgba(222, 206, 246, 0.97) 100%);
+}
+
+.disaster-toast-banner.solar_storm .disaster-toast-head,
+.disaster-toast-banner.solar_storm .disaster-toast-meta {
+  color: #3e1f68;
+}
+
+.disaster-toast-banner.plague {
+  border-color: #4e6936;
+  background: linear-gradient(180deg, rgba(240, 246, 232, 0.97) 0%, rgba(214, 228, 198, 0.97) 100%);
+}
+
+.disaster-toast-banner.plague .disaster-toast-head,
+.disaster-toast-banner.plague .disaster-toast-meta {
+  color: #2f451e;
+}
+
+.disaster-toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3.5px;
+  background: rgba(60, 38, 20, 0.14);
+}
+
+.disaster-toast-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: rgba(143, 34, 34, 0.72);
+  transform-origin: left center;
+  animation-name: toast-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.disaster-toast-banner.tone-era .disaster-toast-progress-fill {
+  background: #c78c20;
+}
+
+.disaster-toast-banner.tone-death .disaster-toast-progress-fill {
+  background: #6b5844;
+}
+
+@keyframes toast-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+

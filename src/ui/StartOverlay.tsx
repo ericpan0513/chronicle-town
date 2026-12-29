@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RANDOM_CITY_NAMES } from '../data/eras';
-import { LEGACY_TAG_DEFS } from '../data/figures';
+import { FIGURES, LEGACY_TAG_DEFS } from '../data/figures';
 import { DYNASTY_PERKS } from '../data/legacies';
 import type { LegacyTagId, MetaSave } from '../engine/types';
 
@@ -85,7 +85,7 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
             首局尚無思想石碑——完成第一局後，遇過的名人思想就能帶進新局主動佈局組合！
           </div>
         ) : (
-          <div className="slot-grid">
+          <div className="slot-grid scrollable">
             <button
               type="button"
               className={`slot-pick-btn ${selectedTag === null ? 'selected' : ''}`}
@@ -94,7 +94,7 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
               <strong style={{ fontSize: 12.5 }}>不帶石碑</strong>
               <span style={{ fontSize: 10.5, color: '#6b5239' }}>純粹白手起家</span>
             </button>
-            {meta.unlockedLegacyTags.slice(0, 5).map((tagId) => {
+            {meta.unlockedLegacyTags.map((tagId) => {
               const t = LEGACY_TAG_DEFS[tagId];
               if (!t) return null;
               return (
@@ -155,7 +155,7 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
 
         {meta.runsCompleted > 0 && (
           <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11.5, color: '#6b5239' }}>
-            已寫下 {meta.runsCompleted} 本歪史 · 遇見 {meta.seenFigureIds.length}/28 位名人 · 最高分 {meta.bestScore}
+            已寫下 {meta.runsCompleted} 本歪史 · 遇見 {meta.seenFigureIds.length}/{FIGURES.length} 位名人 · 最高分 {meta.bestScore}
           </div>
         )}
       </div>

@@ -31,7 +31,20 @@ export function CodexDrawer({
 
   return (
     <div className="modal-backdrop sheet-align" onClick={onClose}>
-      <div className="parchment-sheet" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="parchment-sheet"
+        role="dialog"
+        aria-label={
+          mode === 'figures'
+            ? '城內歷史名人'
+            : mode === 'codex'
+              ? '歪史圖鑑'
+              : mode === 'chronicle'
+                ? '編年史全紀錄'
+                : '快速指南'
+        }
+        onClick={(e) => e.stopPropagation()}
+      >
         {mode === 'figures' && (
           <>
             <h3 className="modal-title">
@@ -249,16 +262,16 @@ export function CodexDrawer({
               </button>
             </h3>
             <div className="item-card">
-              <strong>1. 紅蠟封招募：</strong>點擊右下角紅蠟封把歷史人物放上 7×7 紙藝小島，他們會自己蓋房子、交朋友或當宿敵！
+              <strong>1. 紅蠟封招募：</strong>點擊右下角紅蠟封把歷史人物放上 9×9 紙藝小島，他們會自己蓋房子、主動靠近有緣人交友或結怨！
             </div>
             <div className="item-card">
-              <strong>2. 跨時代錯置：</strong>石器時代抽到馬斯克或愛因斯坦？他們會土法煉鋼造超前奇物狂飆科技，但也可能被當巫師！
+              <strong>2. 雙人對戲與點擊聚焦：</strong>島上名人會觸發即時雙人對戲與政局辯論，並提供封頂的「盟友／師徒／宿敵」協同加成；直接點擊人物即可高亮關係弧線，點擊關係標籤還能一鍵跳轉！
             </div>
             <div className="item-card">
-              <strong>3. 壽命與思想傳承：</strong>每個人都會老死！有收徒會把「思想標籤」傳給徒弟跨代接力；沒徒弟則化為島邊永久遺碑。
+              <strong>3. 動態天災與搶救：</strong>依時代與建築結構觸發 9 種動態天災（走水、洪患、乾旱、蝗災、強震、黑斑疫、火山冬、煙霾、卡靈頓磁暴），對應名將／專家或國策可減損 60% 並保住建築；每時代最多 1 次大災變抉擇！
             </div>
             <div className="item-card">
-              <strong>4. 歪史大事件：</strong>湊齊唐玄宗＋安祿山、路易十六＋羅伯斯比爾，或在低安定下觸發歪史變體——危機也是翻轉政體與衝圖鑑的跳板！
+              <strong>4. 壽命傳承與歪史大事件：</strong>有收徒會把「思想標籤」跨代接力，沒徒弟則化為遺碑；湊齊名臣宿敵更會點燃經典大事件與隱藏結局。
             </div>
           </>
         )}

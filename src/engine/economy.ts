@@ -3,6 +3,7 @@ import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { computeGovernanceModifiers } from './governance';
 import { evaluateEraMismatch, type MismatchEvaluation } from './mismatch';
+import { computeRelationSynergies, type RelationSynergySummary } from './relations';
 import { getWonderRelayMultiplier } from './relay';
 import type { CityState, EraId } from './types';
 
@@ -65,6 +66,8 @@ export interface YearlyEconomyBreakdown {
   // Draft multiplier
   scarDraftMult: number;
   combinedDraftMult: number;
+  // Capped B2 relation synergies
+  relationSynergy: RelationSynergySummary;
   // Per-figure yearly contribution score for simulation
   figureContributions: Record<string, number>;
 }
@@ -135,13 +138,12 @@ export function computeYearlyEconomyBreakdown(
     rawStab += (tDef.statBonus.stability ?? 0) * 0.1;
   }
 
-  // Living rivals boost military alertness slightly while straining stability
-  const livingUids = new Set(living.map((f) => f.uid));
-  const activeRivals = state.relations.filter(
-    (r) => r.type === 'rival' && livingUids.has(r.aUid) && livingUids.has(r.bUid),
-  ).length;
-  rawStab -= activeRivals * 0.25;
-  rawMil += activeRivals * 0.14;
+  // Capped B2 live relation synergies (allies, mentors, rivals)
+  const relationSynergy = computeRelationSynergies(state);
+  rawTech += relationSynergy.techDelta;
+  rawPros += relationSynergy.prosperityDelta;
+  rawMil += relationSynergy.militaryDelta;
+  rawStab += relationSynergy.stabilityDelta;
 
   // Institutional governance modifiers
   const gov = computeGovernanceModifiers(state);
@@ -269,6 +271,7 @@ export function computeYearlyEconomyBreakdown(
     netStability,
     scarDraftMult,
     combinedDraftMult,
+    relationSynergy,
     figureContributions,
   };
 }

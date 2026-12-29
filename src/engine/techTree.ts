@@ -2,6 +2,7 @@ import { FIGURE_MAP } from '../data/figures';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { TECH_NODE_MAP, TECH_NODES } from '../data/techTree';
 import { computeGovernanceModifiers } from './governance';
+import { computeRelationSynergies } from './relations';
 import type { CityState, EraId, LogEntry, TechNodeDef, TechNodeId } from './types';
 
 export type TechNodeStatus = 'unlocked' | 'researching' | 'waiting_conditions' | 'locked';
@@ -108,6 +109,7 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
   // Apply active ethos (civTags) and policies research speed delta (clamped [-0.25, +0.40])
   const gov = computeGovernanceModifiers(state);
   bonus += gov.techTreeSpeedDelta;
+  bonus += computeRelationSynergies(state).techTreeSpeedBonus;
 
   // Apply active historical scar research drag (e.g. cultural_rupture) & upside node boosts (e.g. plague_shadow -> public health)
   let scarSpeedMult = 1.0;

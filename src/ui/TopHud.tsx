@@ -12,6 +12,7 @@ interface TopHudProps {
   onOpenHelp: () => void;
   onOpenTechTree: () => void;
   onOpenGovernance: () => void;
+  onOpenFigures: () => void;
 }
 
 function renderDeltaChip(val: number, suffix?: string) {
@@ -41,6 +42,7 @@ export function TopHud({
   onOpenHelp,
   onOpenTechTree,
   onOpenGovernance,
+  onOpenFigures,
 }: TopHudProps) {
   const eraDef = getEraDef(state.era);
   const progressPct = Math.round(getEraProgressRatio(state) * 100);
@@ -162,19 +164,25 @@ export function TopHud({
           <span className="stat-chip-value">{Math.floor(state.stats.stability)}</span>
           {renderDeltaChip(economy.netStability)}
         </button>
-        <div className="stat-chip">
+        <button
+          type="button"
+          className="stat-chip clickable"
+          onClick={onOpenFigures}
+          title="點擊查看島上名人列表"
+        >
           <span className="stat-chip-label">👥名人</span>
           <span className="stat-chip-value">
             {livingCount}/{eraDef.popCap}
           </span>
           <span className="stat-chip-delta flat">敗績{state.raidDefeats ?? 0}/3</span>
-        </div>
+        </button>
       </div>
 
       {warning && (
-        <div
-          className={`raid-beacon-bar ${warningUnderpowered ? 'urgent' : 'ready'}`}
-          role="status"
+        <button
+          type="button"
+          className={`raid-beacon-bar clickable ${warningUnderpowered ? 'urgent' : 'ready'}`}
+          onClick={onOpenGovernance}
           aria-live="polite"
         >
           <span>
@@ -182,9 +190,9 @@ export function TopHud({
             {Math.floor(state.stats.military)}）
           </span>
           <span className="raid-beacon-eta">
-            {warningDueNow ? '兵臨城下！' : `${warningYearsLeft}年後抵達`}
+            {warningDueNow ? '兵臨城下！' : `${warningYearsLeft}年後抵達`} ↗
           </span>
-        </div>
+        </button>
       )}
     </header>
   );

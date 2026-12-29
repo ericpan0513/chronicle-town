@@ -73,8 +73,8 @@ describe('v3.0 Liberated Relations & Resentment Engine', () => {
     expect(res.logs.some((l) => l.text.includes('反目'))).toBe(true);
   });
 
-  it('resolves generic probabilistic gamble outcomes (kills, activeTechBoost, setRelationType, toast) and enforces 3-scar cap & 7-year cooldown', () => {
-    expect(GLOBAL_EVENT_COOLDOWN_YEARS).toBe(7);
+  it('resolves generic probabilistic gamble outcomes (kills, activeTechBoost, setRelationType, toast) and enforces 3-scar cap & 8-year cooldown', () => {
+    expect(GLOBAL_EVENT_COOLDOWN_YEARS).toBe(8);
 
     const s = createInitialState({ rng: () => 0.5 });
     s.stats.tech = 10; // fire_and_tools researching

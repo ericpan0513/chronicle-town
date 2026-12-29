@@ -103,4 +103,33 @@ describe('MVP & v2.0 Data Catalog Integrity', () => {
       }
     }
   });
+
+  it('validates v4.0 pairScenes IDs and prevents generic templates from hardcoding absent figure names', async () => {
+    const {
+      ICONIC_PAIR_SCENES,
+      CRISIS_DEBATE_SCENES,
+      ARCHETYPE_SCENES,
+      FALLBACK_SCENES,
+    } = await import('../../data/pairScenes');
+
+    for (const s of ICONIC_PAIR_SCENES) {
+      expect(FIGURE_MAP[s.aId], `pairScene ${s.key} aId ${s.aId} missing`).toBeDefined();
+      expect(FIGURE_MAP[s.bId], `pairScene ${s.key} bId ${s.bId} missing`).toBeDefined();
+      expect(s.aId).not.toBe(s.bId);
+    }
+
+    const genericTexts: string[] = [
+      ...CRISIS_DEBATE_SCENES.flatMap((s) => [s.lineA, s.lineB]),
+      ...ARCHETYPE_SCENES.flatMap((s) => [s.lineA, s.lineB]),
+      ...Object.values(FALLBACK_SCENES).flatMap((s) => [s.lineA, s.lineB]),
+    ];
+    for (const text of genericTexts) {
+      for (const fig of FIGURES) {
+        expect(
+          text.includes(fig.name),
+          `Generic pairScene text "${text}" hardcodes absent figure "${fig.name}"`,
+        ).toBe(false);
+      }
+    }
+  });
 });

@@ -29,7 +29,7 @@ export function findBestApprentice(
   return undefined;
 }
 
-function arePersonalitiesConflicting(aId: string, bId: string): boolean {
+export function arePersonalitiesConflicting(aId: string, bId: string): boolean {
   const aDef = FIGURE_MAP[aId];
   const bDef = FIGURE_MAP[bId];
   if (!aDef || !bDef) return false;
@@ -200,3 +200,199 @@ export function updateRelations(
 
   return { newRelations, logs };
 }
+
+export interface RelationSynergySummary {
+  allyCount: number;
+  mentorCount: number;
+  rivalCount: number;
+  cappedAlly: number;
+  cappedMentor: number;
+  cappedRival: number;
+  techDelta: number;
+  prosperityDelta: number;
+  militaryDelta: number;
+  stabilityDelta: number;
+  techTreeSpeedBonus: number;
+}
+
+/**
+ * Computes capped live B2 relation synergies so economy remains balanced while relations matter.
+ * Caps: ally <= 3 (+0.28 pros / +0.10 stab each), mentor <= 2 (+0.30 tech / +4% tree speed each),
+ * rival <= 3 (+0.18 mil / +0.22 tech / -0.22 stab each).
+ */
+export function computeRelationSynergies(state: CityState): RelationSynergySummary {
+  const livingUids = new Set(state.figures.filter((f) => f.alive).map((f) => f.uid));
+  let allyCount = 0;
+  let mentorCount = 0;
+  let rivalCount = 0;
+
+  for (const r of state.relations) {
+    if (!livingUids.has(r.aUid) || !livingUids.has(r.bUid)) continue;
+    if (r.type === 'ally') allyCount += 1;
+    else if (r.type === 'mentor') mentorCount += 1;
+    else if (r.type === 'rival') rivalCount += 1;
+  }
+
+  const cappedAlly = Math.min(3, allyCount);
+  const cappedMentor = Math.min(2, mentorCount);
+  const cappedRival = Math.min(3, rivalCount);
+
+  return {
+    allyCount,
+    mentorCount,
+    rivalCount,
+    cappedAlly,
+    cappedMentor,
+    cappedRival,
+    techDelta: Number((cappedMentor * 0.3 + cappedRival * 0.22).toFixed(2)),
+    prosperityDelta: Number((cappedAlly * 0.28).toFixed(2)),
+    militaryDelta: Number((cappedRival * 0.18).toFixed(2)),
+    stabilityDelta: Number((cappedAlly * 0.1 - cappedRival * 0.22).toFixed(2)),
+    techTreeSpeedBonus: Math.min(0.08, Number((cappedMentor * 0.04).toFixed(2))),
+  };
+}
+
+export function moveWithSocialGravity(state: CityState, rng: RngFn, gridSize = 9): void {
+  const living = state.figures.filter((f) => f.alive);
+  if (living.length === 0) return;
+  const livingByUid = new Map(living.map((f) => [f.uid, f]));
+  const occupied = new Set(living.map((f) => `${f.gridX},${f.gridY}`));
+  const blockedBuildings = new Set(
+    state.buildings
+      .filter((b) => b.kind !== 'campfire')
+      .map((b) => `${b.gridX},${b.gridY}`),
+  );
+
+  const dirs: Array<[number, number]> = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+
+  for (const fig of living) {
+    if ((fig.sceneLockTicks ?? 0) > 0) continue;
+
+    // Pick strongest living relational partner to gravitate toward (adjacent 1-tile, no stacking)
+    const partners = state.relations
+      .filter((r) => r.aUid === fig.uid || r.bUid === fig.uid)
+      .map((r) => {
+        const otherUid = r.aUid === fig.uid ? r.bUid : r.aUid;
+        return { rel: r, other: livingByUid.get(otherUid) };
+      })
+      .filter((x): x is { rel: Relation; other: FigureInstance } => Boolean(x.other))
+      .sort((a, b) => b.rel.strength - a.rel.strength);
+
+    const targetPartner = partners[0]?.other;
+    const oldKey = `${fig.gridX},${fig.gridY}`;
+
+    let moved = false;
+    if (targetPartner) {
+      const dist = Math.abs(fig.gridX - targetPartner.gridX) + Math.abs(fig.gridY - targetPartner.gridY);
+      if (dist > 1 && rng() < 0.72) {
+        const candidates = dirs
+          .map(([dx, dy]) => ({ nx: fig.gridX + dx, ny: fig.gridY + dy }))
+          .filter(
+            ({ nx, ny }) =>
+              nx >= 0 &&
+              nx < gridSize &&
+              ny >= 0 &&
+              ny < gridSize &&
+              !occupied.has(`${nx},${ny}`),
+          )
+          .map((c) => ({
+            ...c,
+            nd: Math.abs(c.nx - targetPartner.gridX) + Math.abs(c.ny - targetPartner.gridY),
+            blocked: blockedBuildings.has(`${c.nx},${c.ny}`),
+          }))
+          .filter((c) => c.nd >= 1 && c.nd < dist)
+          .sort((a, b) => Number(a.blocked) - Number(b.blocked) || a.nd - b.nd);
+
+        if (candidates.length > 0) {
+          const best = candidates[0];
+          occupied.delete(oldKey);
+          fig.gridX = best.nx;
+          fig.gridY = best.ny;
+          fig.targetX = best.nx;
+          fig.targetY = best.ny;
+          occupied.add(`${best.nx},${best.ny}`);
+          moved = true;
+        }
+      }
+    }
+
+    if (!moved && rng() < 0.55) {
+      const candidates = dirs
+        .map(([dx, dy]) => ({ nx: fig.gridX + dx, ny: fig.gridY + dy }))
+        .filter(
+          ({ nx, ny }) =>
+            nx >= 0 &&
+            nx < gridSize &&
+            ny >= 0 &&
+            ny < gridSize &&
+            !occupied.has(`${nx},${ny}`),
+        );
+      if (candidates.length > 0) {
+        const open = candidates.filter((c) => !blockedBuildings.has(`${c.nx},${c.ny}`));
+        const pool = open.length > 0 ? open : candidates;
+        const pick = pool[Math.floor(rng() * pool.length)];
+        occupied.delete(oldKey);
+        fig.gridX = pick.nx;
+        fig.gridY = pick.ny;
+        fig.targetX = pick.nx;
+        fig.targetY = pick.ny;
+        occupied.add(`${pick.nx},${pick.ny}`);
+      }
+    }
+  }
+}
+
+export interface FigureRelationDetail {
+  rel: Relation;
+  partner: FigureInstance;
+  roleLabel: string;
+  effectText: string;
+  isLiving: boolean;
+}
+
+export function getFigureRelationSummary(
+  state: CityState,
+  figUid: string,
+): FigureRelationDetail[] {
+  const figByUid = new Map(state.figures.map((f) => [f.uid, f]));
+  const items: FigureRelationDetail[] = [];
+
+  for (const rel of state.relations) {
+    if (rel.aUid !== figUid && rel.bUid !== figUid) continue;
+    const otherUid = rel.aUid === figUid ? rel.bUid : rel.aUid;
+    const partner = figByUid.get(otherUid);
+    if (!partner) continue;
+
+    let roleLabel = '盟友';
+    let effectText = '繁榮+0.28 · 安定+0.10';
+    if (rel.type === 'mentor') {
+      if (rel.mentorUid === figUid) {
+        roleLabel = '門徒';
+      } else {
+        roleLabel = '師父';
+      }
+      effectText = '科技+0.30 · 研發+4%';
+    } else if (rel.type === 'rival') {
+      roleLabel = '宿敵';
+      effectText = '武+0.18 · 科+0.22 · 安-0.22';
+    }
+
+    items.push({
+      rel,
+      partner,
+      roleLabel,
+      effectText,
+      isLiving: partner.alive,
+    });
+  }
+
+  return items.sort(
+    (a, b) => Number(b.isLiving) - Number(a.isLiving) || b.rel.strength - a.rel.strength,
+  );
+}
+

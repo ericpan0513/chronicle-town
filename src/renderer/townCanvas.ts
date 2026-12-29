@@ -1,8 +1,30 @@
+import { sfx } from '../audio/sfx';
+import { FIGURE_MAP } from '../data/figures';
 import { getTargetVisibleCitizens } from '../engine/citizens';
-import { GRID_CENTER, GRID_SIZE, type CityState } from '../engine/types';
+import {
+  GRID_CENTER,
+  GRID_SIZE,
+  type ActiveToastBanner,
+  type CityState,
+  type FigureInstance,
+} from '../engine/types';
 import { drawBuilding } from './drawBuildings';
 import { drawPaperIsland } from './drawIsland';
-import { drawCitizenBubble, drawPaperStandee, drawSpeechBubble } from './drawStandee';
+import {
+  drawCitizenBubble,
+  drawPaperStandee,
+  drawSpeechBubble,
+  drawStaggeredBubble,
+  layoutDualBubbles,
+} from './drawStandee';
+import {
+  drawDeathOrb,
+  drawDisasterVfx,
+  drawFloatingDelta,
+  drawHeroRescueOverlay,
+  drawRelationArc,
+  drawScarAmbientVfx,
+} from './drawVfx';
 import {
   computeIsoViewport,
   gridToScreen,
@@ -32,6 +54,13 @@ interface CitizenAgent {
   phase: number;
 }
 
+interface DyingEntry {
+  fig: FigureInstance;
+  gx: number;
+  gy: number;
+  elapsed: number;
+}
+
 export class TownCanvasController {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
@@ -41,6 +70,7 @@ export class TownCanvasController {
   private lastTs = 0;
   private vp: IsoViewport = computeIsoViewport(390, 400, GRID_SIZE);
   private animPos = new Map<string, { x: number; y: number }>();
+  private dyingFigures = new Map<string, DyingEntry>();
   private popProgress = new Map<string, number>();
   private buildingEraMap = new Map<string, number>();
   private citizens: CitizenAgent[] = [];
@@ -49,6 +79,14 @@ export class TownCanvasController {
   private citizenBubbleCooldown = 3.5;
   private onInspect: ((hit: HitResult | null) => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
+
+  // Independent 60fps VFX & theatre choreography timers
+  private activeToast: ActiveToastBanner | null = null;
+  private bannerVisible = false;
+  private lastToastId: string | null = null;
+  private toastElapsed = 99;
+  private lastSceneId: string | null = null;
+  private sceneElapsed = 99;
 
   mount(canvas: HTMLCanvasElement, onInspect: (hit: HitResult | null) => void): void {
     this.canvas = canvas;
@@ -76,11 +114,58 @@ export class TownCanvasController {
     this.ctx = null;
   }
 
-  syncState(state: CityState, selectedId: string | null = null): void {
+  syncState(
+    state: CityState,
+    selectedId: string | null = null,
+    visibleToast: ActiveToastBanner | null = null,
+  ): void {
+    const prevState = this.state;
+
+    // Cleanly reset visual caches when starting a brand-new run (prevents phantom death orbs on Year 1)
+    if (prevState && state.year < prevState.year) {
+      this.animPos.clear();
+      this.dyingFigures.clear();
+      this.popProgress.clear();
+      this.buildingEraMap.clear();
+      this.activeToast = null;
+      this.bannerVisible = false;
+      this.lastToastId = null;
+      this.toastElapsed = 99;
+      this.lastSceneId = null;
+      this.sceneElapsed = 99;
+      this.citizenBubble = null;
+    }
+
     this.state = state;
     this.selectedId = selectedId;
+    this.bannerVisible = Boolean(visibleToast);
 
-    // Initialize anim positions for newly spawned figures
+    // Trigger toast VFX timer only when a brand-new toast arrives
+    const nextToast = visibleToast ?? state.activeToast ?? null;
+    if (nextToast && nextToast.id !== this.lastToastId) {
+      this.lastToastId = nextToast.id;
+      this.activeToast = nextToast;
+      this.toastElapsed = 0;
+      if (nextToast.heroRescue) {
+        sfx.playHeroRescue();
+      } else if (nextToast.effect) {
+        sfx.playDisasterSfx(nextToast.effect);
+      }
+    } else if (!visibleToast && this.toastElapsed >= 4.0) {
+      this.activeToast = null;
+    }
+
+    // Trigger B2 staggered dual-scene choreography when a new scene starts
+    const scene = state.activeInteraction ?? null;
+    if (scene && scene.id !== this.lastSceneId) {
+      this.lastSceneId = scene.id;
+      this.sceneElapsed = 0;
+      sfx.playInteractionChime(scene.mood);
+    } else if (!scene) {
+      this.lastSceneId = null;
+    }
+
+    // Initialize anim positions for newly spawned figures & stage 1.2s death fades
     const livingIds = new Set<string>();
     for (const f of state.figures) {
       if (!f.alive) continue;
@@ -89,8 +174,17 @@ export class TownCanvasController {
         this.animPos.set(f.uid, { x: f.gridX, y: f.gridY });
       }
     }
-    for (const key of this.animPos.keys()) {
-      if (!livingIds.has(key)) this.animPos.delete(key);
+    for (const key of [...this.animPos.keys()]) {
+      if (!livingIds.has(key)) {
+        const pos = this.animPos.get(key)!;
+        const deadFig =
+          state.figures.find((f) => f.uid === key) ??
+          prevState?.figures.find((f) => f.uid === key);
+        if (deadFig && !this.dyingFigures.has(key)) {
+          this.dyingFigures.set(key, { fig: deadFig, gx: pos.x, gy: pos.y, elapsed: 0 });
+        }
+        this.animPos.delete(key);
+      }
     }
 
     // Track pop-up spring animation & wave-staggered era renovation per building!
@@ -255,6 +349,9 @@ export class TownCanvasController {
     const sx = ev.clientX - rect.left;
     const sy = ev.clientY - rect.top;
     const hit = hitTestEntity(sx, sy, this.state, this.vp, this.animPos);
+    if (hit?.type === 'figure') {
+      sfx.playFocusPing();
+    }
     this.onInspect(hit);
   };
 
@@ -270,13 +367,43 @@ export class TownCanvasController {
     const state = this.state;
     if (!ctx || !state) return;
 
+    // Advance independent 60fps VFX & theatre timers
+    this.toastElapsed += dt;
+    this.sceneElapsed += dt;
+    for (const [uid, entry] of [...this.dyingFigures.entries()]) {
+      entry.elapsed += dt;
+      if (entry.elapsed >= 1.2) {
+        this.dyingFigures.delete(uid);
+      }
+    }
+
     const { width, height } = this.vp;
     drawAntiqueMapDesk(ctx, width, height, state.era);
+
+    // Canvas-only quake micro-shake (never shakes DOM text banners!)
+    const shaking = this.activeToast?.effect === 'quake' && this.toastElapsed < 1.0;
+    ctx.save();
+    if (shaking) {
+      const amp = 1 - this.toastElapsed;
+      ctx.translate(
+        Math.round(Math.sin(timeSec * 52) * 3.2 * amp),
+        Math.round(Math.cos(timeSec * 44) * 2.0 * amp),
+      );
+    }
+
     drawPaperIsland(ctx, state, this.vp, timeSec);
+    drawScarAmbientVfx(
+      ctx,
+      (state.activeScars ?? []).map((s) => s.id),
+      timeSec,
+      this.vp,
+    );
 
     // Smooth figure walking interpolation
+    const livingByUid = new Map<string, FigureInstance>();
     for (const f of state.figures) {
       if (!f.alive) continue;
+      livingByUid.set(f.uid, f);
       const cur = this.animPos.get(f.uid) ?? { x: f.gridX, y: f.gridY };
       const lerp = Math.min(1, dt * 2.2);
       cur.x += (f.gridX - cur.x) * lerp;
@@ -295,11 +422,22 @@ export class TownCanvasController {
       }
     }
 
+    // Tap-to-Focus relation network set
+    let focusUids: Set<string> | null = null;
+    if (this.selectedId && livingByUid.has(this.selectedId)) {
+      focusUids = new Set([this.selectedId]);
+      for (const r of state.relations) {
+        if (r.aUid === this.selectedId && livingByUid.has(r.bUid)) focusUids.add(r.bUid);
+        if (r.bUid === this.selectedId && livingByUid.has(r.aUid)) focusUids.add(r.aUid);
+      }
+    }
+
     // Painter's algorithm depth sort (buildings + citizens + legends interleaved by gx + gy)
     type DrawItem =
       | { depth: number; kind: 'building'; b: CityState['buildings'][number] }
       | { depth: number; kind: 'citizen'; c: CitizenAgent }
-      | { depth: number; kind: 'figure'; f: CityState['figures'][number]; gx: number; gy: number };
+      | { depth: number; kind: 'figure'; f: FigureInstance; gx: number; gy: number }
+      | { depth: number; kind: 'dying'; entry: DyingEntry };
 
     const items: DrawItem[] = [];
     for (const b of state.buildings) {
@@ -308,10 +446,12 @@ export class TownCanvasController {
     for (const c of this.citizens) {
       items.push({ depth: c.x + c.y + 0.02, kind: 'citizen', c });
     }
-    for (const f of state.figures) {
-      if (!f.alive) continue;
+    for (const f of livingByUid.values()) {
       const pos = this.animPos.get(f.uid) ?? { x: f.gridX, y: f.gridY };
       items.push({ depth: pos.x + pos.y + 0.06, kind: 'figure', f, gx: pos.x, gy: pos.y });
+    }
+    for (const entry of this.dyingFigures.values()) {
+      items.push({ depth: entry.gx + entry.gy + 0.05, kind: 'dying', entry });
     }
     items.sort((a, b) => a.depth - b.depth);
 
@@ -344,21 +484,40 @@ export class TownCanvasController {
           superstitious,
         });
         ctx.save();
+        if (focusUids) ctx.globalAlpha = 0.42;
         ctx.translate(Math.round(pt.x), Math.round(pt.y));
         ctx.scale(citizenScale, citizenScale);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(sprite, -10, -25, CITIZEN_SPRITE_W, CITIZEN_SPRITE_H);
         ctx.restore();
 
-        if (this.citizenBubble && this.citizenBubble.citizenId === item.c.id) {
+        if (!focusUids && this.citizenBubble && this.citizenBubble.citizenId === item.c.id) {
           pendingCitizenBubble = {
             x: pt.x,
             y: pt.y - 25 * citizenScale,
             text: this.citizenBubble.text,
           };
         }
+      } else if (item.kind === 'dying') {
+        const pt = gridToScreen(item.entry.gx, item.entry.gy, this.vp);
+        const fadeAlpha = Math.max(0, 1 - item.entry.elapsed / 0.9);
+        if (fadeAlpha > 0.02) {
+          drawPaperStandee(
+            ctx,
+            item.entry.fig,
+            pt.x,
+            pt.y,
+            spriteScale,
+            timeSec,
+            false,
+            false,
+            fadeAlpha,
+          );
+        }
+        drawDeathOrb(ctx, pt.x, pt.y, item.entry.elapsed / 1.2);
       } else {
         const pt = gridToScreen(item.gx, item.gy, this.vp);
+        const alpha = focusUids && !focusUids.has(item.f.uid) ? 0.42 : 1;
         drawPaperStandee(
           ctx,
           item.f,
@@ -368,6 +527,7 @@ export class TownCanvasController {
           timeSec,
           this.selectedId === item.f.uid,
           state.electedLeaderUid === item.f.uid,
+          alpha,
         );
         if (item.f.activeBubble && item.f.bubbleTimer > 0) {
           activeBubbles.push({
@@ -379,13 +539,167 @@ export class TownCanvasController {
       }
     }
 
-    // Draw up to 2 non-overlapping historical legend speech bubbles on top
+    // Subtle warm spotlight vignette when Tap-to-Focus is active
+    if (focusUids) {
+      ctx.fillStyle = 'rgba(46, 30, 16, 0.14)';
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Relation arcs (Tap-to-Focus network takes priority over active dual scene arc)
+    const scene = state.activeInteraction ?? null;
+    if (focusUids && this.selectedId) {
+      const selPos = this.animPos.get(this.selectedId);
+      if (selPos) {
+        const selPt = gridToScreen(selPos.x, selPos.y, this.vp);
+        for (const r of state.relations) {
+          if (r.aUid !== this.selectedId && r.bUid !== this.selectedId) continue;
+          const otherUid = r.aUid === this.selectedId ? r.bUid : r.aUid;
+          if (!livingByUid.has(otherUid)) continue;
+          const oPos = this.animPos.get(otherUid);
+          if (!oPos) continue;
+          const oPt = gridToScreen(oPos.x, oPos.y, this.vp);
+          const roleLabel =
+            r.type === 'ally'
+              ? '盟友'
+              : r.type === 'rival'
+                ? '宿敵'
+                : r.mentorUid === this.selectedId
+                  ? '門徒'
+                  : '師父';
+          drawRelationArc(
+            ctx,
+            selPt.x,
+            selPt.y,
+            oPt.x,
+            oPt.y,
+            r.type,
+            r.mentorUid === this.selectedId,
+            timeSec,
+            true,
+            roleLabel,
+          );
+        }
+      }
+    } else if (
+      scene &&
+      this.sceneElapsed < 4.8 &&
+      livingByUid.has(scene.aUid) &&
+      livingByUid.has(scene.bUid)
+    ) {
+      const posA = this.animPos.get(scene.aUid);
+      const posB = this.animPos.get(scene.bUid);
+      if (posA && posB) {
+        const aPt = gridToScreen(posA.x, posA.y, this.vp);
+        const bPt = gridToScreen(posB.x, posB.y, this.vp);
+        drawRelationArc(ctx, aPt.x, aPt.y, bPt.x, bPt.y, scene.mood, true, timeSec, true);
+      }
+    }
+
+    // Active disaster VFX & hero rescue overlay (3.8s / 3.5s)
+    if (this.activeToast?.effect && this.toastElapsed < 3.8) {
+      drawDisasterVfx(
+        ctx,
+        this.activeToast.effect,
+        this.toastElapsed / 3.8,
+        timeSec,
+        this.vp,
+        this.activeToast.targetTile,
+      );
+    }
+    if (this.activeToast?.heroRescue && this.toastElapsed < 3.5) {
+      const hr = this.activeToast.heroRescue;
+      const heroPos = this.animPos.get(hr.figureUid);
+      let hx = width * 0.5;
+      let hy = height * 0.5;
+      if (heroPos) {
+        const pt = gridToScreen(heroPos.x, heroPos.y, this.vp);
+        hx = pt.x;
+        hy = pt.y;
+      } else if (this.activeToast.targetTile) {
+        const pt = gridToScreen(
+          this.activeToast.targetTile.gx,
+          this.activeToast.targetTile.gy,
+          this.vp,
+        );
+        hx = pt.x;
+        hy = pt.y;
+      }
+      drawHeroRescueOverlay(ctx, hx, hy, hr.icon, hr.badgeText, this.toastElapsed / 3.5);
+    }
+
+    ctx.restore();
+
+    // Bubbles (drawn unshaken for razor readability!)
+    const hasActiveToast = this.bannerVisible;
+    const safeTop = hasActiveToast ? 82 : 10;
+
+    const showDualScene =
+      !focusUids &&
+      scene &&
+      this.sceneElapsed < 4.6 &&
+      livingByUid.has(scene.aUid) &&
+      livingByUid.has(scene.bUid);
+
+    if (showDualScene && scene) {
+      const figA = livingByUid.get(scene.aUid)!;
+      const figB = livingByUid.get(scene.bUid)!;
+      const posA = this.animPos.get(scene.aUid) ?? { x: figA.gridX, y: figA.gridY };
+      const posB = this.animPos.get(scene.bUid) ?? { x: figB.gridX, y: figB.gridY };
+      const aPt = gridToScreen(posA.x, posA.y, this.vp);
+      const bPt = gridToScreen(posB.x, posB.y, this.vp);
+
+      const { a, b } = layoutDualBubbles(
+        ctx,
+        scene.lineA,
+        aPt.x,
+        aPt.y,
+        scene.lineB,
+        bPt.x,
+        bPt.y,
+        width,
+        height,
+        hasActiveToast,
+      );
+
+      const t = this.sceneElapsed;
+      const fadeOut = t > 4.1 ? Math.max(0, (4.6 - t) / 0.5) : 1;
+      const alphaA = Math.min(1, t / 0.25) * fadeOut;
+      const alphaB = t < 1.1 ? 0 : Math.min(1, (t - 1.1) / 0.25) * fadeOut;
+
+      drawStaggeredBubble(
+        ctx,
+        a,
+        '①',
+        FIGURE_MAP[figA.figureId]?.visual.robeColor ?? '#8b5e3c',
+        alphaA,
+      );
+      drawStaggeredBubble(
+        ctx,
+        b,
+        '②',
+        FIGURE_MAP[figB.figureId]?.visual.robeColor ?? '#4a6b8a',
+        alphaB,
+      );
+
+      if (scene.deltaLabel && t >= 2.2 && t <= 4.2) {
+        drawFloatingDelta(
+          ctx,
+          (aPt.x + bPt.x) * 0.5,
+          Math.min(aPt.y, bPt.y) - 34,
+          scene.deltaLabel,
+          (t - 2.2) / 2.0,
+        );
+      }
+      return;
+    }
+
+    // Draw up to 2 non-overlapping casual legend speech bubbles on top
     const drawnBubbles: Array<{ x: number; y: number }> = [];
     for (const b of activeBubbles) {
       if (drawnBubbles.length >= 2) break;
       const overlaps = drawnBubbles.some((d) => Math.hypot(d.x - b.x, d.y - b.y) < 75);
       if (overlaps) continue;
-      drawSpeechBubble(ctx, b.text, b.x, b.y, width);
+      drawSpeechBubble(ctx, b.text, b.x, b.y, width, safeTop);
       drawnBubbles.push({ x: b.x, y: b.y });
     }
 

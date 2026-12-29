@@ -162,9 +162,9 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     addLiving(state, 'shennong');
     state.activeEvent = buildEventModal(state, jiaozi, state.figures);
 
-    // Resolving an event starts a 7-year global breathing window in v3.0
+    // Resolving an event starts an 8-year global breathing window in v4.0
     state = applyEventChoice(state, 'silver_reserve_cap', () => 0.5);
-    expect(state.eventCooldowns.__global).toBe(7);
+    expect(state.eventCooldowns.__global).toBe(8);
     expect(checkAndTriggerEvents(state, () => 0.001)).toBeNull();
 
     // After ticking 12 years, regular events become eligible again
@@ -226,22 +226,21 @@ describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerang
     expect(checkAndTriggerEvents(coupState, () => 0.01)?.eventId).not.toBe('emergent_warlord_coup');
   });
 
-  it('delivers toastOnly environmental disasters (earthquake) as non-blocking banners instead of modal popups', () => {
+  it('delivers dynamic A2 environmental disasters as non-blocking banners instead of modal popups', () => {
     let state = createInitialState({ rng: () => 0.5 });
     state.year = 30;
     state.stats.prosperity = 50;
     state.stats.stability = 70;
     addLiving(state, 'confucius');
-    // Force only meteor_earthquake to be eligible in negative pool by setting cooldown on early_famine_drought
-    state.eventCooldowns.early_famine_drought = 99;
 
+    // rng=0.01 triggers A2 non-blocking toast disaster while eraCataclysmUsed[1]=true ensures toast path
+    state.eraCataclysmUsed = { 1: true };
     state = tickYear(state, () => 0.01);
     expect(state.activeEvent).toBeNull();
-    expect(state.activeToast?.eventId).toBe('meteor_earthquake');
-    expect(state.activeToast?.effect).toBe('quake');
+    expect(state.activeToast?.eventId.startsWith('disaster_')).toBe(true);
+    expect(state.activeToast?.tone).toBe('disaster');
+    expect(state.activeToast?.effect).toBeDefined();
     expect(state.stats.prosperity).toBeLessThan(50);
-    // Toast-only earthquake also inflicts the 6-year quake_ruins dual-edged scar
-    expect(state.activeScars.some((s) => s.id === 'quake_ruins')).toBe(true);
   });
 
   it('inflicts dual-edged historical scars with upside+penalty, enforces max-2 cap, and heals 2x faster with matching specialists', () => {

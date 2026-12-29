@@ -1,6 +1,7 @@
-import type { ActiveEventModal, EndingOffer } from '../engine/types';
+import type { ActiveEventModal, CityState, EndingOffer } from '../engine/types';
 
 interface EventModalProps {
+  state: CityState;
   event: ActiveEventModal | null;
   endingOffer: EndingOffer | null;
   onChooseEvent: (choiceId: string) => void;
@@ -8,6 +9,7 @@ interface EventModalProps {
 }
 
 export function EventModal({
+  state,
   event,
   endingOffer,
   onChooseEvent,
@@ -30,6 +32,13 @@ export function EventModal({
               {event.unavoidable ? '無力回天' : isDanger ? '災厄' : event.rarity}
             </span>
           </h2>
+
+          <div className="modal-stats-ribbon" aria-label="當前城市數值">
+            <span>⚙️{Math.floor(state.stats.tech)}</span>
+            <span>🪙{Math.floor(state.stats.prosperity)}</span>
+            <span>⚔️{Math.floor(state.stats.military)}</span>
+            <span>⚖️{Math.floor(state.stats.stability)}</span>
+          </div>
 
           {event.actorNames.length > 0 && (
             <p className="modal-subtitle">

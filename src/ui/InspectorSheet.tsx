@@ -1,8 +1,9 @@
 import { getEraDef } from '../data/eras';
 import { WONDER_MAP } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { getFigureRelationSummary } from '../engine/relations';
 import { getWonderRelayMultiplier } from '../engine/relay';
-import type { CityState } from '../engine/types';
+import type { BuildingKind, CityState } from '../engine/types';
 import type { HitResult } from '../renderer/isoMath';
 import { PixelPortrait } from './PixelPortrait';
 
@@ -10,9 +11,18 @@ interface InspectorSheetProps {
   state: CityState;
   target: HitResult | null;
   onClose: () => void;
+  onSelectFigure?: (uid: string) => void;
 }
 
-export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) {
+const BUILDING_YIELD_HINT: Record<Exclude<BuildingKind, 'campfire' | 'wonder'>, { yield: string; risk: string }> = {
+  housing: { yield: '提升人口承載氛圍', risk: '易招走水、洪患、乾旱、蝗災與煙霾' },
+  workshop: { yield: '每年科技 +0.34', risk: '易招走水、強震、煙霾與卡靈頓磁暴' },
+  market: { yield: '每年繁榮 +0.42', risk: '易招洪患、乾旱、蝗災與黑斑疫潮' },
+  barracks: { yield: '每年武力 +0.60', risk: '易受強震波及' },
+  academy: { yield: '每年安定 +0.25', risk: '易受強震與卡靈頓磁暴波及' },
+};
+
+export function InspectorSheet({ state, target, onClose, onSelectFigure }: InspectorSheetProps) {
   if (!target) return null;
 
   if (target.type === 'figure') {
@@ -27,22 +37,12 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
       ? 100
       : Math.max(0, Math.min(100, Math.round(((fig.maxLifespan - fig.age) / fig.maxLifespan) * 100)));
     const isElder = !fig.immortal && fig.maxLifespan - fig.age <= 12;
-
-    const figRels = state.relations
-      .filter((r) => r.aUid === fig.uid || r.bUid === fig.uid)
-      .map((r) => {
-        const otherUid = r.aUid === fig.uid ? r.bUid : r.aUid;
-        const other = state.figures.find((x) => x.uid === otherUid);
-        let label = '盟友';
-        if (r.type === 'rival') label = '宿敵';
-        else if (r.type === 'mentor') label = r.mentorUid === fig.uid ? '門徒' : '師父';
-        return { id: r.id, label, otherName: other?.name ?? '故人', alive: other?.alive ?? false };
-      });
+    const relItems = getFigureRelationSummary(state, fig.uid);
 
     return (
-      <div className="modal-backdrop sheet-align" onClick={onClose}>
+      <div className="modal-backdrop sheet-align inspector-focus" onClick={onClose}>
         <div
-          className="parchment-sheet"
+          className="parchment-sheet inspector-sheet-compact"
           role="dialog"
           aria-label={fig.name}
           onClick={(e) => e.stopPropagation()}
@@ -62,11 +62,11 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
                   關閉
                 </button>
               </h3>
-              <div style={{ fontSize: 12, color: '#6b5239', fontWeight: 700 }}>
+              <div style={{ fontSize: 11.5, color: '#6b5239', fontWeight: 700 }}>
                 {def?.title} · 原生{def ? getEraDef(def.nativeEra).shortName : ''}
               </div>
               {def && (
-                <div style={{ fontSize: 11.5, color: '#4d3722', marginTop: 3, lineHeight: 1.35 }}>
+                <div style={{ fontSize: 11.5, color: '#4d3722', marginTop: 2, lineHeight: 1.32 }}>
                   {def.shortBio}
                 </div>
               )}
@@ -75,34 +75,34 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
                   style={{
                     marginTop: 4,
                     display: 'inline-block',
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: 800,
                     color: '#7a4d08',
                     background: '#fff3c4',
                     border: '1px solid #d49d2a',
                     borderRadius: 6,
-                    padding: '2px 7px',
+                    padding: '2px 6px',
                   }}
                 >
-                  🏅 現任民選領袖（安定 +0.25/年 · 研發 +8% · 繁榮 +6%）
+                  🏅 民選領袖（安+0.25 · 研+8% · 繁+6%）
                 </div>
               )}
             </div>
           </div>
 
           {fig.activeBubble && (
-            <div className="chronicle-box" style={{ marginBottom: 8 }}>
+            <div className="chronicle-box" style={{ marginBottom: 6, padding: '6px 10px', fontSize: 12 }}>
               💬 「{fig.activeBubble}」
             </div>
           )}
 
-          <div style={{ fontSize: 12.5, marginBottom: 6 }}>
-            <strong>壽命狀態：</strong>
+          <div style={{ fontSize: 12, marginBottom: 4 }}>
+            <strong>壽命：</strong>
             {fig.immortal
-              ? `✨ 長生不老（已高齡 ${fig.age} 歲）`
-              : `${fig.age} / ${fig.maxLifespan} 歲${isElder ? '（晚年將至，快收徒接棒！）' : ''}`}
+              ? `✨ 長生不老（${fig.age} 歲）`
+              : `${fig.age} / ${fig.maxLifespan} 歲${isElder ? '（晚年將至）' : ''}`}
           </div>
-          <div className="lifespan-bar">
+          <div className="lifespan-bar" style={{ marginBottom: 7 }}>
             <div
               className={`lifespan-fill ${isElder ? 'elder' : ''}`}
               style={{ width: `${lifePct}%` }}
@@ -110,41 +110,58 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
           </div>
 
           {eraGap >= 2 && def && (
-            <div className="item-card" style={{ borderColor: '#c96a2b', background: '#fef0e1' }}>
-              ⚡ <strong>跨時代降維中（超前 {eraGap} 時代）</strong>：正在折騰「{def.downgradedInvention}」，科技產出 ×1.45！
+            <div className="item-card" style={{ borderColor: '#c96a2b', background: '#fef0e1', fontSize: 11.5 }}>
+              ⚡ <strong>跨時代降維（+{eraGap}）</strong>：正在折騰「{def.downgradedInvention}」，科技 ×1.45！
             </div>
           )}
           {eraGap <= -2 && (
-            <div className="item-card" style={{ borderColor: '#5c6e8c', background: '#eef3f8' }}>
+            <div className="item-card" style={{ borderColor: '#5c6e8c', background: '#eef3f8', fontSize: 11.5 }}>
               🌀 <strong>老祖宗文化衝擊</strong>：對現代紙島感到目瞪口呆。
             </div>
           )}
 
-          <div className="item-card">
+          <div className="item-card" style={{ fontSize: 11.5 }}>
             <div>
-              <strong>核心思想標籤：</strong>
+              <strong>思想：</strong>
               {nativeTag.icon} {nativeTag.name}（{nativeTag.shortBuff}）
             </div>
             {inheritedTag && (
-              <div style={{ marginTop: 4, color: '#8b2424', fontWeight: 700 }}>
-                🔥 <strong>跨代繼承衣缽：</strong>
-                {inheritedTag.icon} {inheritedTag.name}（承襲自 {fig.inheritedFromName}）
+              <div style={{ marginTop: 3, color: '#8b2424', fontWeight: 700 }}>
+                🔥 <strong>繼承：</strong>
+                {inheritedTag.icon} {inheritedTag.name}（自 {fig.inheritedFromName}）
               </div>
             )}
           </div>
 
-          <div className="item-card">
-            <strong>人際關係網：</strong>
-            {figRels.length === 0 ? (
+          <div className="item-card" style={{ fontSize: 11.5 }}>
+            <strong>人際關係與協同（點選跳轉在世人物）：</strong>
+            {relItems.length === 0 ? (
               <span style={{ color: '#6b5239' }}> 尚在四處串門子，等待遇見有緣人…</span>
             ) : (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                {figRels.map((r) => (
-                  <span key={r.id} className="civ-tag-badge">
-                    {r.label}：{r.otherName}
-                    {!r.alive ? '（故）' : ''}
-                  </span>
-                ))}
+                {relItems.map((item) => {
+                  const icon =
+                    item.rel.type === 'ally'
+                      ? '🤝'
+                      : item.rel.type === 'rival'
+                        ? '⚔️'
+                        : '📖';
+                  return (
+                    <button
+                      key={item.rel.id}
+                      type="button"
+                      className={`relation-jump-btn tone-${item.rel.type}`}
+                      disabled={!item.isLiving || !onSelectFigure}
+                      onClick={() => onSelectFigure?.(item.partner.uid)}
+                    >
+                      <span>
+                        {icon} {item.roleLabel}：{item.partner.name}
+                        {!item.isLiving ? '（故）' : ' ↗'}
+                      </span>
+                      <span className="rel-effect-sub">{item.effectText}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -159,9 +176,11 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
     const wDef = b.wonderId ? WONDER_MAP[b.wonderId] : null;
     const relayStage = b.relayStage ?? 1;
     const relayMultPct = Math.round(getWonderRelayMultiplier(b) * 100);
+    const metaInfo =
+      b.kind !== 'campfire' && b.kind !== 'wonder' ? BUILDING_YIELD_HINT[b.kind] : null;
     return (
-      <div className="modal-backdrop sheet-align" onClick={onClose}>
-        <div className="parchment-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-backdrop sheet-align inspector-focus" onClick={onClose}>
+        <div className="parchment-sheet inspector-sheet-compact" onClick={(e) => e.stopPropagation()}>
           <h3 className="modal-title">
             <span>{wDef ? '🏛️ 歷史奇觀' : '🏠 紙藝建築'}：{b.name}</span>
             <button type="button" className="secondary-btn" onClick={onClose}>
@@ -175,6 +194,11 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
               : `（${getEraDef(b.eraBuilt).name}）`}
             {b.builderName ? ` · 初代由 ${b.builderName} 奠基` : ''}
           </p>
+          {b.savedNote && (
+            <div className="building-saved-badge">
+              🛡️ {b.savedNote}
+            </div>
+          )}
           {wDef && relayStage >= 2 && (
             <div
               style={{
@@ -195,8 +219,15 @@ export function InspectorSheet({ state, target, onClose }: InspectorSheetProps) 
           <div className="item-card">
             {wDef
               ? wDef.description
-              : '由城中歷史人物自動修建的時代紙藝建築，隨時代演進自動翻頁升級！'}
+              : metaInfo
+                ? `產出：${metaInfo.yield}。隨時代自動翻頁升級！`
+                : '文明初始營火，象徵永不熄滅的火種。'}
           </div>
+          {metaInfo && (
+            <div className="item-card" style={{ borderColor: '#b8724a', background: '#fdf2e9', fontSize: 11.5 }}>
+              ⚠️ <strong>天災曝險：</strong>{metaInfo.risk}
+            </div>
+          )}
           {b.relayHistory && b.relayHistory.length > 0 && (
             <div className="item-card" style={{ borderColor: '#c99b3b', background: '#fdf7e3' }}>
               <strong>📜 跨代接力履歷：</strong>

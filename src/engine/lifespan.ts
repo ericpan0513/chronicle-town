@@ -69,6 +69,7 @@ export function crystallizeOrRelayLegacy(
     year: state.year,
     era: state.era,
     kind: 'death',
+    highlight: true,
     text: `史載：${dying.name}壽終正寢，島民為其立碑於岸畔，永留「${tagDef.name}」遺風。`,
   };
 }
