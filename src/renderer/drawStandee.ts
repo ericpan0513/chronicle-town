@@ -194,7 +194,7 @@ export function layoutDualBubbles(
   const measureBox = (raw: string) => {
     const lines = wrapBubbleLines(raw, 11, 22);
     const mw = Math.max(...lines.map((l) => ctx.measureText(l).width));
-    const w = Math.min(maxW, mw + 22);
+    const w = Math.min(maxW, mw + 26);
     const h = lines.length * 13.5 + 10;
     return { lines, w, h };
   };
@@ -227,17 +227,19 @@ export function layoutDualBubbles(
     lines: mB.lines,
   };
 
-  // Resolve AABB overlap cleanly on narrow 390px screens
+  // Resolve AABB overlap cleanly on narrow 390px screens (even when toast pins A to safeTop)
   const overlapX = boxA.bx < boxB.bx + boxB.w + 4 && boxA.bx + boxA.w + 4 > boxB.bx;
   const overlapY = boxA.by < boxB.by + boxB.h + 4 && boxA.by + boxA.h + 4 > boxB.by;
   if (overlapX && overlapY) {
-    // Push B down below actor B if space permits, else stack A higher
-    const belowB = byPt + 24;
+    const belowB = Math.max(byPt + 24, boxA.by + boxA.h + 6);
     if (belowB + boxB.h < canvasHeight - 10) {
       boxB.by = belowB;
       boxB.tailUp = true;
+    } else if (boxB.by - boxA.h - 8 >= safeTop) {
+      boxA.by = boxB.by - boxA.h - 8;
     } else {
-      boxA.by = Math.max(safeTop, boxB.by - boxA.h - 8);
+      boxB.by = Math.min(canvasHeight - boxB.h - 8, boxA.by + boxA.h + 6);
+      boxB.tailUp = true;
     }
   }
 
@@ -297,7 +299,8 @@ export function drawStaggeredBubble(
   ctx.textBaseline = 'middle';
   lines.forEach((line, idx) => {
     const startX = idx === 0 ? bx + 19 : bx + 9;
-    ctx.fillText(line, startX, by + 5 + 13.5 * (idx + 0.5));
+    const textMaxW = idx === 0 ? Math.max(20, w - 24) : Math.max(20, w - 14);
+    ctx.fillText(line, startX, by + 5 + 13.5 * (idx + 0.5), textMaxW);
   });
   ctx.restore();
 }
@@ -308,6 +311,7 @@ export function drawCitizenBubble(
   x: number,
   y: number,
   canvasWidth: number,
+  safeTop = 8,
 ): void {
   ctx.save();
   ctx.font = '600 9.5px "PingFang TC", "Noto Sans TC", sans-serif';
@@ -317,7 +321,7 @@ export function drawCitizenBubble(
   const w = ctx.measureText(display).width + padX * 2;
   const h = 18;
   const bx = Math.max(8, Math.min(canvasWidth - w - 8, x - w / 2));
-  const by = Math.max(8, y - h - 4);
+  const by = Math.max(safeTop, y - h - 4);
 
   ctx.fillStyle = 'rgba(255, 250, 238, 0.86)';
   ctx.strokeStyle = 'rgba(107, 82, 57, 0.55)';

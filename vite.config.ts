@@ -10,5 +10,20 @@ export default defineConfig({
   build: {
     target: 'es2020',
     assetsInlineLimit: isSingleFile ? 100000000 : 4096,
+    rollupOptions: isSingleFile
+      ? undefined
+      : {
+          output: {
+            manualChunks(id) {
+              if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+                return 'vendor-react';
+              }
+              if (id.includes('/src/data/')) {
+                return 'game-data';
+              }
+              return undefined;
+            },
+          },
+        },
   },
 });

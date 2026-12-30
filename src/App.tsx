@@ -13,10 +13,14 @@ import {
   tickYear,
 } from './engine/simulation';
 import {
+  clearActiveRun,
   isPersistableEventId,
+  loadActiveRun,
   loadMetaSave,
   recordRunToMeta,
+  saveActiveRun,
   saveMetaSave,
+  type SavedRunEnvelope,
 } from './engine/storage';
 import type { ActiveToastBanner, CityState, CivScarId, LegacyTagId, MetaSave } from './engine/types';
 import type { HitResult } from './renderer/isoMath';
@@ -28,6 +32,7 @@ import { EndingModal } from './ui/EndingModal';
 import { EventModal } from './ui/EventModal';
 import { GovernanceModal } from './ui/GovernanceModal';
 import { InspectorSheet } from './ui/InspectorSheet';
+import { ModalErrorBoundary } from './ui/ModalErrorBoundary';
 import { StartOverlay } from './ui/StartOverlay';
 import { TechTreeDrawer } from './ui/TechTreeDrawer';
 import { TopHud } from './ui/TopHud';
@@ -66,6 +71,7 @@ function getToastIcon(toast: ActiveToastBanner): string {
 
 export function App() {
   const [meta, setMeta] = useState<MetaSave>(() => loadMetaSave());
+  const [savedRun, setSavedRun] = useState<SavedRunEnvelope | null>(() => loadActiveRun());
   const [started, setStarted] = useState(false);
   const [state, setState] = useState<CityState>(() => createInitialState());
   const [speed, setSpeed] = useState<SpeedSetting>(1);
@@ -81,13 +87,30 @@ export function App() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<TownCanvasController | null>(null);
+  const stateRef = useRef(state);
+  const startedRef = useRef(started);
+  const metaMountedRef = useRef(false);
   const prevEraRef = useRef(state.era);
   const prevEventRef = useRef<string | null>(null);
   const prevToastIdRef = useRef<string | null>(null);
   const lastEventClosedAtRef = useRef<number>(0);
   const recordedEndingRef = useRef<string | null>(null);
+  const toastTimerIdRef = useRef<string | null>(null);
   const toastRemainingMsRef = useRef<number>(TOAST_DURATION_MS);
+  const slowMoTimerIdRef = useRef<string | null>(null);
   const slowMoRemainingMsRef = useRef<number>(SLOW_MO_DURATION_MS);
+
+  stateRef.current = state;
+  startedRef.current = started;
+
+  // Persist meta updates cleanly in an effect (React StrictMode pure)
+  useEffect(() => {
+    if (!metaMountedRef.current) {
+      metaMountedRef.current = true;
+      return;
+    }
+    saveMetaSave(meta);
+  }, [meta]);
 
   // Mount Canvas 2D Pop-Up Storybook renderer
   useEffect(() => {
@@ -143,7 +166,9 @@ export function App() {
     if (state.completedEndingId && recordedEndingRef.current !== state.completedEndingId) {
       recordedEndingRef.current = state.completedEndingId;
       sfx.playEraFanfare();
-      setMeta((prev) => recordRunToMeta(prev, state, state.completedEndingId!));
+      setMeta((prev) =>
+        recordRunToMeta(prev, state, state.completedEndingId!, { persist: false }),
+      );
       return;
     }
 
@@ -171,7 +196,7 @@ export function App() {
         return prev;
       }
 
-      const nextMeta: MetaSave = {
+      return {
         ...prev,
         highestEra,
         seenFigureIds: Array.from(seenFigs),
@@ -179,8 +204,6 @@ export function App() {
         triggeredEventIds: Array.from(seenEvents),
         builtWonderIds: Array.from(seenWonders),
       };
-      saveMetaSave(nextMeta);
-      return nextMeta;
     });
   }, [
     started,
@@ -215,12 +238,14 @@ export function App() {
     const incoming = state.activeToast;
     if (!incoming || incoming.id === prevToastIdRef.current) return;
     prevToastIdRef.current = incoming.id;
+    toastTimerIdRef.current = incoming.id;
     toastRemainingMsRef.current = TOAST_DURATION_MS;
     lastEventClosedAtRef.current = Date.now();
     setVisibleToast(incoming);
 
     const isDisaster = Boolean(incoming.effect || incoming.tone === 'disaster');
     if (isDisaster) {
+      slowMoTimerIdRef.current = incoming.id;
       slowMoRemainingMsRef.current = SLOW_MO_DURATION_MS;
       setSlowMoActive(true);
     }
@@ -237,33 +262,42 @@ export function App() {
     const remaining = Math.max(200, toastRemainingMsRef.current);
     const start = Date.now();
     const timer = window.setTimeout(() => {
-      toastRemainingMsRef.current = 0;
+      if (toastTimerIdRef.current === toastId) {
+        toastRemainingMsRef.current = 0;
+      }
       setVisibleToast((cur) => (cur?.id === toastId ? null : cur));
     }, remaining);
     return () => {
       window.clearTimeout(timer);
-      toastRemainingMsRef.current = Math.max(
-        0,
-        toastRemainingMsRef.current - (Date.now() - start),
-      );
+      if (toastTimerIdRef.current === toastId) {
+        toastRemainingMsRef.current = Math.max(
+          0,
+          toastRemainingMsRef.current - (Date.now() - start),
+        );
+      }
     };
   }, [visibleToast?.id, isPaused]);
 
   // Decoupled Effect 3: Pause-aware countdown for slowMoActive
   useEffect(() => {
     if (!slowMoActive || isPaused) return;
+    const activeSlowMoId = slowMoTimerIdRef.current;
     const remaining = Math.max(150, slowMoRemainingMsRef.current);
     const start = Date.now();
     const timer = window.setTimeout(() => {
-      slowMoRemainingMsRef.current = 0;
+      if (slowMoTimerIdRef.current === activeSlowMoId) {
+        slowMoRemainingMsRef.current = 0;
+      }
       setSlowMoActive(false);
     }, remaining);
     return () => {
       window.clearTimeout(timer);
-      slowMoRemainingMsRef.current = Math.max(
-        0,
-        slowMoRemainingMsRef.current - (Date.now() - start),
-      );
+      if (slowMoTimerIdRef.current === activeSlowMoId) {
+        slowMoRemainingMsRef.current = Math.max(
+          0,
+          slowMoRemainingMsRef.current - (Date.now() - start),
+        );
+      }
     };
   }, [slowMoActive, isPaused, visibleToast?.id]);
 
@@ -279,6 +313,65 @@ export function App() {
     return () => window.clearInterval(id);
   }, [isPaused, speed, slowMoActive]);
 
+  // Auto-save active run on yearly tick, draft/event/ending transitions & mobile tab hide/close
+  useEffect(() => {
+    if (!started) return;
+    if (state.completedEndingId) {
+      clearActiveRun();
+      setSavedRun(null);
+      return;
+    }
+    saveActiveRun(state);
+  }, [started, state]);
+
+  useEffect(() => {
+    const flushSave = () => {
+      if (startedRef.current && !stateRef.current.completedEndingId) {
+        saveActiveRun(stateRef.current);
+      }
+    };
+    const onVisChange = () => {
+      if (document.hidden) flushSave();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    window.addEventListener('pagehide', flushSave);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisChange);
+      window.removeEventListener('pagehide', flushSave);
+    };
+  }, []);
+
+  const handleResumeRun = useCallback(() => {
+    if (!savedRun) return;
+    sfx.unlock();
+    sfx.playWaxSeal();
+    recordedEndingRef.current = null;
+    const restored: CityState = {
+      ...savedRun.state,
+      activeToast: null,
+      activeInteraction: null,
+    };
+    prevEraRef.current = restored.era;
+    prevEventRef.current = restored.activeEvent?.eventId ?? null;
+    prevToastIdRef.current = null;
+    lastEventClosedAtRef.current = Date.now();
+    toastTimerIdRef.current = null;
+    toastRemainingMsRef.current = TOAST_DURATION_MS;
+    slowMoTimerIdRef.current = null;
+    slowMoRemainingMsRef.current = SLOW_MO_DURATION_MS;
+    setVisibleToast(null);
+    setSlowMoActive(false);
+    setHasInspected(false);
+    setState(restored);
+    setSpeed(1);
+    setInspectTarget(null);
+    setInspectScarId(null);
+    setGovernanceOpen(false);
+    setDrawerMode(null);
+    setActiveTab('town');
+    setStarted(true);
+  }, [savedRun]);
+
   const handleStartNewRun = useCallback(
     (opts: {
       cityName: string;
@@ -287,13 +380,17 @@ export function App() {
     }) => {
       sfx.unlock();
       sfx.playWaxSeal();
+      clearActiveRun();
+      setSavedRun(null);
       recordedEndingRef.current = null;
       const fresh = createInitialState(opts);
       prevEraRef.current = 1;
       prevEventRef.current = null;
       prevToastIdRef.current = null;
       lastEventClosedAtRef.current = 0;
+      toastTimerIdRef.current = null;
       toastRemainingMsRef.current = TOAST_DURATION_MS;
+      slowMoTimerIdRef.current = null;
       slowMoRemainingMsRef.current = SLOW_MO_DURATION_MS;
       setVisibleToast(null);
       setSlowMoActive(false);
@@ -555,7 +652,14 @@ export function App() {
         }}
       />
 
-      {!started && <StartOverlay meta={meta} onStart={handleStartNewRun} />}
+      {!started && (
+        <StartOverlay
+          meta={meta}
+          savedRun={savedRun}
+          onResume={handleResumeRun}
+          onStart={handleStartNewRun}
+        />
+      )}
 
       <DraftModal
         state={state}
@@ -574,11 +678,15 @@ export function App() {
         onResolveEndingOffer={handleResolveEndingOffer}
       />
 
-      <GovernanceModal
-        state={state}
-        open={governanceOpen}
-        onClose={() => setGovernanceOpen(false)}
-      />
+      {governanceOpen && (
+        <ModalErrorBoundary onDismiss={() => setGovernanceOpen(false)}>
+          <GovernanceModal
+            state={state}
+            open={governanceOpen}
+            onClose={() => setGovernanceOpen(false)}
+          />
+        </ModalErrorBoundary>
+      )}
 
       {inspectedScar && (() => {
         const scarDef = CIV_SCAR_MAP[inspectedScar.id];
@@ -645,28 +753,58 @@ export function App() {
       />
 
       {drawerMode === 'tech' && (
-        <TechTreeDrawer state={state} onClose={handleCloseDrawer} />
+        <ModalErrorBoundary onDismiss={handleCloseDrawer}>
+          <TechTreeDrawer state={state} onClose={handleCloseDrawer} />
+        </ModalErrorBoundary>
       )}
 
-      <CodexDrawer
-        mode={drawerMode}
-        state={state}
-        meta={meta}
-        onInspectFigure={(uid) => setInspectTarget({ type: 'figure', id: uid })}
-        onClose={handleCloseDrawer}
-      />
+      {drawerMode && drawerMode !== 'town' && drawerMode !== 'tech' && (
+        <ModalErrorBoundary onDismiss={handleCloseDrawer}>
+          <CodexDrawer
+            mode={drawerMode}
+            state={state}
+            meta={meta}
+            onInspectFigure={(uid) => setInspectTarget({ type: 'figure', id: uid })}
+            onClose={handleCloseDrawer}
+          />
+        </ModalErrorBoundary>
+      )}
 
-      {started && (
-        <EndingModal
-          state={state}
-          onRestart={() => {
-            sfx.playPaperFlip();
+      {started && state.completedEndingId && (
+        <ModalErrorBoundary
+          onDismiss={() => {
+            clearActiveRun();
+            setSavedRun(null);
             setStarted(false);
-            setInspectScarId(null);
-            setGovernanceOpen(false);
             setState(createInitialState());
           }}
-        />
+        >
+          <EndingModal
+            state={state}
+            onRestart={() => {
+              sfx.playPaperFlip();
+              clearActiveRun();
+              setSavedRun(null);
+              recordedEndingRef.current = null;
+              prevEraRef.current = 1;
+              prevEventRef.current = null;
+              prevToastIdRef.current = null;
+              toastTimerIdRef.current = null;
+              toastRemainingMsRef.current = TOAST_DURATION_MS;
+              slowMoTimerIdRef.current = null;
+              slowMoRemainingMsRef.current = SLOW_MO_DURATION_MS;
+              setVisibleToast(null);
+              setSlowMoActive(false);
+              setInspectTarget(null);
+              setInspectScarId(null);
+              setGovernanceOpen(false);
+              setDrawerMode(null);
+              setActiveTab('town');
+              setStarted(false);
+              setState(createInitialState());
+            }}
+          />
+        </ModalErrorBoundary>
       )}
     </main>
   );

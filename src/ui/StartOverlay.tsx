@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { RANDOM_CITY_NAMES } from '../data/eras';
+import { getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
 import { FIGURES, LEGACY_TAG_DEFS } from '../data/figures';
 import { DYNASTY_PERKS } from '../data/legacies';
+import type { SavedRunEnvelope } from '../engine/storage';
 import type { LegacyTagId, MetaSave } from '../engine/types';
 
 interface StartOverlayProps {
   meta: MetaSave;
+  savedRun?: SavedRunEnvelope | null;
+  onResume?: () => void;
   onStart: (opts: {
     cityName: string;
     startingTabletTag: LegacyTagId | null;
@@ -13,7 +16,7 @@ interface StartOverlayProps {
   }) => void;
 }
 
-export function StartOverlay({ meta, onStart }: StartOverlayProps) {
+export function StartOverlay({ meta, savedRun, onResume, onStart }: StartOverlayProps) {
   const [cityName, setCityName] = useState(
     () => RANDOM_CITY_NAMES[Math.floor(Math.random() * RANDOM_CITY_NAMES.length)],
   );
@@ -26,6 +29,10 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
     const next = RANDOM_CITY_NAMES[Math.floor(Math.random() * RANDOM_CITY_NAMES.length)];
     setCityName(next);
   };
+
+  const savedLivingCount = savedRun
+    ? savedRun.state.figures.filter((f) => f.alive).length
+    : 0;
 
   return (
     <div className="modal-backdrop" style={{ background: 'rgba(38, 25, 14, 0.78)' }}>
@@ -49,6 +56,31 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
           </p>
         </div>
 
+        {savedRun && onResume && (
+          <div className="resume-run-card">
+            <div className="resume-run-head">
+              <span>🔖 上次未完史冊：{savedRun.state.cityName}</span>
+              <span className="resume-run-meta">
+                {getEraDef(savedRun.state.era).shortName} · 第 {savedRun.state.year} 年
+              </span>
+            </div>
+            <div className="resume-run-stats">
+              <span>⚙️{Math.floor(savedRun.state.stats.tech)}</span>
+              <span>🪙{Math.floor(savedRun.state.stats.prosperity)}</span>
+              <span>⚔️{Math.floor(savedRun.state.stats.military)}</span>
+              <span>⚖️{Math.floor(savedRun.state.stats.stability)}</span>
+              <span>👥{savedLivingCount}人</span>
+            </div>
+            <button
+              type="button"
+              className="primary-btn resume-run-btn"
+              onClick={onResume}
+            >
+              ▶ 繼續上次進度（第 {savedRun.state.year} 年）
+            </button>
+          </div>
+        )}
+
         <div className="item-card">
           <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 5 }}>
             🏝️ 命名你的紙藝小島
@@ -71,7 +103,12 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
                 color: '#352417',
               }}
             />
-            <button type="button" className="secondary-btn" onClick={shuffleName}>
+            <button
+              type="button"
+              className="secondary-btn"
+              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+              onClick={shuffleName}
+            >
               🎲 隨機
             </button>
           </div>
@@ -131,8 +168,8 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
                 <strong style={{ fontSize: 12.5 }}>
                   {perk.icon} {perk.name}
                 </strong>
-                <span style={{ fontSize: 10.5, color: '#6b5239' }}>
-                  {unlocked ? perk.description.slice(0, 20) + '…' : perk.unlockHint}
+                <span style={{ fontSize: 10.5, color: '#6b5239', lineHeight: 1.32 }}>
+                  {unlocked ? perk.description : perk.unlockHint}
                 </span>
               </button>
             );
@@ -141,7 +178,7 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
 
         <button
           type="button"
-          className="primary-btn"
+          className={savedRun ? 'secondary-btn start-new-secondary-btn' : 'primary-btn'}
           onClick={() =>
             onStart({
               cityName,
@@ -150,14 +187,14 @@ export function StartOverlay({ meta, onStart }: StartOverlayProps) {
             })
           }
         >
-          🕯️ 翻開史冊・開始新局
+          {savedRun ? '🕯️ 翻開新史冊・開始新局（將覆蓋舊進度）' : '🕯️ 翻開史冊・開始新局'}
         </button>
 
-        {meta.runsCompleted > 0 && (
-          <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11.5, color: '#6b5239' }}>
-            已寫下 {meta.runsCompleted} 本歪史 · 遇見 {meta.seenFigureIds.length}/{FIGURES.length} 位名人 · 最高分 {meta.bestScore}
-          </div>
-        )}
+        <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11, color: '#7a6148' }}>
+          {meta.runsCompleted > 0
+            ? `已寫下 ${meta.runsCompleted} 本歪史 · 遇見 ${meta.seenFigureIds.length}/${FIGURES.length} 位名人 · 最高分 ${meta.bestScore} · v4.1`
+            : '紙上歪史 v4.1'}
+        </div>
       </div>
     </div>
   );

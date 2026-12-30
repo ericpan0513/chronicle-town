@@ -869,12 +869,23 @@ export function tickYear(
   }
 
   // 10. Ending checks
-  // 10a. Poetry streak tracking for Poetic Utopia hidden ending
-  const hasPoetic =
-    next.civTags.includes('poetic') ||
-    next.wondersBuilt.includes('guanghan_pavilion') ||
-    next.figures.some((f) => f.alive && f.nativeTag === 'poetic_spirit');
-  if (hasPoetic && next.stats.prosperity >= 150) {
+  // 10a. Poetry streak tracking for Poetic Utopia hidden ending (Era 3-4, prosperous & stable, requires BOTH living poet AND poetic ethos/wonder)
+  const hasLivingPoet = next.figures.some(
+    (f) =>
+      f.alive &&
+      (f.nativeTag === 'poetic_spirit' ||
+        FIGURE_MAP[f.figureId]?.personalityTags.includes('poet')),
+  );
+  const hasPoeticInstitution =
+    next.civTags.includes('poetic') || next.wondersBuilt.includes('guanghan_pavilion');
+  if (
+    next.era >= 3 &&
+    next.era <= 4 &&
+    hasLivingPoet &&
+    hasPoeticInstitution &&
+    next.stats.prosperity >= 220 &&
+    next.stats.stability >= 65
+  ) {
     next.poetryStreakYears += 1;
   }
 
@@ -911,7 +922,12 @@ export function tickYear(
     if (next.regimeFlipCount >= 3 && offerHidden('revolution_perpetual')) {
       return next;
     }
-    if (next.poetryStreakYears >= 25 && next.era <= 4 && offerHidden('poetic_utopia')) {
+    if (
+      next.poetryStreakYears >= 25 &&
+      next.era >= 3 &&
+      next.era <= 4 &&
+      offerHidden('poetic_utopia')
+    ) {
       return next;
     }
     const has3EraImmortal = Object.values(next.immortalCrossedEras).some((c) => c >= 3);
@@ -938,11 +954,16 @@ export function tickYear(
     return next;
   }
 
-  // Keep log history bounded cleanly for mobile performance while preserving all chronicle highlights
+  // Keep log history bounded cleanly for mobile performance & lean localStorage auto-saves
   if (next.logs.length > 140) {
-    const highlights = next.logs.filter((l) => l.highlight || l.kind !== 'casual');
-    const recentCasual = next.logs.filter((l) => !l.highlight && l.kind === 'casual').slice(-40);
-    next.logs = [...highlights, ...recentCasual].sort((a, b) => a.year - b.year);
+    const coreChronicle = next.logs.filter(
+      (l) => l.kind !== 'casual' && l.kind !== 'relation',
+    );
+    const recentRelations = next.logs.filter((l) => l.kind === 'relation').slice(-30);
+    const recentCasual = next.logs.filter((l) => l.kind === 'casual').slice(-40);
+    next.logs = [...coreChronicle, ...recentRelations, ...recentCasual].sort(
+      (a, b) => a.year - b.year,
+    );
   }
 
   return next;

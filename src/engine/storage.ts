@@ -1,3 +1,4 @@
+import { REGIME_LABELS } from '../data/eras';
 import { LEGACY_TAG_DEFS } from '../data/figures';
 import type { CityState, EraId, LegacyTagId, MetaSave } from './types';
 
@@ -25,6 +26,10 @@ function sanitizeNonNegInt(val: unknown, fallback = 0): number {
 function sanitizeStringArray(val: unknown): string[] {
   if (!Array.isArray(val)) return [];
   return val.filter((item): item is string => typeof item === 'string');
+}
+
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
 
 export function isPersistableEventId(id: string): boolean {
@@ -91,6 +96,7 @@ export function recordRunToMeta(
   meta: MetaSave,
   state: CityState,
   endingId: string,
+  options: { persist?: boolean } = {},
 ): MetaSave {
   const uniq = <T,>(arr: T[]): T[] => Array.from(new Set(arr));
 
@@ -127,6 +133,143 @@ export function recordRunToMeta(
     bestScore: Math.max(meta.bestScore, score),
   };
 
-  saveMetaSave(updated);
+  if (options.persist !== false) {
+    saveMetaSave(updated);
+  }
   return updated;
 }
+
+export const ACTIVE_RUN_KEY = 'chronicle_town_active_run_v1';
+export const ACTIVE_RUN_SCHEMA_VERSION = 4;
+
+export interface SavedRunEnvelope {
+  schemaVersion: number;
+  savedAt: number;
+  state: CityState;
+}
+
+function isValidCityState(candidate: unknown): candidate is CityState {
+  if (!isPlainObject(candidate)) return false;
+  const s = candidate as Partial<CityState>;
+  if (typeof s.cityName !== 'string' || s.cityName.trim().length === 0) return false;
+  if (typeof s.year !== 'number' || !Number.isFinite(s.year) || s.year < 1) return false;
+  if (typeof s.era !== 'number' || !Number.isInteger(s.era) || s.era < 1 || s.era > 5) {
+    return false;
+  }
+  if (
+    typeof s.regime !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(REGIME_LABELS, s.regime)
+  ) {
+    return false;
+  }
+  if (!isPlainObject(s.stats)) return false;
+  if (
+    typeof s.stats.tech !== 'number' ||
+    !Number.isFinite(s.stats.tech) ||
+    typeof s.stats.prosperity !== 'number' ||
+    !Number.isFinite(s.stats.prosperity) ||
+    typeof s.stats.military !== 'number' ||
+    !Number.isFinite(s.stats.military) ||
+    typeof s.stats.stability !== 'number' ||
+    !Number.isFinite(s.stats.stability)
+  ) {
+    return false;
+  }
+  if (
+    typeof s.nextUid !== 'number' ||
+    !Number.isFinite(s.nextUid) ||
+    typeof s.draftCharges !== 'number' ||
+    !Number.isFinite(s.draftCharges) ||
+    typeof s.draftProgress !== 'number' ||
+    !Number.isFinite(s.draftProgress)
+  ) {
+    return false;
+  }
+  if (
+    !Array.isArray(s.figures) ||
+    !Array.isArray(s.buildings) ||
+    !Array.isArray(s.logs) ||
+    !Array.isArray(s.civTags) ||
+    !Array.isArray(s.relations) ||
+    !Array.isArray(s.legacyMonuments) ||
+    !Array.isArray(s.triggeredEvents) ||
+    !Array.isArray(s.delayedEchoes) ||
+    !Array.isArray(s.wondersBuilt) ||
+    !Array.isArray(s.unlockedTechNodes) ||
+    !Array.isArray(s.pendingEvents) ||
+    !Array.isArray(s.dismissedEndings) ||
+    !Array.isArray(s.appearedFigureIds)
+  ) {
+    return false;
+  }
+  if (
+    !isPlainObject(s.eventCooldowns) ||
+    !isPlainObject(s.techProgress) ||
+    !isPlainObject(s.figureAppearCount) ||
+    !isPlainObject(s.immortalCrossedEras)
+  ) {
+    return false;
+  }
+  if (s.completedEndingId) return false;
+  return true;
+}
+
+export function clearActiveRun(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.removeItem(ACTIVE_RUN_KEY);
+  } catch {
+    // Graceful fallback in private browsing / storage restricted modes
+  }
+}
+
+export function saveActiveRun(state: CityState): void {
+  if (state.completedEndingId) {
+    clearActiveRun();
+    return;
+  }
+  try {
+    if (typeof localStorage === 'undefined') return;
+    // Strip transient toast & dual-scene interaction so reloading never replays stale SFX
+    const sanitizedState: CityState = {
+      ...state,
+      activeToast: null,
+      activeInteraction: null,
+    };
+    const envelope: SavedRunEnvelope = {
+      schemaVersion: ACTIVE_RUN_SCHEMA_VERSION,
+      savedAt: Date.now(),
+      state: sanitizedState,
+    };
+    localStorage.setItem(ACTIVE_RUN_KEY, JSON.stringify(envelope));
+  } catch {
+    // Graceful fallback in private browsing / quota exceeded
+  }
+}
+
+export function loadActiveRun(): SavedRunEnvelope | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(ACTIVE_RUN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedRunEnvelope>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.schemaVersion !== ACTIVE_RUN_SCHEMA_VERSION) return null;
+    if (!isValidCityState(parsed.state)) return null;
+    return {
+      schemaVersion: ACTIVE_RUN_SCHEMA_VERSION,
+      savedAt:
+        typeof parsed.savedAt === 'number' && Number.isFinite(parsed.savedAt)
+          ? parsed.savedAt
+          : Date.now(),
+      state: {
+        ...parsed.state,
+        activeToast: null,
+        activeInteraction: null,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+

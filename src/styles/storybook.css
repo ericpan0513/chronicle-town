@@ -2071,3 +2071,135 @@ body,
   }
 }
 
+/* ===== v4.1: RESUME CARD, DISASTER RISK TOP-3 & ENDING HIGHLIGHTS ===== */
+.resume-run-card {
+  margin-bottom: 10px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 2px solid #9e2a2b;
+  background: linear-gradient(180deg, #fffaf0 0%, #f6e6c8 100%);
+  box-shadow: 0 3px 10px rgba(92, 30, 18, 0.16);
+}
+
+.resume-run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #7c1b1b;
+  margin-bottom: 5px;
+}
+
+.resume-run-meta {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6b5239;
+  white-space: nowrap;
+}
+
+.resume-run-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  background: rgba(255, 252, 244, 0.85);
+  border: 1px solid rgba(110, 82, 50, 0.28);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #3a2617;
+}
+
+.resume-run-btn {
+  min-height: 44px;
+}
+
+.start-new-secondary-btn {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 6px;
+}
+
+.disaster-risk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.disaster-risk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1.2px solid rgba(124, 93, 59, 0.42);
+  background: #fffaf0;
+}
+
+.disaster-risk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  color: #352417;
+}
+
+.disaster-risk-drivers {
+  font-size: 10.5px;
+  color: #6b5239;
+  line-height: 1.3;
+}
+
+.disaster-shield-pill {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.disaster-shield-pill.guarded {
+  background: #e6f5ea;
+  border: 1px solid #3f8a5a;
+  color: #1f5c35;
+}
+
+.disaster-shield-pill.exposed {
+  background: #fdf0e6;
+  border: 1px solid #c97a3d;
+  color: #8a4312;
+}
+
+.ending-highlight-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: #3b2818;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: rgba(255, 250, 238, 0.85);
+  border-left: 3px solid #b5542c;
+}
+
+.ending-highlight-row.scene {
+  border-left-color: #4b6b9c;
+}
+
+.lazy-loading-pill {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--parchment);
+  border: 2px solid var(--border);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(24, 15, 8, 0.35);
+}

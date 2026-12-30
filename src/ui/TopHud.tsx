@@ -119,7 +119,7 @@ export function TopHud({
           ) : (
             <span>🌳 文明發展樹 15/15 全數點亮！</span>
           )}
-          <span style={{ fontWeight: 800 }}>查看 ↗</span>
+          <span style={{ fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>查看 ↗</span>
         </div>
       </button>
 

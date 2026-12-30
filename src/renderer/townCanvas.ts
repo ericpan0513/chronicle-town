@@ -121,8 +121,13 @@ export class TownCanvasController {
   ): void {
     const prevState = this.state;
 
-    // Cleanly reset visual caches when starting a brand-new run (prevents phantom death orbs on Year 1)
-    if (prevState && state.year < prevState.year) {
+    // Cleanly reset visual caches when starting a new run or resuming a saved run
+    if (
+      prevState &&
+      (state.year < prevState.year ||
+        Math.abs(state.year - prevState.year) > 1 ||
+        state.cityName !== prevState.cityName)
+    ) {
       this.animPos.clear();
       this.dyingFigures.clear();
       this.popProgress.clear();
@@ -188,7 +193,9 @@ export class TownCanvasController {
     }
 
     // Track pop-up spring animation & wave-staggered era renovation per building!
+    const activeBuildingIds = new Set<string>();
     for (const b of state.buildings) {
+      activeBuildingIds.add(b.id);
       const prevEra = this.buildingEraMap.get(b.id);
       if (!this.popProgress.has(b.id)) {
         this.popProgress.set(b.id, b.popAnim);
@@ -197,6 +204,12 @@ export class TownCanvasController {
         // Stagger diagonal renovation wave across the 9x9 island!
         this.popProgress.set(b.id, -((b.gridX + b.gridY) * 0.06));
         this.buildingEraMap.set(b.id, b.eraBuilt);
+      }
+    }
+    for (const id of [...this.popProgress.keys()]) {
+      if (!activeBuildingIds.has(id)) {
+        this.popProgress.delete(id);
+        this.buildingEraMap.delete(id);
       }
     }
 
@@ -606,6 +619,9 @@ export class TownCanvasController {
         this.activeToast.targetTile,
       );
     }
+    const hasActiveToast = this.bannerVisible;
+    const safeTop = hasActiveToast ? 82 : 10;
+
     if (this.activeToast?.heroRescue && this.toastElapsed < 3.5) {
       const hr = this.activeToast.heroRescue;
       const heroPos = this.animPos.get(hr.figureUid);
@@ -624,14 +640,21 @@ export class TownCanvasController {
         hx = pt.x;
         hy = pt.y;
       }
-      drawHeroRescueOverlay(ctx, hx, hy, hr.icon, hr.badgeText, this.toastElapsed / 3.5);
+      drawHeroRescueOverlay(
+        ctx,
+        hx,
+        hy,
+        hr.icon,
+        hr.badgeText,
+        this.toastElapsed / 3.5,
+        width,
+        safeTop,
+      );
     }
 
     ctx.restore();
 
     // Bubbles (drawn unshaken for razor readability!)
-    const hasActiveToast = this.bannerVisible;
-    const safeTop = hasActiveToast ? 82 : 10;
 
     const showDualScene =
       !focusUids &&
@@ -688,6 +711,9 @@ export class TownCanvasController {
           Math.min(aPt.y, bPt.y) - 34,
           scene.deltaLabel,
           (t - 2.2) / 2.0,
+          '#fff4c8',
+          width,
+          safeTop,
         );
       }
       return;
@@ -716,6 +742,7 @@ export class TownCanvasController {
           pendingCitizenBubble.x,
           pendingCitizenBubble.y,
           width,
+          safeTop,
         );
       }
     }

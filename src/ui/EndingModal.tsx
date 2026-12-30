@@ -176,6 +176,11 @@ export function EndingModal({ state, onRestart }: EndingModalProps) {
                 <span className={review.raidDefeats > 0 ? 'warn' : ''}>
                   🛡️ 外患敗績 {review.raidDefeats}/3
                 </span>
+                {review.disasterCount > 0 && (
+                  <span>
+                    🌩️ 天災 {review.disasterCount} 次（搶救 {review.heroRescueCount} 次）
+                  </span>
+                )}
               </div>
 
               {review.activeScars.length > 0 && (
@@ -196,6 +201,27 @@ export function EndingModal({ state, onRestart }: EndingModalProps) {
                 </div>
               )}
             </div>
+
+            {/* 2b. Disaster Rescue & Dual-Scene Highlights */}
+            {(review.disasterHighlights.length > 0 || review.sceneHighlights.length > 0) && (
+              <div className="ending-section">
+                <div className="ending-section-title">🎭 本局天災應變與雙人對戲精選</div>
+                <div className="ending-fallen-list">
+                  {review.disasterHighlights.map((d) => (
+                    <div key={d.id} className="ending-highlight-row">
+                      <span className="ending-year-pill">第{d.year}年</span>
+                      <span>{d.text}</span>
+                    </div>
+                  ))}
+                  {review.sceneHighlights.map((s) => (
+                    <div key={s.id} className="ending-highlight-row scene">
+                      <span className="ending-year-pill">第{s.year}年</span>
+                      <span>{s.text}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* 3. Final Pre-Ending Timeline (Last 7 Key Logs) */}
             <div className="ending-section">

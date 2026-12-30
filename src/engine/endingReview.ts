@@ -34,6 +34,10 @@ export interface EndingReviewReport {
   activePolicyNames: string[];
   fallenHighlights: EndingFigureHighlight[];
   mvpFigures: EndingFigureHighlight[];
+  disasterCount: number;
+  heroRescueCount: number;
+  disasterHighlights: LogEntry[];
+  sceneHighlights: LogEntry[];
 }
 
 export function describeEndingCondition(state: CityState, endingId: string): EndingCause {
@@ -114,7 +118,7 @@ export function describeEndingCondition(state: CityState, endingId: string): End
     case 'poetic_utopia':
       return {
         headline: '詩酒風流滿城，建成千古醉月樂土！',
-        conditionMet: `觸發條件：具詩意底蘊且繁榮 ≥ 150 連續維持滿 25 年（於第 ${year} 年接受結局）。`,
+        conditionMet: `觸發條件：Era 3–4 同時具在世詩人與詩意民風／醉月梨園閣，且繁榮 ≥ 220、安定 ≥ 65 累計滿 25 年（於第 ${year} 年接受結局）。`,
         summary: `全城放棄無止盡的科技內捲，以詩詞、美酒與高繁榮活成了最浪漫的紙上桃花源。`,
         advice: '成功解鎖隱藏結局！下局可嘗試科技衝刺或革命路線。',
         year,
@@ -216,6 +220,25 @@ export function buildEndingReview(
       deathCause: f.deathCause,
     }));
 
+  // v4.1: Dynamic disaster & B2 dual-scene highlights extracted cleanly from logs & buildings
+  const disasterLogs = state.logs.filter(
+    (l) => l.text.startsWith('🌩️') || l.text.startsWith('🚨'),
+  );
+  const rescueLogs = disasterLogs.filter((l) => l.text.includes('已應變'));
+  const savedBuildingCount = state.buildings.filter((b) => Boolean(b.savedNote)).length;
+  const disasterCount = disasterLogs.length;
+  const heroRescueCount = Math.max(rescueLogs.length, savedBuildingCount);
+  const disasterHighlights = [
+    ...rescueLogs.slice(-2),
+    ...disasterLogs.filter((l) => !rescueLogs.includes(l)).slice(-2),
+  ]
+    .slice(0, 2)
+    .sort((a, b) => a.year - b.year);
+
+  const sceneHighlights = state.logs
+    .filter((l) => l.kind === 'relation' && l.text.includes('↔'))
+    .slice(-2);
+
   return {
     cause,
     recentTimeline,
@@ -231,5 +254,9 @@ export function buildEndingReview(
     activePolicyNames,
     fallenHighlights,
     mvpFigures,
+    disasterCount,
+    heroRescueCount,
+    disasterHighlights,
+    sceneHighlights,
   };
 }

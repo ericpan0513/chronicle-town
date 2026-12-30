@@ -197,6 +197,8 @@ export function drawHeroRescueOverlay(
   icon: string,
   badgeText: string,
   progress: number,
+  canvasWidth = 390,
+  safeTop = 10,
 ): void {
   if (progress <= 0 || progress >= 1) return;
   const alpha = progress < 0.15 ? progress / 0.15 : progress > 0.78 ? (1 - progress) / 0.22 : 1;
@@ -213,9 +215,9 @@ export function drawHeroRescueOverlay(
 
   const label = `${icon} ${badgeText}`;
   ctx.font = 'bold 10px "PingFang TC", "Noto Sans TC", sans-serif';
-  const tw = ctx.measureText(label).width + 12;
-  const bx = Math.round(x - tw / 2);
-  const by = Math.round(floatY - 12);
+  const tw = Math.min(canvasWidth - 16, ctx.measureText(label).width + 12);
+  const bx = Math.round(Math.max(8, Math.min(canvasWidth - tw - 8, x - tw / 2)));
+  const by = Math.round(Math.max(safeTop, floatY - 12));
   ctx.fillStyle = '#2d4e38';
   ctx.strokeStyle = '#f5d477';
   ctx.lineWidth = 1.4;
@@ -226,7 +228,7 @@ export function drawHeroRescueOverlay(
   ctx.fillStyle = '#fff9e6';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, bx + tw / 2, by + 9.5);
+  ctx.fillText(label, bx + tw / 2, by + 9.5, tw - 8);
   ctx.restore();
 }
 
@@ -315,6 +317,8 @@ export function drawFloatingDelta(
   text: string,
   progress: number, // 0..1
   color = '#fff4c8',
+  canvasWidth = 390,
+  safeTop = 10,
 ): void {
   if (progress <= 0 || progress >= 1) return;
   const alpha = progress < 0.2 ? progress / 0.2 : 1 - (progress - 0.2) / 0.8;
@@ -322,18 +326,20 @@ export function drawFloatingDelta(
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
   ctx.font = 'bold 10.5px "PingFang TC", "Noto Sans TC", sans-serif';
-  const tw = ctx.measureText(text).width + 10;
+  const tw = Math.min(canvasWidth - 16, ctx.measureText(text).width + 10);
+  const rx = Math.round(Math.max(8, Math.min(canvasWidth - tw - 8, x - tw / 2)));
+  const ry = Math.round(Math.max(safeTop, oy - 9));
   ctx.fillStyle = 'rgba(46, 31, 20, 0.88)';
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.1;
   ctx.beginPath();
-  ctx.roundRect(Math.round(x - tw / 2), Math.round(oy - 9), tw, 17, 6);
+  ctx.roundRect(rx, ry, tw, 17, 6);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, oy - 0.5);
+  ctx.fillText(text, rx + tw / 2, ry + 8.5, tw - 8);
   ctx.restore();
 }
 

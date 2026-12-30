@@ -17,7 +17,7 @@ import { POLICY_RECKONING_EVENTS } from '../data/policyEvents';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { TECH_NODES } from '../data/techTree';
 import { crystallizeOrRelayLegacy } from './lifespan';
-import { findUpgradableWonder, upgradeWonderInPlace } from './relay';
+import { findUpgradableWonder, pickBestWonderSuccessor, upgradeWonderInPlace } from './relay';
 import { unlockTechNodeImmediately } from './techTree';
 import {
   GRID_SIZE,
@@ -287,7 +287,8 @@ export function findActorsForEvent(state: CityState, ev: EventDef): FigureInstan
     // Strictly require a successor different from the original wonder builder (no self-succession)
     const nonBuilder = allowedLiving.filter((f) => f.name !== wonderBld.builderName);
     if (nonBuilder.length === 0) return null;
-    const heir = nonBuilder.find((f) => Boolean(f.inheritedTag)) ?? nonBuilder[0];
+    const nextStage: 2 | 3 = (wonderBld.relayStage ?? 1) === 1 ? 2 : 3;
+    const heir = pickBestWonderSuccessor(wonderBld.wonderId, nonBuilder, nextStage) ?? nonBuilder[0];
     if (!matchedActors.includes(heir)) matchedActors.push(heir);
   }
 

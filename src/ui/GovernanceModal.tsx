@@ -7,6 +7,7 @@ import {
   POLICY_MAP,
 } from '../data/policies';
 import { formatCitizenPop, getCitizenMoraleStatus } from '../engine/citizens';
+import { getCityDisasterRiskProfile } from '../engine/disasters';
 import { computeYearlyEconomyBreakdown } from '../engine/economy';
 import { computeGovernanceModifiers, REGIME_PROFILES } from '../engine/governance';
 import { computeDynamicRaidPower } from '../engine/raids';
@@ -39,6 +40,7 @@ export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) 
 
   const gov = computeGovernanceModifiers(state);
   const econ = computeYearlyEconomyBreakdown(state);
+  const disasterRisks = getCityDisasterRiskProfile(state, 3);
   const nextRaidPower = computeDynamicRaidPower(state);
   const regimeInfo = REGIME_PROFILES[state.regime];
   const activePolicies = state.activePolicies ?? [];
@@ -125,6 +127,45 @@ export function GovernanceModal({ state, open, onClose }: GovernanceModalProps) 
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Section 1c: Top-3 Dynamic Disaster Risk Dashboard */}
+        <div className="gov-section">
+          <div className="gov-section-head">🌩️ 當前天災風險 Top 3（依建築與國策動態加權）</div>
+          {disasterRisks.length === 0 ? (
+            <div className="gov-card empty">
+              🌱 開荒保護期（第 16 年起啟用動態天災推演），目前城邦安全無虞，可安心奠基發展。
+            </div>
+          ) : (
+            <div className="disaster-risk-list">
+              {disasterRisks.map((risk) => {
+                const hasShield = risk.livingHeroes.length > 0 || risk.activePolicies.length > 0;
+                const shieldLabel =
+                  risk.livingHeroes.length > 0
+                    ? `${risk.def.heroMitigators.rescueIcon} ${risk.livingHeroes[0]}可搶救`
+                    : risk.activePolicies.length > 0
+                      ? `📜《${risk.activePolicies[0]}》減損`
+                      : '⚠️ 尚無防禦對策';
+                return (
+                  <div key={risk.def.id} className="disaster-risk-row">
+                    <div className="disaster-risk-main">
+                      <strong>
+                        {risk.def.title.split('・')[0]} ·{' '}
+                        {risk.cooldownYears > 0 ? '冷卻中 (0%)' : `約 ${risk.probabilityPct}%`}
+                      </strong>
+                      <span className="disaster-risk-drivers">
+                        {risk.reasons.length > 0 ? `誘因：${risk.reasons.join('、')}` : '本時代常規天災'}
+                        {risk.cooldownYears > 0 ? `（剩餘冷卻 ${risk.cooldownYears} 年）` : ''}
+                      </span>
+                    </div>
+                    <span className={`disaster-shield-pill ${hasShield ? 'guarded' : 'exposed'}`}>
+                      {shieldLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Section 2: Current Regime */}

@@ -1,3 +1,4 @@
+import { CIV_TAG_LABELS, REGIME_LABELS } from '../data/eras';
 import { DISASTER_MAP, DISASTER_MODULES, isDisasterEligible, type DisasterModuleDef } from '../data/disasters';
 import { FIGURE_MAP } from '../data/figures';
 import { POLICY_MAP } from '../data/policies';
@@ -7,6 +8,7 @@ import type {
   ActiveEventModal,
   ActiveToastBanner,
   BuildingInstance,
+  BuildingKind,
   CityState,
   DisasterId,
   FigureInstance,
@@ -19,59 +21,159 @@ export interface DisasterWeightEntry {
   reasons: string[];
 }
 
+export interface DisasterRiskProfileEntry {
+  def: DisasterModuleDef;
+  probabilityPct: number;
+  reasons: string[];
+  livingHeroes: string[];
+  activePolicies: string[];
+  cooldownYears: number;
+}
+
+const BUILDING_KIND_ZH: Record<Exclude<BuildingKind, 'campfire' | 'wonder'>, string> = {
+  housing: '民居',
+  workshop: '工坊',
+  market: '市集',
+  barracks: '兵營',
+  academy: '學堂',
+};
+
+function evaluateDisasterWeight(def: DisasterModuleDef, state: CityState): DisasterWeightEntry {
+  let weight = def.baseWeight;
+  const reasons: string[] = [];
+
+  for (const bonus of def.structureBonuses) {
+    let matched = false;
+    if (bonus.buildingKind) {
+      const count = state.buildings.filter((b) => b.kind === bonus.buildingKind).length;
+      if (count > 0) {
+        const scaled = bonus.delta * Math.min(2, count);
+        weight += scaled;
+        reasons.push(`${BUILDING_KIND_ZH[bonus.buildingKind]}×${count}`);
+      }
+    } else if (bonus.minBuildings !== undefined && state.buildings.length >= bonus.minBuildings) {
+      matched = true;
+      reasons.push(`建築≥${bonus.minBuildings}`);
+    } else if (bonus.minWonders !== undefined && state.wondersBuilt.length >= bonus.minWonders) {
+      matched = true;
+      reasons.push(`奇觀≥${bonus.minWonders}`);
+    } else if (bonus.minCitizenPop !== undefined && state.citizenPop >= bonus.minCitizenPop) {
+      matched = true;
+      reasons.push(`民口≥${bonus.minCitizenPop}`);
+    } else if (bonus.eraLte !== undefined && state.era <= bonus.eraLte) {
+      matched = true;
+    } else if (bonus.eraIn && bonus.eraIn.includes(state.era)) {
+      matched = true;
+    } else if (bonus.civTag && state.civTags.includes(bonus.civTag)) {
+      matched = true;
+      reasons.push(`${CIV_TAG_LABELS[bonus.civTag]}民風`);
+    } else if (bonus.regime && state.regime === bonus.regime) {
+      matched = true;
+      reasons.push(REGIME_LABELS[bonus.regime]);
+    } else if (bonus.policy && state.activePolicies.some((p) => p.id === bonus.policy)) {
+      matched = true;
+      const pName = POLICY_MAP[bonus.policy]?.name ?? bonus.policy;
+      reasons.push(bonus.delta < 0 ? `《${pName}》減險` : `《${pName}》`);
+    } else if (bonus.techNode && state.unlockedTechNodes.includes(bonus.techNode)) {
+      matched = true;
+      const tName = TECH_NODE_MAP[bonus.techNode]?.name ?? bonus.techNode;
+      reasons.push(bonus.delta < 0 ? `${tName}減險` : tName);
+    }
+
+    if (matched) {
+      weight += bonus.delta;
+    }
+  }
+
+  const clamped = Math.max(0.15, Number(weight.toFixed(2)));
+  return { def, weight: clamped, reasons };
+}
+
 export function computeDisasterWeights(state: CityState): DisasterWeightEntry[] {
   const entries: DisasterWeightEntry[] = [];
   for (const def of DISASTER_MODULES) {
     if (!isDisasterEligible(def, state)) continue;
-    let weight = def.baseWeight;
-    const reasons: string[] = [];
-
-    for (const bonus of def.structureBonuses) {
-      let matched = false;
-      if (bonus.buildingKind) {
-        const count = state.buildings.filter((b) => b.kind === bonus.buildingKind).length;
-        if (count > 0) {
-          const scaled = bonus.delta * Math.min(2, count);
-          weight += scaled;
-          reasons.push(`${bonus.buildingKind}×${count}`);
-          matched = false;
-        }
-      } else if (bonus.minBuildings !== undefined && state.buildings.length >= bonus.minBuildings) {
-        matched = true;
-        reasons.push(`建築≥${bonus.minBuildings}`);
-      } else if (bonus.minWonders !== undefined && state.wondersBuilt.length >= bonus.minWonders) {
-        matched = true;
-        reasons.push(`奇觀≥${bonus.minWonders}`);
-      } else if (bonus.minCitizenPop !== undefined && state.citizenPop >= bonus.minCitizenPop) {
-        matched = true;
-        reasons.push(`民口≥${bonus.minCitizenPop}`);
-      } else if (bonus.eraLte !== undefined && state.era <= bonus.eraLte) {
-        matched = true;
-      } else if (bonus.eraIn && bonus.eraIn.includes(state.era)) {
-        matched = true;
-      } else if (bonus.civTag && state.civTags.includes(bonus.civTag)) {
-        matched = true;
-        reasons.push(bonus.civTag);
-      } else if (bonus.regime && state.regime === bonus.regime) {
-        matched = true;
-        reasons.push(bonus.regime);
-      } else if (bonus.policy && state.activePolicies.some((p) => p.id === bonus.policy)) {
-        matched = true;
-        reasons.push(bonus.policy);
-      } else if (bonus.techNode && state.unlockedTechNodes.includes(bonus.techNode)) {
-        matched = true;
-        reasons.push(bonus.techNode);
-      }
-
-      if (matched) {
-        weight += bonus.delta;
-      }
-    }
-
-    const clamped = Math.max(0.15, Number(weight.toFixed(2)));
-    entries.push({ def, weight: clamped, reasons });
+    entries.push(evaluateDisasterWeight(def, state));
   }
   return entries;
+}
+
+/**
+ * Returns the Top-N highest-risk dynamic disasters for the current era & tech level,
+ * including normalized probability %, Chinese risk drivers, and living hero/policy mitigators.
+ */
+export function getCityDisasterRiskProfile(
+  state: CityState,
+  topN = 3,
+): DisasterRiskProfileEntry[] {
+  const eraTechEligible = DISASTER_MODULES.filter((def) => {
+    if (state.era < def.minEra || state.era > def.maxEra) return false;
+    if (state.year < def.minYear) return false;
+    if (def.requiredTechNodeId && !state.unlockedTechNodes.includes(def.requiredTechNodeId)) {
+      return false;
+    }
+    if (
+      def.requiredAnyTechOrEra &&
+      !state.unlockedTechNodes.includes(def.requiredAnyTechOrEra.techNodeId) &&
+      state.era < def.requiredAnyTechOrEra.era
+    ) {
+      return false;
+    }
+    if (def.forbiddenTechNodeId && state.unlockedTechNodes.includes(def.forbiddenTechNodeId)) {
+      return false;
+    }
+    return true;
+  });
+
+  if (eraTechEligible.length === 0) return [];
+  const weighted = eraTechEligible.map((def) => {
+    const entry = evaluateDisasterWeight(def, state);
+    const cooldownYears = state.disasterCooldowns?.[def.id] ?? 0;
+    return { ...entry, cooldownYears };
+  });
+  const activeWeightTotal = weighted
+    .filter((e) => e.cooldownYears <= 0)
+    .reduce((sum, e) => sum + e.weight, 0);
+  const living = state.figures.filter((f) => f.alive);
+
+  return weighted
+    .sort((a, b) => {
+      const aCooling = a.cooldownYears > 0 ? 1 : 0;
+      const bCooling = b.cooldownYears > 0 ? 1 : 0;
+      if (aCooling !== bCooling) return aCooling - bCooling;
+      return b.weight - a.weight;
+    })
+    .slice(0, topN)
+    .map((entry) => {
+      const { def, weight, reasons, cooldownYears } = entry;
+      const livingHeroes = living
+        .filter((f) => {
+          if (def.heroMitigators.figureIds?.includes(f.figureId)) return true;
+          const fDef = FIGURE_MAP[f.figureId];
+          return Boolean(
+            fDef &&
+              def.heroMitigators.personalities?.some((t) => fDef.personalityTags.includes(t)),
+          );
+        })
+        .map((f) => f.name);
+      const activePolicies = (state.activePolicies ?? [])
+        .filter((p) => def.policyMitigators.includes(p.id))
+        .map((p) => POLICY_MAP[p.id]?.name ?? p.id);
+
+      const probabilityPct =
+        cooldownYears > 0 || activeWeightTotal <= 0
+          ? 0
+          : Math.round((weight / activeWeightTotal) * 100);
+
+      return {
+        def,
+        probabilityPct,
+        reasons: reasons.slice(0, 3),
+        livingHeroes,
+        activePolicies,
+        cooldownYears,
+      };
+    });
 }
 
 export function canTriggerDynamicDisaster(state: CityState, allowRegularEvents: boolean): boolean {
@@ -242,6 +344,26 @@ export function triggerDynamicDisaster(
       .replaceAll('{city}', state.cityName)
       .replaceAll('{target}', targetName);
 
+    const containProsLoss = hero ? 12 : 22 + state.era * 2;
+    const containStabLoss = hero ? 1 : 5;
+    const containPopLoss = hero ? 8 : 18;
+    const containScarYears =
+      !hero && def.scarId && (state.activeScars?.length ?? 0) < 2
+        ? Math.max(3, (def.scarYears ?? 5) - 1)
+        : 0;
+    const containHint = hero
+      ? `繁榮 -${containProsLoss} · 安定 -${containStabLoss} · 民口 -${containPopLoss} · ${hero.name}應急科技 +6（免創傷）`
+      : `繁榮 -${containProsLoss} · 安定 -${containStabLoss} · 民口 -${containPopLoss}${
+          containScarYears > 0 ? ` · 創傷 ${containScarYears} 年` : ''
+        }`;
+
+    const gambleWinTech = 14 + state.era * 2;
+    const gambleFailPros = 20 + state.era * 3;
+    const gambleFailScarYears = def.scarId ? (def.scarYears ?? 5) + 1 : 0;
+    const gambleHint = `50% 科技 +${gambleWinTech}、安定 +4、繁榮 -6｜50% 繁榮 -${gambleFailPros}、安定 -12、民口 -26${
+      gambleFailScarYears > 0 ? `、創傷 ${gambleFailScarYears} 年` : ''
+    }`;
+
     const modal: ActiveEventModal = {
       eventId: `disaster_${def.id}`,
       title: def.cataclysmTitle,
@@ -257,19 +379,17 @@ export function triggerDynamicDisaster(
         {
           id: 'contain_disaster',
           label: hero ? `${def.cataclysmChoices.containLabel}（${hero.name}協防）` : def.cataclysmChoices.containLabel,
-          hint: hero
-            ? `${def.cataclysmChoices.containHint}・${hero.name}減損並獲科技 +6`
-            : def.cataclysmChoices.containHint,
+          hint: containHint,
           unlockBadge: hero ? `${def.heroMitigators.rescueIcon} ${hero.name}應急` : undefined,
           badgeTone: hero ? 'figure' : undefined,
           effect: {
             stats: hero
-              ? { prosperity: -12, stability: -1, tech: 6 }
-              : { prosperity: -(22 + state.era * 2), stability: -5 },
-            citizenPopDelta: hero ? -8 : -18,
+              ? { prosperity: -containProsLoss, stability: -containStabLoss, tech: 6 }
+              : { prosperity: -containProsLoss, stability: -containStabLoss },
+            citizenPopDelta: -containPopLoss,
             applyScar:
-              !hero && def.scarId && (state.activeScars?.length ?? 0) < 2
-                ? { id: def.scarId, years: Math.max(3, (def.scarYears ?? 5) - 1) }
+              containScarYears > 0 && def.scarId
+                ? { id: def.scarId, years: containScarYears }
                 : undefined,
             chronicleResult: hero
               ? `${hero.name}${def.heroMitigators.rescueVerb}！${def.cataclysmChoices.containResult}`
@@ -279,14 +399,14 @@ export function triggerDynamicDisaster(
         {
           id: 'gamble_disaster',
           label: def.cataclysmChoices.gambleLabel,
-          hint: def.cataclysmChoices.gambleHint,
+          hint: gambleHint,
           effect: {
             gamble: [
               {
                 weight: 50,
                 outcomeBadge: '奇蹟化險為夷',
                 stats: {
-                  tech: 14 + state.era * 2,
+                  tech: gambleWinTech,
                   prosperity: -6,
                   stability: 4,
                 },
@@ -296,11 +416,14 @@ export function triggerDynamicDisaster(
                 weight: 50,
                 outcomeBadge: '雪上加霜',
                 stats: {
-                  prosperity: -(20 + state.era * 3),
+                  prosperity: -gambleFailPros,
                   stability: -12,
                 },
                 citizenPopDelta: -26,
-                applyScar: def.scarId ? { id: def.scarId, years: (def.scarYears ?? 5) + 1 } : undefined,
+                applyScar:
+                  gambleFailScarYears > 0 && def.scarId
+                    ? { id: def.scarId, years: gambleFailScarYears }
+                    : undefined,
                 chronicleResult: def.cataclysmChoices.gambleFail,
               },
             ],
