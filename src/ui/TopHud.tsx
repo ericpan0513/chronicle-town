@@ -1,5 +1,6 @@
 import { getEraDef, REGIME_LABELS } from '../data/eras';
-import { formatCitizenPop } from '../engine/citizens';
+import { computeCitizenMoraleBreakdown, formatCitizenPop } from '../engine/citizens';
+import { getNeighborName } from '../engine/crises';
 import { computeYearlyEconomyBreakdown } from '../engine/economy';
 import { getEraProgressRatio } from '../engine/simulation';
 import { getPrimaryNextNode } from '../engine/techTree';
@@ -12,6 +13,7 @@ interface TopHudProps {
   onOpenHelp: () => void;
   onOpenTechTree: () => void;
   onOpenGovernance: () => void;
+  onOpenCitizens: () => void;
   onOpenFigures: () => void;
 }
 
@@ -42,6 +44,7 @@ export function TopHud({
   onOpenHelp,
   onOpenTechTree,
   onOpenGovernance,
+  onOpenCitizens,
   onOpenFigures,
 }: TopHudProps) {
   const eraDef = getEraDef(state.era);
@@ -50,6 +53,16 @@ export function TopHud({
   const stabilityDanger = state.stats.stability <= 25;
   const primaryNext = getPrimaryNextNode(state);
   const economy = computeYearlyEconomyBreakdown(state);
+  const moraleInfo = computeCitizenMoraleBreakdown(state);
+  const popDelta = state.lastCitizenPopDelta ?? 0;
+  const popArrow = popDelta > 0 ? '▲' : popDelta < 0 ? '▼' : '';
+  const citizenPulseBadge =
+    (state.citizenStrikeYears ?? 0) > 0
+      ? '🪧'
+      : (state.citizenBoomYears ?? 0) > 0
+        ? '🏮'
+        : '';
+  const blockadeYears = state.completedEndingId ? 0 : (state.diplomacy?.blockadeYearsLeft ?? 0);
   const warning = state.completedEndingId ? null : (state.raidWarning ?? null);
   const warningDueNow = warning ? warning.arrivalYear <= state.year : false;
   const warningYearsLeft = warning ? Math.max(1, warning.arrivalYear - state.year) : 0;
@@ -61,16 +74,30 @@ export function TopHud({
     <header className="top-hud">
       <div className="hud-ribbon-row">
         <div className="era-ribbon">
-          <span className="era-title">{eraDef.name}</span>
+          <span className="era-title">{eraDef.shortName}</span>
           <span className="era-meta">第{state.year}年</span>
-          <span className="era-meta" title="城中一般百姓人口">
-            🏘️{formatCitizenPop(state.citizenPop ?? 120)}
-          </span>
+          <button
+            type="button"
+            className={`citizen-pill tone-${moraleInfo.tone}`}
+            onClick={onOpenCitizens}
+            aria-label={`查看市井民情：百姓 ${formatCitizenPop(state.citizenPop ?? 120)} 人，民心 ${Math.round(moraleInfo.morale)}（${moraleInfo.tierLabel}）`}
+          >
+            <span className={`morale-dot tone-${moraleInfo.tone}`} />
+            <span>
+              {citizenPulseBadge || '🧑‍🤝‍🧑'}
+              {formatCitizenPop(state.citizenPop ?? 120)}
+            </span>
+            {popArrow && (
+              <span className={`citizen-pill-arrow ${popDelta > 0 ? 'up' : 'down'}`}>
+                {popArrow}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             className={`regime-pill ${state.regime === 'divided' ? 'divided' : ''}`}
             onClick={onOpenGovernance}
-            aria-label="查看本朝政體、國策、民風與年度收支明細"
+            aria-label="查看本朝政體、國策、外交、民風與年度收支明細"
           >
             {state.regime === 'divided' ? '⚡ ' : ''}
             {REGIME_LABELS[state.regime]} ▾
@@ -192,6 +219,20 @@ export function TopHud({
           <span className="raid-beacon-eta">
             {warningDueNow ? '兵臨城下！' : `${warningYearsLeft}年後抵達`} ↗
           </span>
+        </button>
+      )}
+
+      {!warning && blockadeYears > 0 && (
+        <button
+          type="button"
+          className="raid-beacon-bar clickable blockade"
+          onClick={onOpenGovernance}
+          aria-live="polite"
+        >
+          <span>
+            ⚓ 貿易封鎖：<strong>{getNeighborName(state)}</strong>禁運中（繁榮產出 -22%）
+          </span>
+          <span className="raid-beacon-eta">剩 {blockadeYears} 年 ↗</span>
         </button>
       )}
     </header>

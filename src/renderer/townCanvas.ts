@@ -361,7 +361,31 @@ export class TownCanvasController {
     const rect = this.canvas.getBoundingClientRect();
     const sx = ev.clientX - rect.left;
     const sy = ev.clientY - rect.top;
-    const hit = hitTestEntity(sx, sy, this.state, this.vp, this.animPos);
+    let hit = hitTestEntity(sx, sy, this.state, this.vp, this.animPos);
+    if (!hit && this.citizens.length > 0) {
+      // Strictly lower priority than legends, buildings, and monuments to prevent mobile mis-taps
+      const sortedCitizens = [...this.citizens].sort((a, b) => b.x + b.y - (a.x + a.y));
+      for (const c of sortedCitizens) {
+        const pt = gridToScreen(c.x, c.y, this.vp);
+        const dist = Math.hypot(sx - pt.x, sy - (pt.y - 10));
+        if (dist <= 20) {
+          const activeText =
+            this.citizenBubble && this.citizenBubble.citizenId === c.id
+              ? this.citizenBubble.text
+              : undefined;
+          hit = {
+            type: 'citizen',
+            id: `cit_${c.id}`,
+            citizenMeta: {
+              role: c.role,
+              variant: c.variant,
+              bubbleText: activeText,
+            },
+          };
+          break;
+        }
+      }
+    }
     if (hit?.type === 'figure') {
       sfx.playFocusPing();
     }
@@ -502,6 +526,19 @@ export class TownCanvasController {
         ctx.scale(citizenScale, citizenScale);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(sprite, -10, -25, CITIZEN_SPRITE_W, CITIZEN_SPRITE_H);
+        if ((state.citizenBoomYears ?? 0) > 0 && item.c.id % 3 === 0) {
+          const bobY = -28 + Math.sin(timeSec * 4 + item.c.phase) * 1.5;
+          ctx.fillStyle = '#ffcc4d';
+          ctx.fillRect(5, Math.round(bobY), 4, 5);
+          ctx.fillStyle = '#ff6b35';
+          ctx.fillRect(6, Math.round(bobY) + 1, 2, 3);
+        } else if ((state.citizenStrikeYears ?? 0) > 0 && item.c.id % 3 === 0) {
+          ctx.fillStyle = '#c43a2e';
+          ctx.fillRect(-2, -31, 4, 5);
+          ctx.fillStyle = '#fff9ec';
+          ctx.fillRect(-1, -30, 2, 2);
+          ctx.fillRect(-1, -27, 2, 1);
+        }
         ctx.restore();
 
         if (!focusUids && this.citizenBubble && this.citizenBubble.citizenId === item.c.id) {

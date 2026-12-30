@@ -181,7 +181,16 @@ export function pickCitizenStreetBubble(state: CityState, rng: () => number = Ma
   if (scars.has('volcanic_winter')) {
     pool.push('今年怎麼這麼冷！', '多囤點炭火吧');
   }
-  if (state.stats.stability < 38) {
+  if ((state.citizenStrikeYears ?? 0) > 0) {
+    pool.push('關門罷市！抗議重稅！', '大家別開工了！', '官府快聽聽民聲！');
+  }
+  if ((state.citizenBoomYears ?? 0) > 0) {
+    pool.push('🏮 今晚夜市好熱鬧！', '生意興隆數錢手軟！', '住在這座紙島真幸福！');
+  }
+  if ((state.diplomacy?.blockadeYearsLeft ?? 0) > 0) {
+    pool.push('港口被封鎖，物價漲啦！', '鄰邦船隊堵在海峽口…');
+  }
+  if (state.stats.stability < 38 || (state.citizenMorale ?? 64) < 38) {
     pool.push('這日子快過不下去啦', '大家上街陳情吧！', '稅收別再漲了…');
   }
 

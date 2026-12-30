@@ -1,6 +1,7 @@
 import { getEraDef } from '../data/eras';
 import { WONDER_MAP } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { buildCitizenInspectorProfile } from '../engine/citizens';
 import { getFigureRelationSummary } from '../engine/relations';
 import { getWonderRelayMultiplier } from '../engine/relay';
 import type { BuildingKind, CityState } from '../engine/types';
@@ -12,6 +13,7 @@ interface InspectorSheetProps {
   target: HitResult | null;
   onClose: () => void;
   onSelectFigure?: (uid: string) => void;
+  onOpenCitizens?: () => void;
 }
 
 const BUILDING_YIELD_HINT: Record<Exclude<BuildingKind, 'campfire' | 'wonder'>, { yield: string; risk: string }> = {
@@ -22,8 +24,74 @@ const BUILDING_YIELD_HINT: Record<Exclude<BuildingKind, 'campfire' | 'wonder'>, 
   academy: { yield: '每年安定 +0.25', risk: '易受強震與卡靈頓磁暴波及' },
 };
 
-export function InspectorSheet({ state, target, onClose, onSelectFigure }: InspectorSheetProps) {
+export function InspectorSheet({
+  state,
+  target,
+  onClose,
+  onSelectFigure,
+  onOpenCitizens,
+}: InspectorSheetProps) {
   if (!target) return null;
+
+  if (target.type === 'citizen') {
+    const meta = target.citizenMeta ?? { role: 'folk' as const, variant: 0 };
+    const profile = buildCitizenInspectorProfile(
+      state,
+      meta.role,
+      meta.variant,
+      meta.bubbleText,
+    );
+    return (
+      <div className="modal-backdrop sheet-align" onClick={onClose}>
+        <div
+          className="parchment-sheet inspector-sheet-compact"
+          role="dialog"
+          aria-label={`市井小傳：${profile.displayName}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h3 className="modal-title" style={{ marginBottom: 4 }}>
+            <span>
+              {profile.roleIcon} {profile.displayName}
+            </span>
+            <button type="button" className="secondary-btn" onClick={onClose}>
+              關閉
+            </button>
+          </h3>
+          <p className="modal-subtitle" style={{ marginBottom: 8 }}>
+            {getEraDef(state.era).name}一般百姓 · 當前心情：{profile.moodLabel}
+          </p>
+          <div className="chronicle-box" style={{ marginBottom: 8, padding: '7px 10px', fontSize: 12.5 }}>
+            💬 「{profile.quote}」
+          </div>
+          <div className="item-card" style={{ fontSize: 12 }}>
+            <div>
+              <strong>街坊見聞：</strong>
+              {profile.policyOpinion}
+            </div>
+            {profile.favoriteLegend && (
+              <div style={{ marginTop: 4, color: '#6b4926' }}>
+                ⭐ <strong>最常圍觀的名人：</strong>
+                {profile.favoriteLegend}
+              </div>
+            )}
+          </div>
+          {onOpenCitizens && (
+            <button
+              type="button"
+              className="secondary-btn"
+              style={{ width: '100%', marginTop: 4 }}
+              onClick={() => {
+                onClose();
+                onOpenCitizens();
+              }}
+            >
+              🏘️ 查看全城《市井民情》總覽 ↗
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (target.type === 'figure') {
     const fig = state.figures.find((f) => f.uid === target.id);

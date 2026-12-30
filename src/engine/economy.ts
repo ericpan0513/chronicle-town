@@ -200,9 +200,18 @@ export function computeYearlyEconomyBreakdown(
   const clampMult = (v: number) =>
     living.length > 0 ? Math.max(0.35, Math.min(2.0, v)) : Math.max(0.15, Math.min(2.0, v));
 
+  const citizenBoomActive = (state.citizenBoomYears ?? 0) > 0;
+  const citizenStrikeActive = (state.citizenStrikeYears ?? 0) > 0;
+  const blockadeActive = (state.diplomacy?.blockadeYearsLeft ?? 0) > 0;
+  const citizenPulseMult = (citizenBoomActive ? 1.15 : 1) * (citizenStrikeActive ? 0.8 : 1);
+  const blockadeMult = blockadeActive ? 0.78 : 1;
+
   const grossTech = rawTech * clampMult(techMult * Math.max(0.38, scarTechMult));
   const grossProsperity =
-    rawPros * clampMult(prosMult * Math.max(0.38, scarProsMult) * gov.citizenVitalityMult);
+    rawPros *
+    clampMult(
+      prosMult * Math.max(0.38, scarProsMult) * gov.citizenVitalityMult * citizenPulseMult * blockadeMult,
+    );
   const grossMilitary = rawMil * clampMult(milMult * Math.max(0.38, scarMilMult));
 
   // 1. Tech era soft-cap (prevents Era 1 from grinding Era 5 tech; unlocks immediately on Era advance!)

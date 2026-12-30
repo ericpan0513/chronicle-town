@@ -21,11 +21,17 @@ import {
   findFreeBuildTile,
 } from './events';
 import {
+  advanceCitizenMorale,
   advanceCitizenPopulation,
   buildCityElectionModal,
   canTriggerCityElection,
   maybeTriggerCitizenSpark,
 } from './citizens';
+import {
+  advanceDiplomacyYearly,
+  advanceThreeTrackCrisis,
+  createDefaultDiplomacyState,
+} from './crises';
 import { pickDynamicBubble, pickTwoPersonScene } from './dialogue';
 import { triggerDynamicDisaster } from './disasters';
 import {
@@ -171,12 +177,19 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     emptyTownYears: 0,
     leaderlessYears: 0,
     citizenPop: 120,
+    citizenMorale: 64,
+    lastCitizenPopDelta: 0,
+    citizenBoomYears: 0,
+    citizenStrikeYears: 0,
     electedLeaderUid: null,
     lastElectionYear: 0,
     lastCitizenSparkYear: 0,
     lastRaidYear: 0,
     raidDefeats: 0,
     raidWarning: null,
+    diplomacy: createDefaultDiplomacyState(),
+    lastCrisisYear: 0,
+    lastCrisisTrack: null,
     lastDisasterYear: 0,
     disasterCooldowns: {},
     eraCataclysmUsed: {},
@@ -522,7 +535,11 @@ export function tickYear(
     0,
     Math.min(100, Number((next.stats.stability + economy.netStability).toFixed(1))),
   );
+  const prevCitizenPop = Number.isFinite(next.citizenPop) ? next.citizenPop : 120;
   next.citizenPop = advanceCitizenPopulation(next);
+  next.lastCitizenPopDelta = next.citizenPop - prevCitizenPop;
+  advanceCitizenMorale(next, rng);
+  advanceDiplomacyYearly(next);
 
   // 3. Autonomous building construction & grassroots citizen sparks
   maybeBuildAutonomousBuilding(next, rng);
@@ -855,13 +872,14 @@ export function tickYear(
             next.activeToast = disasterRes.toast;
           }
         } else {
-          const raidModal = advanceRaidWarningOrTrigger(
+          const crisisModal = advanceThreeTrackCrisis(
             next,
             options?.allowRegularEvents !== false,
             rng,
+            buildEventModal,
           );
-          if (raidModal) {
-            enqueueOrActivateEvent(next, raidModal);
+          if (crisisModal) {
+            enqueueOrActivateEvent(next, crisisModal);
           }
         }
       }

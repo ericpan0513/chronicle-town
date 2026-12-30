@@ -16,6 +16,13 @@ import { POLICY_MAP, applyPolicyMutation } from '../data/policies';
 import { POLICY_RECKONING_EVENTS } from '../data/policyEvents';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { TECH_NODES } from '../data/techTree';
+import { getCitizenMoraleValue } from './citizens';
+import {
+  getDiplomacyState,
+  getNeighborName,
+  lightBorderBeaconNow,
+  shiftDiplomacyPosture,
+} from './crises';
 import { crystallizeOrRelayLegacy } from './lifespan';
 import { findUpgradableWonder, pickBestWonderSuccessor, upgradeWonderInPlace } from './relay';
 import { unlockTechNodeImmediately } from './techTree';
@@ -771,6 +778,14 @@ export function applyEventChoice(
         killDeathCause: rolledGamble.killDeathCause ?? baseEff.killDeathCause,
         citizenPopDelta:
           (baseEff.citizenPopDelta ?? 0) + (rolledGamble.citizenPopDelta ?? 0) || undefined,
+        citizenMoraleDelta:
+          (baseEff.citizenMoraleDelta ?? 0) + (rolledGamble.citizenMoraleDelta ?? 0) || undefined,
+        diplomacyShift: rolledGamble.diplomacyShift ?? baseEff.diplomacyShift,
+        applyBlockadeYears: rolledGamble.applyBlockadeYears ?? baseEff.applyBlockadeYears,
+        clearBlockade: rolledGamble.clearBlockade ?? baseEff.clearBlockade,
+        triggerBorderBeacon: rolledGamble.triggerBorderBeacon ?? baseEff.triggerBorderBeacon,
+        citizenBoomYears: rolledGamble.citizenBoomYears ?? baseEff.citizenBoomYears,
+        citizenStrikeYears: rolledGamble.citizenStrikeYears ?? baseEff.citizenStrikeYears,
         activeTechBoost:
           (baseEff.activeTechBoost ?? 0) + (rolledGamble.activeTechBoost ?? 0) || undefined,
         techProgressPenalty:
@@ -1071,6 +1086,32 @@ export function applyEventChoice(
     40,
     Math.round((Number.isFinite(state.citizenPop) ? state.citizenPop : 120) + (eff.citizenPopDelta ?? 0)),
   );
+  const citizenMorale = Math.max(
+    0,
+    Math.min(100, Math.round(getCitizenMoraleValue(state) + (eff.citizenMoraleDelta ?? 0))),
+  );
+  const citizenBoomYears =
+    eff.citizenBoomYears !== undefined
+      ? Math.max(0, eff.citizenBoomYears)
+      : (state.citizenBoomYears ?? 0);
+  const citizenStrikeYears =
+    eff.citizenStrikeYears !== undefined
+      ? Math.max(0, eff.citizenStrikeYears)
+      : (state.citizenStrikeYears ?? 0);
+
+  const nextDiplomacy = { ...getDiplomacyState(state) };
+  if (eff.diplomacyShift) {
+    nextDiplomacy.posture = shiftDiplomacyPosture(nextDiplomacy.posture, eff.diplomacyShift);
+  }
+  if (eff.clearBlockade) {
+    nextDiplomacy.blockadeYearsLeft = 0;
+  } else if (eff.applyBlockadeYears && eff.applyBlockadeYears > 0) {
+    nextDiplomacy.blockadeYearsLeft = Math.max(
+      nextDiplomacy.blockadeYearsLeft,
+      eff.applyBlockadeYears,
+    );
+  }
+
   let electedLeaderUid = state.electedLeaderUid ?? null;
   let lastElectionYear = state.lastElectionYear ?? 0;
   const lastRaidYear =
@@ -1191,12 +1232,23 @@ export function applyEventChoice(
     activeScars,
     activePolicies,
     citizenPop,
+    citizenMorale,
+    citizenBoomYears,
+    citizenStrikeYears,
+    diplomacy: nextDiplomacy,
     electedLeaderUid,
     lastElectionYear,
     lastRaidYear,
     raidDefeats,
     activeEvent: null,
   };
+
+  if (eff.triggerBorderBeacon) {
+    lightBorderBeaconNow(nextStateWorking, {
+      enemyName: getNeighborName(nextStateWorking),
+      reasonNote: `外交破局：「${getNeighborName(nextStateWorking)}」震怒集結大軍`,
+    });
+  }
 
   // Handle generational wonder relay upgrade (Stage 1 -> 2 -> 3)
   if (eff.upgradeWonderRelay) {

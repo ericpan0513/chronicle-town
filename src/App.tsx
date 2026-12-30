@@ -30,7 +30,7 @@ import { CodexDrawer } from './ui/CodexDrawer';
 import { DraftModal } from './ui/DraftModal';
 import { EndingModal } from './ui/EndingModal';
 import { EventModal } from './ui/EventModal';
-import { GovernanceModal } from './ui/GovernanceModal';
+import { GovernanceModal, type GovernanceModalTab } from './ui/GovernanceModal';
 import { InspectorSheet } from './ui/InspectorSheet';
 import { ModalErrorBoundary } from './ui/ModalErrorBoundary';
 import { StartOverlay } from './ui/StartOverlay';
@@ -44,6 +44,7 @@ const SLOW_MO_DURATION_MS = 3500;
 function getToastIcon(toast: ActiveToastBanner): string {
   if (toast.tone === 'era') return '';
   if (toast.tone === 'death') return '';
+  if (toast.tone === 'citizen' || toast.tone === 'diplomacy') return '';
   if (toast.tone === 'gamble' || toast.title.startsWith('🎲')) return '';
   switch (toast.effect) {
     case 'quake':
@@ -81,6 +82,8 @@ export function App() {
   const [inspectTarget, setInspectTarget] = useState<HitResult | null>(null);
   const [inspectScarId, setInspectScarId] = useState<CivScarId | null>(null);
   const [governanceOpen, setGovernanceOpen] = useState(false);
+  const [governanceInitialTab, setGovernanceInitialTab] =
+    useState<GovernanceModalTab>('governance');
   const [visibleToast, setVisibleToast] = useState<ActiveToastBanner | null>(null);
   const [slowMoActive, setSlowMoActive] = useState(false);
   const [hasInspected, setHasInspected] = useState(false);
@@ -480,6 +483,14 @@ export function App() {
   const handleOpenGovernance = useCallback(() => {
     sfx.unlock();
     sfx.playPaperFlip();
+    setGovernanceInitialTab('governance');
+    setGovernanceOpen(true);
+  }, []);
+
+  const handleOpenCitizens = useCallback(() => {
+    sfx.unlock();
+    sfx.playPaperFlip();
+    setGovernanceInitialTab('citizens');
     setGovernanceOpen(true);
   }, []);
 
@@ -512,6 +523,7 @@ export function App() {
           setDrawerMode('tech');
         }}
         onOpenGovernance={handleOpenGovernance}
+        onOpenCitizens={handleOpenCitizens}
         onOpenFigures={() => handleSelectTab('figures')}
       />
 
@@ -629,7 +641,7 @@ export function App() {
 
         {!hasInspected && !inspectTarget && (
           <div className="stage-hint-pill">
-            點擊人物、政體、國策或民風標籤查看詳情
+            點擊人物、市民、政體或百姓人數查看詳情
           </div>
         )}
       </section>
@@ -683,6 +695,7 @@ export function App() {
           <GovernanceModal
             state={state}
             open={governanceOpen}
+            initialTab={governanceInitialTab}
             onClose={() => setGovernanceOpen(false)}
           />
         </ModalErrorBoundary>
@@ -750,6 +763,7 @@ export function App() {
           sfx.playFocusPing();
           setInspectTarget({ type: 'figure', id: uid });
         }}
+        onOpenCitizens={handleOpenCitizens}
       />
 
       {drawerMode === 'tech' && (

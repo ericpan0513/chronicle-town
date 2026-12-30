@@ -74,8 +74,13 @@ export function screenToGrid(
 }
 
 export interface HitResult {
-  type: 'figure' | 'building' | 'monument';
+  type: 'figure' | 'building' | 'monument' | 'citizen';
   id: string;
+  citizenMeta?: {
+    role: 'folk' | 'worker' | 'scholar' | 'militia';
+    variant: number;
+    bubbleText?: string;
+  };
 }
 
 export function hitTestEntity(

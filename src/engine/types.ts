@@ -438,6 +438,16 @@ export interface DelayedEcho {
   originTitle: string;
 }
 
+export type DiplomacyPosture = 'friendly' | 'tense' | 'hostile';
+export type CitizenMoraleTier = 'boom' | 'steady' | 'grumbling' | 'uprising';
+export type CrisisTrack = 'raid' | 'diplomacy' | 'unrest';
+
+export interface DiplomacyState {
+  posture: DiplomacyPosture;
+  blockadeYearsLeft: number;
+  lastCrisisYear: number;
+}
+
 export interface EventGambleOutcome {
   weight: number;
   outcomeBadge: string;
@@ -450,6 +460,13 @@ export interface EventGambleOutcome {
   killActorRole?: 'primary' | 'secondary' | 'both' | 'random';
   killDeathCause?: string;
   citizenPopDelta?: number;
+  citizenMoraleDelta?: number;
+  diplomacyShift?: 'improve' | 'worsen' | 'hostile' | 'friendly';
+  applyBlockadeYears?: number;
+  clearBlockade?: boolean;
+  triggerBorderBeacon?: boolean;
+  citizenBoomYears?: number;
+  citizenStrikeYears?: number;
   activeTechBoost?: number;
   techProgressPenalty?: number;
   grantDraftCharges?: number;
@@ -486,6 +503,13 @@ export interface EventChoiceEffect {
   techProgressPenalty?: number;
   sacrificeWonder?: boolean;
   citizenPopDelta?: number;
+  citizenMoraleDelta?: number;
+  diplomacyShift?: 'improve' | 'worsen' | 'hostile' | 'friendly';
+  applyBlockadeYears?: number;
+  clearBlockade?: boolean;
+  triggerBorderBeacon?: boolean;
+  citizenBoomYears?: number;
+  citizenStrikeYears?: number;
   setElectedLeaderRole?: 'primary' | 'secondary';
   clearElectedLeader?: boolean;
   setRelationType?: 'ally' | 'rival';
@@ -521,7 +545,7 @@ export interface ActiveToastBanner {
   text: string;
   summaryHint: string;
   effect?: DisasterVfxType;
-  tone?: 'disaster' | 'era' | 'death' | 'gamble';
+  tone?: 'disaster' | 'era' | 'death' | 'gamble' | 'citizen' | 'diplomacy';
   targetBuildingId?: string;
   targetTile?: { gx: number; gy: number };
   heroRescue?: { figureUid: string; icon: string; badgeText: string };
@@ -699,12 +723,19 @@ export interface CityState {
   emptyTownYears: number;
   leaderlessYears: number;
   citizenPop: number;
+  citizenMorale?: number;
+  lastCitizenPopDelta?: number;
+  citizenBoomYears?: number;
+  citizenStrikeYears?: number;
   electedLeaderUid: string | null;
   lastElectionYear: number;
   lastCitizenSparkYear: number;
   lastRaidYear: number;
   raidDefeats: number;
   raidWarning?: RaidWarning | null;
+  diplomacy?: DiplomacyState;
+  lastCrisisYear?: number;
+  lastCrisisTrack?: CrisisTrack | null;
   lastDisasterYear?: number;
   disasterCooldowns?: Partial<Record<DisasterId, number>>;
   eraCataclysmUsed?: Partial<Record<EraId, boolean>>;

@@ -2203,3 +2203,246 @@ body,
   font-weight: 800;
   box-shadow: 0 8px 22px rgba(24, 15, 8, 0.35);
 }
+
+/* ===== V5.0 PHASE 1: CITIZEN HUD PILL, MORALE METER & DIPLOMACY ===== */
+.citizen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1.4px solid #7d5f3c;
+  background: linear-gradient(180deg, #fffaf0 0%, #f1e1c0 100%);
+  color: #352417;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(53, 36, 23, 0.14);
+}
+
+.citizen-pill:active {
+  transform: scale(0.95);
+}
+
+.citizen-pill.tone-good {
+  border-color: #2f7d4f;
+  background: linear-gradient(180deg, #eefaf2 0%, #d4efdc 100%);
+  color: #184e2d;
+}
+
+.citizen-pill.tone-warn {
+  border-color: #c27820;
+  background: linear-gradient(180deg, #fff6e6 0%, #fae0b8 100%);
+  color: #7c450c;
+}
+
+.citizen-pill.tone-danger {
+  border-color: #b52b2b;
+  background: linear-gradient(180deg, #ffefef 0%, #fad0cf 100%);
+  color: #821818;
+}
+
+.morale-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.morale-dot.tone-good {
+  background: #229651;
+}
+
+.morale-dot.tone-neutral {
+  background: #c98f29;
+}
+
+.morale-dot.tone-warn {
+  background: #de6f1f;
+}
+
+.morale-dot.tone-danger {
+  background: #cf2a2a;
+}
+
+.citizen-pill-arrow {
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.citizen-pill-arrow.up {
+  color: #1e7a43;
+}
+
+.citizen-pill-arrow.down {
+  color: #b52b2b;
+}
+
+.raid-beacon-bar.blockade {
+  background: linear-gradient(90deg, #4b3a5f 0%, #6b4e82 100%);
+  border-color: #d6c2f0;
+  color: #fff8ff;
+}
+
+.gov-tab-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.gov-tab-btn {
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1.5px solid #9a7b56;
+  background: #f5e8cc;
+  color: #5b4027;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gov-tab-btn.active {
+  background: linear-gradient(180deg, #8b2828 0%, #691b1b 100%);
+  border-color: #521313;
+  color: #fff8eb;
+  box-shadow: 0 2px 6px rgba(82, 19, 19, 0.28);
+}
+
+.diplomacy-card.tone-good {
+  border-color: #3f8a5a;
+  background: #f2faf4;
+}
+
+.diplomacy-card.tone-warn {
+  border-color: #c7862b;
+  background: #fdf6e7;
+}
+
+.diplomacy-card.tone-danger {
+  border-color: #b53434;
+  background: #fdf0ee;
+}
+
+.crisis-weight-strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(95, 68, 42, 0.28);
+  font-size: 11px;
+  font-weight: 800;
+  color: #4d3722;
+}
+
+.morale-meter-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e5d5b6;
+  overflow: hidden;
+  border: 1px solid rgba(92, 65, 38, 0.25);
+}
+
+.morale-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.morale-meter-fill.tone-good {
+  background: linear-gradient(90deg, #2e9c5a 0%, #52bf78 100%);
+}
+
+.morale-meter-fill.tone-neutral {
+  background: linear-gradient(90deg, #c7902a 0%, #e0b354 100%);
+}
+
+.morale-meter-fill.tone-warn {
+  background: linear-gradient(90deg, #d46b24 0%, #e89543 100%);
+}
+
+.morale-meter-fill.tone-danger {
+  background: linear-gradient(90deg, #b52424 0%, #db4a3d 100%);
+}
+
+.morale-factor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.morale-factor-chip {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.morale-factor-chip.pos {
+  background: #e6f5ea;
+  border: 1px solid #489462;
+  color: #1c5a33;
+}
+
+.morale-factor-chip.neg {
+  background: #fdeeed;
+  border: 1px solid #c95757;
+  color: #8a1d1d;
+}
+
+.morale-factor-chip.flat {
+  background: #f3e8d2;
+  color: #6b5239;
+}
+
+.citizen-pulse-chip {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.citizen-pulse-chip.boom {
+  background: #fff4d1;
+  border: 1px solid #d49d2a;
+  color: #7a4b06;
+}
+
+.citizen-pulse-chip.strike {
+  background: #fdeceb;
+  border: 1px solid #c43a2e;
+  color: #8a1d1d;
+}
+
+.citizen-role-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #3d2a19;
+}
+
+.citizen-role-grid > span {
+  background: #faf0da;
+  border: 1px solid #c8b08a;
+  border-radius: 7px;
+  padding: 4px 2px;
+}
+
+.disaster-toast-banner.tone-citizen {
+  border-color: #c98f29;
+  background: linear-gradient(180deg, rgba(255, 250, 232, 0.96) 0%, rgba(249, 232, 192, 0.96) 100%);
+}
+

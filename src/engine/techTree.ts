@@ -124,6 +124,7 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
     }
   }
 
+  const boomBonus = (state.citizenBoomYears ?? 0) > 0 ? 0.1 : 0;
   const baseRate =
     living.length > 0 ? 1.0 : state.regime === 'anarchy_commune' ? 0.45 : 0.2;
   const minFloor = living.length > 0 ? 0.35 : 0.15;
@@ -132,7 +133,7 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
     Math.min(
       2.6,
       Number(
-        ((baseRate + bonus) * Math.max(0.45, scarSpeedMult) * gov.citizenVitalityMult).toFixed(2),
+        ((baseRate + bonus + boomBonus) * Math.max(0.45, scarSpeedMult) * gov.citizenVitalityMult).toFixed(2),
       ),
     ),
   );

@@ -192,8 +192,8 @@ export function StartOverlay({ meta, savedRun, onResume, onStart }: StartOverlay
 
         <div style={{ textAlign: 'center', marginTop: 8, fontSize: 11, color: '#7a6148' }}>
           {meta.runsCompleted > 0
-            ? `已寫下 ${meta.runsCompleted} 本歪史 · 遇見 ${meta.seenFigureIds.length}/${FIGURES.length} 位名人 · 最高分 ${meta.bestScore} · v4.1`
-            : '紙上歪史 v4.1'}
+            ? `已寫下 ${meta.runsCompleted} 本歪史 · 遇見 ${meta.seenFigureIds.length}/${FIGURES.length} 位名人 · 最高分 ${meta.bestScore} · v5.0`
+            : '紙上歪史 v5.0'}
         </div>
       </div>
     </div>
