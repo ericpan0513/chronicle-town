@@ -2,6 +2,7 @@ import { CIV_TAG_LABELS, REGIME_LABELS } from '../data/eras';
 import { DISASTER_MAP, DISASTER_MODULES, isDisasterEligible, type DisasterModuleDef } from '../data/disasters';
 import { FIGURE_MAP } from '../data/figures';
 import { POLICY_MAP } from '../data/policies';
+import { getRunSeedDef } from '../data/runSeeds';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { TECH_NODE_MAP, TECH_NODES } from '../data/techTree';
 import type {
@@ -273,7 +274,8 @@ export function triggerDynamicDisaster(
   if (!options.force) {
     if (!canTriggerDynamicDisaster(state, allowRegular)) return null;
     const elapsed = state.year - (state.lastDisasterYear ?? 0);
-    const chance = 0.11 + Math.min(0.14, Math.max(0, elapsed - 18) * 0.015);
+    const seedDisasterMult = getRunSeedDef(state.runSeedId)?.disasterChanceMult ?? 1;
+    const chance = (0.11 + Math.min(0.14, Math.max(0, elapsed - 18) * 0.015)) * seedDisasterMult;
     if (elapsed < 28 && rng() >= chance) return null;
   }
 

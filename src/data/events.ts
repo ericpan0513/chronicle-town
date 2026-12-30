@@ -1,12 +1,15 @@
 import type { EventDef, WonderDef } from '../engine/types';
 import { CHAOS_INTRIGUE_EVENTS } from './chaosEvents';
+import { DESTINY_EVENTS, PERSONALITY_CLASH_EVENTS } from './destinyEvents';
 import { ECHO_EVENT_MAP, ECHO_EVENTS, V2_EVENTS } from './eventsV2';
 import { POLICY_RECKONING_EVENTS } from './policyEvents';
 
 export {
   CHAOS_INTRIGUE_EVENTS,
+  DESTINY_EVENTS,
   ECHO_EVENT_MAP,
   ECHO_EVENTS,
+  PERSONALITY_CLASH_EVENTS,
   POLICY_RECKONING_EVENTS,
   V2_EVENTS,
 };
@@ -1891,6 +1894,8 @@ export const CITY_ELECTION_EVENT: EventDef = {
 export const ALL_TRACKED_EVENTS: EventDef[] = [
   ...CURATED_EVENTS,
   ...V2_EVENTS,
+  ...DESTINY_EVENTS,
+  ...PERSONALITY_CLASH_EVENTS,
   ...POLICY_RECKONING_EVENTS,
   ...NEGATIVE_EVENTS,
   ...CHAOS_INTRIGUE_EVENTS,

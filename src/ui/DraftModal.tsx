@@ -1,16 +1,16 @@
+import { findMatchingDestiniesForFigure } from '../data/destinyEvents';
 import { getEraDef } from '../data/eras';
-import { CURATED_EVENTS, V2_EVENTS } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
-import { ICONIC_PAIR_SCENES } from '../data/pairScenes';
 import { CIV_SCAR_MAP, canFigureCureScar } from '../data/scars';
 import { isCrossEraShockProne } from '../engine/mismatch';
 import { arePersonalitiesConflicting } from '../engine/relations';
 import { getPrimaryNextNode } from '../engine/techTree';
-import type { CityState, FigureDef } from '../engine/types';
+import type { CityState, FigureDef, MetaSave } from '../engine/types';
 import { PixelPortrait } from './PixelPortrait';
 
 interface DraftModalProps {
   state: CityState;
+  meta?: MetaSave;
   onSelect: (figureId: string) => void;
   onSkip: () => void;
   onReroll: () => void;
@@ -18,12 +18,16 @@ interface DraftModalProps {
   onRetireElder: () => void;
 }
 
-interface SmartBadge {
+export interface SmartBadge {
   text: string;
   tone: 'cure' | 'tech' | 'duo' | 'raid' | 'rival';
 }
 
-function computeSmartBadges(state: CityState, def: FigureDef): SmartBadge[] {
+export function computeSmartBadges(
+  state: CityState,
+  def: FigureDef,
+  meta?: MetaSave,
+): SmartBadge[] {
   const badges: SmartBadge[] = [];
   const living = state.figures.filter((f) => f.alive);
   const livingIds = new Set(living.map((f) => f.figureId));
@@ -39,7 +43,25 @@ function computeSmartBadges(state: CityState, def: FigureDef): SmartBadge[] {
     });
   }
 
-  // 2. Tech Tree Accelerator
+  // 2. Known Destiny Synergy — ZERO spoilers before discovery!
+  // Only shown if the player has ALREADY triggered this iconic 2-figure destiny event in any run.
+  const unlockedDestinies = new Set(meta?.unlockedDestinyIds ?? []);
+  const matchingDestinies = findMatchingDestiniesForFigure(
+    def.id,
+    livingIds,
+    state.triggeredEvents,
+  );
+  const knownMatch = matchingDestinies.find((m) => unlockedDestinies.has(m.entry.eventId));
+  if (knownMatch) {
+    const partnerName = FIGURE_MAP[knownMatch.partnerId]?.name ?? knownMatch.partnerId;
+    const shortTitle = knownMatch.entry.title.split('・')[0];
+    badges.push({
+      text: `✨ 已知宿命：與【${partnerName}】觸發〈${shortTitle}〉`,
+      tone: 'duo',
+    });
+  }
+
+  // 3. Tech Tree Accelerator
   const nextNode = getPrimaryNextNode(state)?.node;
   if (nextNode) {
     const accelerates =
@@ -51,27 +73,6 @@ function computeSmartBadges(state: CityState, def: FigureDef): SmartBadge[] {
         tone: 'tech',
       });
     }
-  }
-
-  // 3. Living Duo Synergy (iconic pair scenes or curated 2+ figure events)
-  const duoPartners = new Set<string>();
-  for (const s of ICONIC_PAIR_SCENES) {
-    if (s.aId === def.id && livingIds.has(s.bId)) duoPartners.add(s.bId);
-    if (s.bId === def.id && livingIds.has(s.aId)) duoPartners.add(s.aId);
-  }
-  for (const ev of [...CURATED_EVENTS, ...V2_EVENTS]) {
-    const req = ev.requiredFigureIds;
-    if (!req || req.length < 2 || !req.includes(def.id)) continue;
-    for (const rId of req) {
-      if (rId !== def.id && livingIds.has(rId)) duoPartners.add(rId);
-    }
-  }
-  if (duoPartners.size > 0) {
-    const firstId = [...duoPartners][0];
-    badges.push({
-      text: `✨ 雙人歪史【${FIGURE_MAP[firstId]?.name ?? firstId}】`,
-      tone: 'duo',
-    });
   }
 
   // 4. Raid General
@@ -96,6 +97,7 @@ function computeSmartBadges(state: CityState, def: FigureDef): SmartBadge[] {
 
 export function DraftModal({
   state,
+  meta,
   onSelect,
   onSkip,
   onReroll,
@@ -147,7 +149,7 @@ export function DraftModal({
             const tagDef = LEGACY_TAG_DEFS[def.nativeTag];
             const eraGap = def.nativeEra - state.era;
             const shockProne = isCrossEraShockProne(def, eraGap);
-            const smartBadges = computeSmartBadges(state, def);
+            const smartBadges = computeSmartBadges(state, def, meta);
 
             return (
               <button
@@ -175,6 +177,10 @@ export function DraftModal({
                     </div>
                   </div>
                 </div>
+
+                {def.traitSummary && (
+                  <div className="draft-trait-line">{def.traitSummary}</div>
+                )}
 
                 {smartBadges.length > 0 && (
                   <div className="draft-smart-badges">

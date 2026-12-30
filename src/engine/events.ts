@@ -1,11 +1,14 @@
 import { CIV_TAG_MAP, applyCivTagChange } from '../data/civTags';
+import { DESTINY_EVENT_ID_SET } from '../data/destinyEvents';
 import {
   CHAOS_INTRIGUE_EVENTS,
   CURATED_EVENTS,
+  DESTINY_EVENTS,
   ECHO_EVENT_MAP,
   EMERGENT_EVENTS,
   IMPERIAL_AUTOCRAT_IDS,
   NEGATIVE_EVENTS,
+  PERSONALITY_CLASH_EVENTS,
   REUNIFY_EVENT,
   STABILITY_CRISIS_EVENT,
   V2_EVENTS,
@@ -534,7 +537,7 @@ export function buildEventModal(
   };
 }
 
-function adjustEventChance(state: CityState, ev: EventDef, baseChance: number): number {
+export function adjustEventChance(state: CityState, ev: EventDef, baseChance: number): number {
   let chance = baseChance;
   if (ev.civTagChanceBonus) {
     for (const tag of state.civTags) {
@@ -546,7 +549,22 @@ function adjustEventChance(state: CityState, ev: EventDef, baseChance: number): 
       chance += ev.policyChanceBonus[pol.id] ?? 0;
     }
   }
-  return Math.max(0.03, Math.min(0.65, chance));
+  const isIconicDestiny =
+    DESTINY_EVENT_ID_SET.has(ev.id) || (ev.requiredFigureIds?.length ?? 0) >= 2;
+  if (!isIconicDestiny && state.recentGenericEventIds?.includes(ev.id)) {
+    chance *= 0.35;
+  }
+  return Math.max(0.02, Math.min(0.65, chance));
+}
+
+function pickWeightedCandidate<T extends { chance: number }>(items: T[], rng: RngFn): T {
+  const total = items.reduce((acc, item) => acc + Math.max(0.001, item.chance), 0);
+  let roll = rng() * total;
+  for (const item of items) {
+    roll -= Math.max(0.001, item.chance);
+    if (roll <= 0) return item;
+  }
+  return items[items.length - 1];
 }
 
 export function checkDueEchoEvent(
@@ -586,6 +604,12 @@ export function checkAndTriggerEvents(
 
   const v2NegativeEvents = V2_EVENTS.filter((e) => e.isNegative || e.category === 'negative');
   const v2CuratedEvents = V2_EVENTS.filter((e) => !e.isNegative && e.category !== 'negative');
+  const destinyNegativeEvents = DESTINY_EVENTS.filter(
+    (e) => e.isNegative || e.category === 'negative',
+  );
+  const destinyCuratedEvents = DESTINY_EVENTS.filter(
+    (e) => !e.isNegative && e.category !== 'negative',
+  );
   const policyNegativeEvents = POLICY_RECKONING_EVENTS.filter(
     (e) => e.isNegative || e.category === 'negative',
   );
@@ -601,17 +625,19 @@ export function checkAndTriggerEvents(
   const allNegativePool = [
     ...NEGATIVE_EVENTS,
     ...v2NegativeEvents,
+    ...destinyNegativeEvents,
     ...policyNegativeEvents,
     ...chaosNegativeEvents,
   ];
-  const allCuratedPool = [...CURATED_EVENTS, ...v2CuratedEvents];
+  const allCuratedPool = [...CURATED_EVENTS, ...v2CuratedEvents, ...destinyCuratedEvents];
   const allEmergentPool = [
     ...EMERGENT_EVENTS,
+    ...PERSONALITY_CLASH_EVENTS,
     ...policyEmergentEvents,
     ...chaosEmergentEvents,
   ];
 
-  // 0. Iconic 2+ Figure Combos (both dramatic clashes like Empress vs Khan and iconic duos like An Lushan / French Rev / Red Cliffs) ALWAYS get top billing so player-built combos never miss!
+  // 0. Iconic 2+ Figure Combos (24 classic + v5.0 destinies) ALWAYS get top billing so player-built combos never miss!
   const iconicDuoPool = [...allNegativePool, ...allCuratedPool].filter(
     (ev) => ev.requiredFigureIds && ev.requiredFigureIds.length >= 2,
   );
@@ -666,7 +692,7 @@ export function checkAndTriggerEvents(
   }
 
   if (eligibleNegative.length > 0) {
-    const pick = eligibleNegative[Math.floor(rng() * eligibleNegative.length)];
+    const pick = pickWeightedCandidate(eligibleNegative, rng);
     if (rng() < pick.chance) {
       return buildEventModal(state, pick.ev, pick.actors);
     }
@@ -684,13 +710,13 @@ export function checkAndTriggerEvents(
   }
 
   if (eligibleCurated.length > 0) {
-    const pick = eligibleCurated[Math.floor(rng() * eligibleCurated.length)];
+    const pick = pickWeightedCandidate(eligibleCurated, rng);
     if (rng() < pick.chance) {
       return buildEventModal(state, pick.ev, pick.actors);
     }
   }
 
-  // 4. Check Emergent Alt-History, Legacy Wonder Relay & Entrenched Policy Reckoning Variants
+  // 4. Check Emergent Alt-History, Cross-Personality Clashes, Legacy Wonder Relay & Entrenched Policy Reckoning Variants
   const eligibleEmergent: Array<{ ev: EventDef; actors: FigureInstance[]; chance: number }> = [];
   for (const ev of allEmergentPool) {
     if (!canTrigger(ev)) continue;
@@ -701,14 +727,16 @@ export function checkAndTriggerEvents(
         ? 0.5
         : ev.id === 'legacy_wonder_relay'
           ? 0.28
-          : ev.requiredEntrenchedPolicies?.length
-            ? 0.18
-            : 0.14;
+          : ev.requirePersonalityPair
+            ? 0.2
+            : ev.requiredEntrenchedPolicies?.length
+              ? 0.18
+              : 0.14;
     eligibleEmergent.push({ ev, actors, chance: adjustEventChance(state, ev, base) });
   }
 
   if (eligibleEmergent.length > 0) {
-    const pick = eligibleEmergent[Math.floor(rng() * eligibleEmergent.length)];
+    const pick = pickWeightedCandidate(eligibleEmergent, rng);
     if (rng() < pick.chance) {
       return buildEventModal(state, pick.ev, pick.actors);
     }

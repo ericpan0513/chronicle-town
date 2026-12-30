@@ -1,5 +1,6 @@
 import { WONDER_MAP } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { getRunSeedDef } from '../data/runSeeds';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { computeGovernanceModifiers } from './governance';
 import { evaluateEraMismatch, type MismatchEvaluation } from './mismatch';
@@ -200,19 +201,27 @@ export function computeYearlyEconomyBreakdown(
   const clampMult = (v: number) =>
     living.length > 0 ? Math.max(0.35, Math.min(2.0, v)) : Math.max(0.15, Math.min(2.0, v));
 
+  const runSeed = getRunSeedDef(state.runSeedId);
   const citizenBoomActive = (state.citizenBoomYears ?? 0) > 0;
   const citizenStrikeActive = (state.citizenStrikeYears ?? 0) > 0;
   const blockadeActive = (state.diplomacy?.blockadeYearsLeft ?? 0) > 0;
   const citizenPulseMult = (citizenBoomActive ? 1.15 : 1) * (citizenStrikeActive ? 0.8 : 1);
   const blockadeMult = blockadeActive ? 0.78 : 1;
 
-  const grossTech = rawTech * clampMult(techMult * Math.max(0.38, scarTechMult));
+  const grossTech =
+    rawTech * clampMult(techMult * Math.max(0.38, scarTechMult) * (runSeed?.techMult ?? 1));
   const grossProsperity =
     rawPros *
     clampMult(
-      prosMult * Math.max(0.38, scarProsMult) * gov.citizenVitalityMult * citizenPulseMult * blockadeMult,
+      prosMult *
+        Math.max(0.38, scarProsMult) *
+        gov.citizenVitalityMult *
+        citizenPulseMult *
+        blockadeMult *
+        (runSeed?.prosperityMult ?? 1),
     );
-  const grossMilitary = rawMil * clampMult(milMult * Math.max(0.38, scarMilMult));
+  const grossMilitary =
+    rawMil * clampMult(milMult * Math.max(0.38, scarMilMult) * (runSeed?.militaryMult ?? 1));
 
   // 1. Tech era soft-cap (prevents Era 1 from grinding Era 5 tech; unlocks immediately on Era advance!)
   const techSoftCap = ERA_TECH_SOFT_CAP[state.era];
@@ -255,7 +264,10 @@ export function computeYearlyEconomyBreakdown(
 
   const combinedDraftMult = Math.max(
     0.6,
-    Math.min(1.5, gov.draftChargeMult * Math.max(0.5, scarDraftMult)),
+    Math.min(
+      1.6,
+      gov.draftChargeMult * Math.max(0.5, scarDraftMult) * (runSeed?.draftChargeMult ?? 1),
+    ),
   );
 
   return {

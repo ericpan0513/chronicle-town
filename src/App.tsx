@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sfx } from './audio/sfx';
 import { CIV_TAG_MAP } from './data/civTags';
+import { DESTINY_EVENT_ID_SET } from './data/destinyEvents';
 import { CIV_TAG_LABELS } from './data/eras';
 import { POLICY_MAP } from './data/policies';
 import { CIV_SCAR_MAP, getScarHealersInCity } from './data/scars';
@@ -22,7 +23,14 @@ import {
   saveMetaSave,
   type SavedRunEnvelope,
 } from './engine/storage';
-import type { ActiveToastBanner, CityState, CivScarId, LegacyTagId, MetaSave } from './engine/types';
+import type {
+  ActiveToastBanner,
+  CityState,
+  CivScarId,
+  LegacyTagId,
+  MetaSave,
+  RunSeedId,
+} from './engine/types';
 import type { HitResult } from './renderer/isoMath';
 import { TownCanvasController } from './renderer/townCanvas';
 import { BottomBook, type BottomTab, type SpeedSetting } from './ui/BottomBook';
@@ -186,6 +194,11 @@ export function App() {
         ...prev.triggeredEventIds,
         ...state.triggeredEvents.filter(isPersistableEventId),
       ]);
+      const prevDestinies = prev.unlockedDestinyIds ?? [];
+      const seenDestinies = new Set([
+        ...prevDestinies,
+        ...state.triggeredEvents.filter((id) => DESTINY_EVENT_ID_SET.has(id)),
+      ]);
       const seenWonders = new Set([...prev.builtWonderIds, ...state.wondersBuilt]);
       const highestEra = Math.max(prev.highestEra, state.era) as MetaSave['highestEra'];
 
@@ -193,6 +206,7 @@ export function App() {
         seenFigs.size === prev.seenFigureIds.length &&
         seenTags.size === prev.unlockedLegacyTags.length &&
         seenEvents.size === prev.triggeredEventIds.length &&
+        seenDestinies.size === prevDestinies.length &&
         seenWonders.size === prev.builtWonderIds.length &&
         highestEra === prev.highestEra
       ) {
@@ -205,6 +219,7 @@ export function App() {
         seenFigureIds: Array.from(seenFigs),
         unlockedLegacyTags: Array.from(seenTags),
         triggeredEventIds: Array.from(seenEvents),
+        unlockedDestinyIds: Array.from(seenDestinies),
         builtWonderIds: Array.from(seenWonders),
       };
     });
@@ -380,13 +395,17 @@ export function App() {
       cityName: string;
       startingTabletTag: LegacyTagId | null;
       startingPerkId: string | null;
+      runSeedId: RunSeedId;
     }) => {
       sfx.unlock();
       sfx.playWaxSeal();
       clearActiveRun();
       setSavedRun(null);
       recordedEndingRef.current = null;
-      const fresh = createInitialState(opts);
+      const fresh = createInitialState({
+        ...opts,
+        recentGenericEventIds: meta.recentEventIds ?? [],
+      });
       prevEraRef.current = 1;
       prevEventRef.current = null;
       prevToastIdRef.current = null;
@@ -407,7 +426,7 @@ export function App() {
       setActiveTab('town');
       setStarted(true);
     },
-    [],
+    [meta.recentEventIds],
   );
 
   const handlePressDraft = useCallback(() => {
@@ -675,6 +694,7 @@ export function App() {
 
       <DraftModal
         state={state}
+        meta={meta}
         onSelect={handleSelectFigure}
         onSkip={handleSkipDraft}
         onReroll={handleRerollDraft}

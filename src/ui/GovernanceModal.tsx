@@ -8,6 +8,7 @@ import {
   POLICY_ENTRENCH_YEARS,
   POLICY_MAP,
 } from '../data/policies';
+import { getRunSeedDef } from '../data/runSeeds';
 import {
   computeCitizenMoraleBreakdown,
   formatCitizenPop,
@@ -64,6 +65,7 @@ export function GovernanceModal({
 
   const gov = computeGovernanceModifiers(state);
   const econ = computeYearlyEconomyBreakdown(state);
+  const runSeed = getRunSeedDef(state.runSeedId);
   const disasterRisks = getCityDisasterRiskProfile(state, 3);
   const nextRaidPower = computeDynamicRaidPower(state);
   const regimeInfo = REGIME_PROFILES[state.regime];
@@ -131,6 +133,17 @@ export function GovernanceModal({
 
         {tab === 'governance' ? (
           <>
+            {runSeed && (
+              <div className="gov-seed-banner">
+                <strong>
+                  🧭 本局地緣風雲：{runSeed.icon} {runSeed.name}
+                </strong>
+                <span>
+                  {runSeed.buffText} · {runSeed.twistText}
+                </span>
+              </div>
+            )}
+
             {/* Section 1: Net Modifiers Summary Strip */}
             <div className="gov-net-strip">
               <span>⚙️科技 {fmtPct(gov.techMult)}</span>

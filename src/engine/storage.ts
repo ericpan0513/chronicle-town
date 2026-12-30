@@ -1,3 +1,4 @@
+import { DESTINY_EVENT_ID_SET } from '../data/destinyEvents';
 import { REGIME_LABELS } from '../data/eras';
 import { LEGACY_TAG_DEFS } from '../data/figures';
 import type { CityState, EraId, LegacyTagId, MetaSave } from './types';
@@ -14,6 +15,8 @@ export function createDefaultMetaSave(): MetaSave {
     triggeredEventIds: [],
     builtWonderIds: [],
     unlockedEndingIds: [],
+    unlockedDestinyIds: [],
+    recentEventIds: [],
     bestScore: 0,
   };
 }
@@ -53,6 +56,16 @@ export function loadMetaSave(): MetaSave {
     const unlockedLegacyTags = sanitizeStringArray(parsed.unlockedLegacyTags).filter(
       (id): id is LegacyTagId => Object.prototype.hasOwnProperty.call(LEGACY_TAG_DEFS, id),
     );
+    const triggeredEventIds = sanitizeStringArray(parsed.triggeredEventIds).filter(
+      isPersistableEventId,
+    );
+    // Backfill unlockedDestinyIds from any previously triggered iconic destiny events
+    const unlockedDestinyIds = Array.from(
+      new Set([
+        ...sanitizeStringArray(parsed.unlockedDestinyIds),
+        ...triggeredEventIds.filter((id) => DESTINY_EVENT_ID_SET.has(id)),
+      ]),
+    ).filter((id) => DESTINY_EVENT_ID_SET.has(id));
 
     return {
       version: 1,
@@ -60,11 +73,11 @@ export function loadMetaSave(): MetaSave {
       highestEra,
       seenFigureIds: sanitizeStringArray(parsed.seenFigureIds),
       unlockedLegacyTags,
-      triggeredEventIds: sanitizeStringArray(parsed.triggeredEventIds).filter(
-        isPersistableEventId,
-      ),
+      triggeredEventIds,
       builtWonderIds: sanitizeStringArray(parsed.builtWonderIds),
       unlockedEndingIds: sanitizeStringArray(parsed.unlockedEndingIds),
+      unlockedDestinyIds,
+      recentEventIds: sanitizeStringArray(parsed.recentEventIds).slice(-24),
       bestScore: sanitizeNonNegInt(parsed.bestScore, 0),
     };
   } catch {
@@ -92,6 +105,31 @@ export function computeRunScore(state: CityState): number {
   );
 }
 
+/**
+ * Persists newly discovered iconic destiny events into MetaSave immediately mid-run
+ * so Codex and future DraftModal runs remember them even before finishing the run.
+ */
+export function syncDestiniesToMeta(
+  meta: MetaSave,
+  triggeredEvents: string[],
+  options: { persist?: boolean } = {},
+): MetaSave {
+  const existing = new Set(meta.unlockedDestinyIds ?? []);
+  const newlyFound = triggeredEvents.filter(
+    (id) => DESTINY_EVENT_ID_SET.has(id) && !existing.has(id),
+  );
+  if (newlyFound.length === 0) return meta;
+  const updated: MetaSave = {
+    ...meta,
+    unlockedDestinyIds: [...(meta.unlockedDestinyIds ?? []), ...newlyFound],
+    triggeredEventIds: Array.from(new Set([...meta.triggeredEventIds, ...newlyFound])),
+  };
+  if (options.persist !== false) {
+    saveMetaSave(updated);
+  }
+  return updated;
+}
+
 export function recordRunToMeta(
   meta: MetaSave,
   state: CityState,
@@ -117,6 +155,18 @@ export function recordRunToMeta(
     ...state.triggeredEvents,
   ]).filter(isPersistableEventId);
 
+  const unlockedDestinyIds = uniq([
+    ...(meta.unlockedDestinyIds ?? []),
+    ...state.triggeredEvents.filter((id) => DESTINY_EVENT_ID_SET.has(id)),
+  ]).filter((id) => DESTINY_EVENT_ID_SET.has(id));
+
+  // Remember up to 18 generic (non-destiny) events from this run to softly down-weight on the next run
+  const recentEventIds = uniq(
+    state.triggeredEvents.filter(
+      (id) => isPersistableEventId(id) && !DESTINY_EVENT_ID_SET.has(id),
+    ),
+  ).slice(-18);
+
   const builtWonderIds = uniq([...meta.builtWonderIds, ...state.wondersBuilt]);
   const unlockedEndingIds = uniq([...meta.unlockedEndingIds, endingId]);
   const score = computeRunScore(state);
@@ -130,6 +180,8 @@ export function recordRunToMeta(
     triggeredEventIds,
     builtWonderIds,
     unlockedEndingIds,
+    unlockedDestinyIds,
+    recentEventIds,
     bestScore: Math.max(meta.bestScore, score),
   };
 

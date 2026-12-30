@@ -22,9 +22,9 @@ describe('MVP & v2.0 Data Catalog Integrity', () => {
     ]);
   });
 
-  it('defines 44 unique figures with valid eras, legacy tags, and bubbles', () => {
-    expect(FIGURES).toHaveLength(44);
-    expect(new Set(FIGURES.map((f) => f.id)).size).toBe(44);
+  it('defines 63 unique figures with valid eras, legacy tags, and bubbles', () => {
+    expect(FIGURES).toHaveLength(63);
+    expect(new Set(FIGURES.map((f) => f.id)).size).toBe(63);
     for (const f of FIGURES) {
       expect(f.nativeEra).toBeGreaterThanOrEqual(1);
       expect(f.nativeEra).toBeLessThanOrEqual(5);

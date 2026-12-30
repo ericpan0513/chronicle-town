@@ -1,6 +1,6 @@
 import { getEraDef } from '../data/eras';
 import { WONDER_MAP } from '../data/events';
-import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import { FIGURE_MAP, getFigureHistoricalBio, LEGACY_TAG_DEFS } from '../data/figures';
 import { buildCitizenInspectorProfile } from '../engine/citizens';
 import { getFigureRelationSummary } from '../engine/relations';
 import { getWonderRelayMultiplier } from '../engine/relay';
@@ -199,7 +199,21 @@ export function InspectorSheet({
                 {inheritedTag.icon} {inheritedTag.name}（自 {fig.inheritedFromName}）
               </div>
             )}
+            {def?.traitSummary && (
+              <div style={{ marginTop: 4, color: '#5c3f21', fontWeight: 700 }}>
+                {def.traitSummary}
+              </div>
+            )}
           </div>
+
+          {def && (
+            <div className="item-card" style={{ fontSize: 11.5, background: '#fdf7eb' }}>
+              <strong>📖 歷史小檔案：</strong>
+              <span style={{ color: '#4c3824', lineHeight: 1.4 }}>
+                {getFigureHistoricalBio(def)}
+              </span>
+            </div>
+          )}
 
           <div className="item-card" style={{ fontSize: 11.5 }}>
             <strong>人際關係與協同（點選跳轉在世人物）：</strong>

@@ -1,8 +1,14 @@
 import { useState } from 'react';
+import { DESTINY_REGISTRY } from '../data/destinyEvents';
 import { ENDINGS } from '../data/endings';
 import { getEraDef } from '../data/eras';
 import { ALL_TRACKED_EVENTS, WONDERS_CATALOG } from '../data/events';
-import { FIGURES, FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
+import {
+  FIGURES,
+  FIGURE_MAP,
+  getFigureHistoricalBio,
+  LEGACY_TAG_DEFS,
+} from '../data/figures';
 import { DYNASTY_PERKS } from '../data/legacies';
 import type { CityState, MetaSave } from '../engine/types';
 import type { BottomTab } from './BottomBook';
@@ -22,11 +28,17 @@ export function CodexDrawer({
   onInspectFigure,
   onClose,
 }: CodexDrawerProps) {
-  const [codexSub, setCodexSub] = useState<'figures' | 'wonders' | 'events' | 'endings'>('figures');
+  const [codexSub, setCodexSub] = useState<
+    'figures' | 'destinies' | 'wonders' | 'events' | 'endings'
+  >('figures');
 
   if (!mode || mode === 'town' || mode === 'tech') return null;
   const trackedEventCount = ALL_TRACKED_EVENTS.filter((e) =>
     meta.triggeredEventIds.includes(e.id),
+  ).length;
+  const unlockedDestinySet = new Set(meta.unlockedDestinyIds ?? []);
+  const unlockedDestinyCount = DESTINY_REGISTRY.filter((d) =>
+    unlockedDestinySet.has(d.eventId),
   ).length;
 
   return (
@@ -53,7 +65,7 @@ export function CodexDrawer({
                 關閉
               </button>
             </h3>
-            <p className="modal-subtitle">點擊任意在世名人查看思想傳承與人際關係</p>
+            <p className="modal-subtitle">點擊任意在世名人查看歷史小檔案、思想傳承與人際關係</p>
             {state.figures.filter((f) => f.alive).length === 0 && (
               <div className="item-card">島上暫無在世名人，快點擊右下角紅蠟封招募！</div>
             )}
@@ -115,13 +127,20 @@ export function CodexDrawer({
                 關閉
               </button>
             </h3>
-            <div className="pill-tabs">
+            <div className="pill-tabs codex-pill-tabs">
               <button
                 type="button"
                 className={`pill-tab ${codexSub === 'figures' ? 'active' : ''}`}
                 onClick={() => setCodexSub('figures')}
               >
                 人物 {meta.seenFigureIds.length}/{FIGURES.length}
+              </button>
+              <button
+                type="button"
+                className={`pill-tab ${codexSub === 'destinies' ? 'active' : ''}`}
+                onClick={() => setCodexSub('destinies')}
+              >
+                ✨ 宿命 {unlockedDestinyCount}/{DESTINY_REGISTRY.length}
               </button>
               <button
                 type="button"
@@ -160,9 +179,42 @@ export function CodexDrawer({
                         ? `原生${getEraDef(f.nativeEra).name} · ${f.shortBio}`
                         : `原生${getEraDef(f.nativeEra).name} · 招募後解鎖思想「${LEGACY_TAG_DEFS[f.nativeTag].name}」供下局帶入`}
                     </div>
+                    {seen && (
+                      <div style={{ fontSize: 11, color: '#4d3722', marginTop: 4, lineHeight: 1.4 }}>
+                        📖 {getFigureHistoricalBio(f)}
+                      </div>
+                    )}
                   </div>
                 );
               })}
+
+            {codexSub === 'destinies' && (
+              <>
+                <div className="item-card" style={{ fontSize: 11.5, background: '#fdf7eb' }}>
+                  ✨ <strong>宿命羈絆圖鑑：</strong>
+                  尚未發現的宿命組合會在徵召中暗中提高出現機率，但不會提前劇透；一旦觸發收錄後，未來徵召將為你亮起「已知宿命」標記！
+                </div>
+                {DESTINY_REGISTRY.map((d) => {
+                  const unlocked = unlockedDestinySet.has(d.eventId);
+                  const figA = FIGURE_MAP[d.figureIds[0]];
+                  const figB = FIGURE_MAP[d.figureIds[1]];
+                  return (
+                    <div key={d.eventId} className={`item-card ${unlocked ? '' : 'locked'}`}>
+                      <strong>
+                        {unlocked
+                          ? `✨ ${d.title}`
+                          : `✨ ？？？ 神秘雙雄宿命`}
+                      </strong>
+                      <div style={{ fontSize: 11.5, color: '#6b5239', marginTop: 2 }}>
+                        {unlocked
+                          ? `宿命組合：【${figA?.name ?? d.figureIds[0]}】×【${figB?.name ?? d.figureIds[1]}】 · ${d.flavorHint}`
+                          : `線索：約於 Era ${d.eraHint} 前後，讓特定兩位歷史名人同場在世即可點燃宿命！`}
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
 
             {codexSub === 'wonders' &&
               WONDERS_CATALOG.map((w) => {

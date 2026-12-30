@@ -1,4 +1,5 @@
 import { FIGURE_MAP } from '../data/figures';
+import { getRunSeedDef } from '../data/runSeeds';
 import { CIV_SCAR_MAP } from '../data/scars';
 import { TECH_NODE_MAP, TECH_NODES } from '../data/techTree';
 import { computeGovernanceModifiers } from './governance';
@@ -106,10 +107,11 @@ export function evaluateTechNode(state: CityState, node: TechNodeDef): TechNodeE
     bonus += 0.18;
   }
 
-  // Apply active ethos (civTags) and policies research speed delta (clamped [-0.25, +0.40])
+  // Apply active ethos (civTags), policies, and Run Seed research speed delta
   const gov = computeGovernanceModifiers(state);
   bonus += gov.techTreeSpeedDelta;
   bonus += computeRelationSynergies(state).techTreeSpeedBonus;
+  bonus += getRunSeedDef(state.runSeedId)?.techTreeSpeedDelta ?? 0;
 
   // Apply active historical scar research drag (e.g. cultural_rupture) & upside node boosts (e.g. plague_shadow -> public health)
   let scarSpeedMult = 1.0;

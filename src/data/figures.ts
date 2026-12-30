@@ -1,5 +1,6 @@
 import type { FigureDef, LegacyTagDef, LegacyTagId } from '../engine/types';
 import { FIGURES_V2, LEGACY_TAG_DEFS_V2 } from './figuresV2';
+import { FIGURES_V5 } from './figuresV5';
 
 export const LEGACY_TAG_DEFS: Record<LegacyTagId, LegacyTagDef> = {
   ...LEGACY_TAG_DEFS_V2,
@@ -974,8 +975,16 @@ export const FIGURES: FigureDef[] = [
     },
   },
   ...FIGURES_V2,
+  ...FIGURES_V5,
 ];
 
 export const FIGURE_MAP: Record<string, FigureDef> = Object.fromEntries(
   FIGURES.map((f) => [f.id, f]),
 );
+
+export function getFigureHistoricalBio(def: FigureDef): string {
+  if (def.historicalBio) return def.historicalBio;
+  const tagName = LEGACY_TAG_DEFS[def.nativeTag]?.name ?? def.nativeTag;
+  const region = def.origin === 'east' ? '東方' : '西方';
+  return `${region}歷史代表人物，以「${tagName}」思想聞名後世。${def.shortBio}`;
+}

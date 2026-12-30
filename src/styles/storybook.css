@@ -2446,3 +2446,97 @@ body,
   background: linear-gradient(180deg, rgba(255, 250, 232, 0.96) 0%, rgba(249, 232, 192, 0.96) 100%);
 }
 
+/* ===== V5.0 PHASE 2: RUN SEEDS, DESTINY CODEX & TRAIT SUMMARY ===== */
+.codex-pill-tabs {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.codex-pill-tabs .pill-tab {
+  flex: 1 1 auto;
+  min-width: fit-content;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.draft-trait-line {
+  font-size: 10.8px;
+  font-weight: 700;
+  color: #5b3d1e;
+  background: rgba(243, 229, 196, 0.65);
+  border: 1px solid rgba(154, 118, 72, 0.36);
+  border-radius: 6px;
+  padding: 2px 7px;
+  line-height: 1.32;
+}
+
+.run-seed-card {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #9c7442;
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e6c8 100%);
+}
+
+.run-seed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: #4a3118;
+}
+
+.run-seed-reroll-btn {
+  padding: 3px 8px;
+  min-height: 28px;
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.run-seed-tagline {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #6b5239;
+  line-height: 1.35;
+}
+
+.run-seed-effects {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.run-seed-buff {
+  color: #215b38;
+  font-weight: 800;
+}
+
+.run-seed-twist {
+  color: #8a3a18;
+  font-weight: 700;
+}
+
+.gov-seed-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1.2px solid #9c7442;
+  background: #fdf6e6;
+  font-size: 11.5px;
+  color: #4d341c;
+}
+
+.gov-seed-banner span {
+  font-size: 10.5px;
+  color: #6b5239;
+}
+
+

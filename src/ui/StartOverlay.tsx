@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { getEraDef, RANDOM_CITY_NAMES } from '../data/eras';
 import { FIGURES, LEGACY_TAG_DEFS } from '../data/figures';
 import { DYNASTY_PERKS } from '../data/legacies';
+import { pickRandomRunSeed } from '../data/runSeeds';
 import type { SavedRunEnvelope } from '../engine/storage';
-import type { LegacyTagId, MetaSave } from '../engine/types';
+import type { LegacyTagId, MetaSave, RunSeedDef, RunSeedId } from '../engine/types';
 
 interface StartOverlayProps {
   meta: MetaSave;
@@ -13,6 +14,7 @@ interface StartOverlayProps {
     cityName: string;
     startingTabletTag: LegacyTagId | null;
     startingPerkId: string | null;
+    runSeedId: RunSeedId;
   }) => void;
 }
 
@@ -24,10 +26,15 @@ export function StartOverlay({ meta, savedRun, onResume, onStart }: StartOverlay
     meta.unlockedLegacyTags[0] ?? null,
   );
   const [selectedPerk, setSelectedPerk] = useState<string | null>('extra_recruit');
+  const [runSeed, setRunSeed] = useState<RunSeedDef>(() => pickRandomRunSeed());
 
   const shuffleName = () => {
     const next = RANDOM_CITY_NAMES[Math.floor(Math.random() * RANDOM_CITY_NAMES.length)];
     setCityName(next);
+  };
+
+  const rerollRunSeed = () => {
+    setRunSeed((prev) => pickRandomRunSeed(Math.random, prev.id));
   };
 
   const savedLivingCount = savedRun
@@ -114,6 +121,26 @@ export function StartOverlay({ meta, savedRun, onResume, onStart }: StartOverlay
           </div>
         </div>
 
+        <div className="run-seed-card" aria-label="開局地緣風雲">
+          <div className="run-seed-head">
+            <span>
+              🧭 本局地緣風雲：<strong>{runSeed.icon} {runSeed.name}</strong>
+            </span>
+            <button
+              type="button"
+              className="secondary-btn run-seed-reroll-btn"
+              onClick={rerollRunSeed}
+            >
+              🎲 換一張風雲
+            </button>
+          </div>
+          <div className="run-seed-tagline">{runSeed.tagline}</div>
+          <div className="run-seed-effects">
+            <span className="run-seed-buff">✦ {runSeed.buffText}</span>
+            <span className="run-seed-twist">⚠ {runSeed.twistText}</span>
+          </div>
+        </div>
+
         <div style={{ fontSize: 12.5, fontWeight: 800, margin: '8px 0 4px', color: '#5b3f25' }}>
           🪨 開局遺產槽 1｜思想石碑（已解鎖 {meta.unlockedLegacyTags.length} 種）
         </div>
@@ -184,6 +211,7 @@ export function StartOverlay({ meta, savedRun, onResume, onStart }: StartOverlay
               cityName,
               startingTabletTag: selectedTag,
               startingPerkId: selectedPerk,
+              runSeedId: runSeed.id,
             })
           }
         >

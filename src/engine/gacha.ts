@@ -1,3 +1,4 @@
+import { findMatchingDestiniesForFigure } from '../data/destinyEvents';
 import { getEraDef } from '../data/eras';
 import { FIGURES, FIGURE_MAP } from '../data/figures';
 import { computeInitialLifespan, crystallizeOrRelayLegacy } from './lifespan';
@@ -7,9 +8,12 @@ import {
   type CityState,
   type DraftOffer,
   type DraftOption,
+  type FigureDef,
   type FigureInstance,
   type RngFn,
 } from './types';
+
+export const DESTINY_PARTNER_WEIGHT_MULT = 1.8;
 
 const GEN_NUMERALS = ['', '', '二世', '三世', '四世', '五世'];
 
@@ -30,6 +34,36 @@ function weightedPickIndex(weights: number[], rng: RngFn): number {
   return weights.length - 1;
 }
 
+/**
+ * Computes the hidden draft sampling weight for a candidate figure.
+ * Silently applies a 1.8x boost if the candidate forms an untriggered iconic destiny pair
+ * with any currently living figure (without revealing spoilers on DraftModal before discovery).
+ */
+export function computeDraftCandidateWeight(
+  state: CityState,
+  fig: FigureDef,
+  aliveIds: Set<string>,
+): number {
+  const timeRiftBoost = state.startingPerkId === 'time_rift';
+  const gap = Math.abs(fig.nativeEra - state.era);
+  let w = 1.0;
+  if (gap === 0) w = 4.5;
+  else if (gap === 1) w = 2.8;
+  else if (timeRiftBoost) w = 2.5; // boost cross-era chaos when Time Rift perk active
+  else if (gap === 2) w = 0.75;
+  else w = 0.35;
+
+  const matchingDestinies = findMatchingDestiniesForFigure(
+    fig.id,
+    aliveIds,
+    state.triggeredEvents,
+  );
+  if (matchingDestinies.length > 0) {
+    w *= DESTINY_PARTNER_WEIGHT_MULT;
+  }
+  return w;
+}
+
 export function createDraftOffer(
   state: CityState,
   rng: RngFn,
@@ -37,7 +71,6 @@ export function createDraftOffer(
 ): DraftOffer {
   const aliveIds = new Set(state.figures.filter((f) => f.alive).map((f) => f.figureId));
   const appearedSet = new Set(state.appearedFigureIds);
-  const timeRiftBoost = state.startingPerkId === 'time_rift';
 
   // Prefer figures that haven't appeared yet in this run
   const freshPool = FIGURES.filter((f) => !appearedSet.has(f.id) && !aliveIds.has(f.id));
@@ -50,16 +83,7 @@ export function createDraftOffer(
   const pickFrom = (pool: typeof FIGURES) => {
     const candidates = pool.filter((f) => !chosenIds.has(f.id));
     if (candidates.length === 0) return false;
-    const weights = candidates.map((f) => {
-      const gap = Math.abs(f.nativeEra - state.era);
-      let w = 1.0;
-      if (gap === 0) w = 4.5;
-      else if (gap === 1) w = 2.8;
-      else if (timeRiftBoost) w = 2.5; // boost cross-era chaos when Time Rift perk active
-      else if (gap === 2) w = 0.75;
-      else w = 0.35;
-      return w;
-    });
+    const weights = candidates.map((f) => computeDraftCandidateWeight(state, f, aliveIds));
     const idx = weightedPickIndex(weights, rng);
     const fig = candidates[idx];
     chosenIds.add(fig.id);

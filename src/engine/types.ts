@@ -142,6 +142,8 @@ export interface FigureDef {
   personalityTags: PersonalityTag[];
   nativeTag: LegacyTagId;
   shortBio: string;
+  historicalBio?: string;
+  traitSummary?: string;
   downgradedInvention: string;
   frictionQuip: string;
   reverseShockQuip: string;
@@ -681,6 +683,34 @@ export interface EndingCause {
   year: number;
 }
 
+export type RunSeedId =
+  | 'maritime_hub'
+  | 'border_frontier'
+  | 'fertile_basin'
+  | 'academy_crossroads'
+  | 'volcanic_leyline'
+  | 'ancient_ruins';
+
+export interface RunSeedDef {
+  id: RunSeedId;
+  name: string;
+  icon: string;
+  tagline: string;
+  buffText: string;
+  twistText: string;
+  startingStats?: Partial<CityStats>;
+  startingMoraleDelta?: number;
+  startingCitizenDelta?: number;
+  startingDiplomacyPosture?: DiplomacyPosture;
+  startingDraftChargesDelta?: number;
+  techMult?: number;
+  prosperityMult?: number;
+  militaryMult?: number;
+  draftChargeMult?: number;
+  techTreeSpeedDelta?: number;
+  disasterChanceMult?: number;
+}
+
 export interface CityState {
   cityName: string;
   year: number;
@@ -718,6 +748,8 @@ export interface CityState {
   stabilityCrisisUsed: boolean;
   startingTabletTag: LegacyTagId | null;
   startingPerkId: string | null;
+  runSeedId?: RunSeedId | null;
+  recentGenericEventIds?: string[];
   immortalCrossedEras: Record<string, number>; // uid -> count of eras survived while immortal
   poetryStreakYears: number;
   emptyTownYears: number;
@@ -754,5 +786,7 @@ export interface MetaSave {
   triggeredEventIds: string[];
   builtWonderIds: string[];
   unlockedEndingIds: string[];
+  unlockedDestinyIds?: string[];
+  recentEventIds?: string[];
   bestScore: number;
 }

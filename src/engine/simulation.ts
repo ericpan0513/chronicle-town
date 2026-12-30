@@ -10,6 +10,7 @@ import {
 } from '../data/events';
 import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import { POLICY_ENTRENCH_YEARS, POLICY_MAP } from '../data/policies';
+import { getRunSeedDef } from '../data/runSeeds';
 import { CIV_SCAR_MAP, getScarHealersInCity } from '../data/scars';
 import { TECH_NODES } from '../data/techTree';
 import {
@@ -55,12 +56,15 @@ import {
   type EraId,
   type LegacyTagId,
   type RngFn,
+  type RunSeedId,
 } from './types';
 
 export interface CreateInitialOptions {
   cityName?: string;
   startingTabletTag?: LegacyTagId | null;
   startingPerkId?: string | null;
+  runSeedId?: RunSeedId | null;
+  recentGenericEventIds?: string[];
   rng?: RngFn;
 }
 
@@ -80,10 +84,27 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
 
   const perk = options.startingPerkId ?? null;
   const startingTabletTag = options.startingTabletTag ?? null;
+  const runSeedId = options.runSeedId ?? null;
+  const runSeed = getRunSeedDef(runSeedId);
+  const recentGenericEventIds = options.recentGenericEventIds ?? [];
 
-  const extraDrafts = perk === 'extra_recruit' ? 1 : 0;
-  const startProsperity = perk === 'golden_treasury' ? 45 : 15;
-  const startStability = perk === 'golden_treasury' ? 80 : 65;
+  const extraDrafts = (perk === 'extra_recruit' ? 1 : 0) + (runSeed?.startingDraftChargesDelta ?? 0);
+  const startTech = Math.max(0, runSeed?.startingStats?.tech ?? 0);
+  const startProsperity = Math.max(
+    0,
+    (perk === 'golden_treasury' ? 45 : 15) + (runSeed?.startingStats?.prosperity ?? 0),
+  );
+  const startMilitary = Math.max(0, 10 + (runSeed?.startingStats?.military ?? 0));
+  const startStability = Math.max(
+    25,
+    Math.min(95, (perk === 'golden_treasury' ? 80 : 65) + (runSeed?.startingStats?.stability ?? 0)),
+  );
+  const startCitizens = Math.max(60, 120 + (runSeed?.startingCitizenDelta ?? 0));
+  const startMorale = Math.max(30, Math.min(95, 64 + (runSeed?.startingMoraleDelta ?? 0)));
+  const startDiplomacy = createDefaultDiplomacyState();
+  if (runSeed?.startingDiplomacyPosture) {
+    startDiplomacy.posture = runSeed.startingDiplomacyPosture;
+  }
   const freeRerolls = perk === 'lucky_dice' ? 2 : 0;
 
   const legacyMonuments = startingTabletTag
@@ -122,14 +143,18 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     },
   ];
 
+  const seedChronicleClause = runSeed
+    ? `開局風雲【${runSeed.icon}${runSeed.name}】籠罩四野（${runSeed.buffText}）！`
+    : '';
+
   return {
     cityName,
     year: 1,
     era: 1,
     stats: {
-      tech: 0,
+      tech: startTech,
       prosperity: startProsperity,
-      military: 10,
+      military: startMilitary,
       stability: startStability,
     },
     regime: 'tribal',
@@ -156,7 +181,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
         era: 1,
         kind: 'chronicle',
         highlight: true,
-        text: `史載：紀元元年，${cityName}於古地圖紙面拔地而起，尚處蠻荒，等待跨時代奇人點亮火種！`,
+        text: `史載：紀元元年，${cityName}於古地圖紙面拔地而起，尚處蠻荒，等待跨時代奇人點亮火種！${seedChronicleClause}`,
       },
     ],
     draftCharges: 2 + extraDrafts,
@@ -172,12 +197,14 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     stabilityCrisisUsed: false,
     startingTabletTag,
     startingPerkId: perk,
+    runSeedId,
+    recentGenericEventIds,
     immortalCrossedEras: {},
     poetryStreakYears: 0,
     emptyTownYears: 0,
     leaderlessYears: 0,
-    citizenPop: 120,
-    citizenMorale: 64,
+    citizenPop: startCitizens,
+    citizenMorale: startMorale,
     lastCitizenPopDelta: 0,
     citizenBoomYears: 0,
     citizenStrikeYears: 0,
@@ -187,7 +214,7 @@ export function createInitialState(options: CreateInitialOptions = {}): CityStat
     lastRaidYear: 0,
     raidDefeats: 0,
     raidWarning: null,
-    diplomacy: createDefaultDiplomacyState(),
+    diplomacy: startDiplomacy,
     lastCrisisYear: 0,
     lastCrisisTrack: null,
     lastDisasterYear: 0,

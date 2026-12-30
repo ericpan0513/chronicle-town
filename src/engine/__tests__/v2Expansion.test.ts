@@ -33,9 +33,9 @@ function addLiving(state: ReturnType<typeof createInitialState>, figureId: strin
 }
 
 describe('v2.0 Epic Expansion: 44 Figures, 24+ Events, Secret Choices, Boomerangs & Regimes', () => {
-  it('expands roster to 44 unique figures (including Era 1 Shennong, 6 econ, 10 history) and 20 legacy tags', () => {
-    expect(FIGURES).toHaveLength(44);
-    expect(new Set(FIGURES.map((f) => f.id)).size).toBe(44);
+  it('expands roster to 63 unique figures (including Era 1 Shennong, 6 econ, 10 history, 19 v5) and 20 legacy tags', () => {
+    expect(FIGURES).toHaveLength(63);
+    expect(new Set(FIGURES.map((f) => f.id)).size).toBe(63);
     expect(Object.keys(LEGACY_TAG_DEFS)).toHaveLength(20);
     expect(FIGURE_MAP.shennong.nativeEra).toBe(1);
     for (const id of [
