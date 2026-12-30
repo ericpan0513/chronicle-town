@@ -94,6 +94,20 @@ export function drawBuilding(
     } else if (b.eraBuilt === 2 && b.kind === 'workshop') {
       drawPixelSmokePuffs(ctx, 9, -29, timeSec + b.gridY * 0.6, '#d9cfc2');
     }
+
+    // Co-Created Cross-Domain Landmark golden star emblem
+    if (b.coCreators) {
+      const bob = Math.round(Math.sin(timeSec * 3.4 + b.gridX) * 1.6);
+      const sy = -49 + bob;
+      ctx.fillStyle = '#5c3408';
+      ctx.fillRect(-4, sy, 8, 2);
+      ctx.fillRect(-1, sy - 3, 2, 8);
+      ctx.fillStyle = '#ffd54a';
+      ctx.fillRect(-3, sy, 6, 2);
+      ctx.fillRect(-1, sy - 2, 2, 6);
+      ctx.fillStyle = '#fff9d6';
+      ctx.fillRect(-1, sy, 2, 2);
+    }
   }
 
   // Golden pixel construction sparkle burst during pop-up / era renovation!

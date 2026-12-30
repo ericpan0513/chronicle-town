@@ -22,6 +22,7 @@ export function drawPaperStandee(
   isSelected: boolean,
   isElectedLeader = false,
   alpha = 1,
+  labelOffsetY = 0,
 ): void {
   const def = FIGURE_MAP[fig.figureId];
   if (!def) return;
@@ -84,7 +85,8 @@ export function drawPaperStandee(
     ctx.restore();
   }
 
-  // Crisp tiny name tag under wooden base
+  // Crisp tiny name tag under wooden base (shifted cleanly by labelOffsetY when nearby legends overlap)
+  const tagY = 6 + labelOffsetY;
   ctx.font = 'bold 9.5px "Noto Serif TC", "PingFang TC", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -102,11 +104,11 @@ export function drawPaperStandee(
       : 'rgba(63, 46, 31, 0.58)';
   ctx.lineWidth = isSelected || isElectedLeader ? 1.2 : 0.9;
   ctx.beginPath();
-  ctx.roundRect(-tw / 2, 6, tw, 13, 4);
+  ctx.roundRect(-tw / 2, tagY, tw, 13, 4);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = INK;
-  ctx.fillText(label, 0, 7.5);
+  ctx.fillText(label, 0, tagY + 1.5);
 
   ctx.restore();
 }

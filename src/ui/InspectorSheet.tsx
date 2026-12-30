@@ -264,7 +264,9 @@ export function InspectorSheet({
       <div className="modal-backdrop sheet-align inspector-focus" onClick={onClose}>
         <div className="parchment-sheet inspector-sheet-compact" onClick={(e) => e.stopPropagation()}>
           <h3 className="modal-title">
-            <span>{wDef ? '🏛️ 歷史奇觀' : '🏠 紙藝建築'}：{b.name}</span>
+            <span>
+              {wDef ? '🏛️ 歷史奇觀' : b.coCreators ? '🌟 跨界聯名地標' : '🏠 紙藝建築'}：{b.name}
+            </span>
             <button type="button" className="secondary-btn" onClick={onClose}>
               關閉
             </button>
@@ -276,6 +278,21 @@ export function InspectorSheet({
               : `（${getEraDef(b.eraBuilt).name}）`}
             {b.builderName ? ` · 初代由 ${b.builderName} 奠基` : ''}
           </p>
+          {b.coCreators && (
+            <div
+              className="item-card"
+              style={{
+                borderColor: '#d49d2a',
+                background: '#fff7dd',
+                fontSize: 11.5,
+                color: '#6b4209',
+              }}
+            >
+              ⭐ <strong>聯名共創：</strong>
+              由 <strong>{b.coCreators[0]}</strong> × <strong>{b.coCreators[1]}</strong> 跨界攜手改造！
+              （{b.coCreatedBonusText ?? '產出 +40%'}）
+            </div>
+          )}
           {b.savedNote && (
             <div className="building-saved-badge">
               🛡️ {b.savedNote}
@@ -302,7 +319,7 @@ export function InspectorSheet({
             {wDef
               ? wDef.description
               : metaInfo
-                ? `產出：${metaInfo.yield}。隨時代自動翻頁升級！`
+                ? `產出：${metaInfo.yield}${b.coCreators ? '（跨界聯名 ×1.40！）' : ''}。隨時代自動翻頁升級！`
                 : '文明初始營火，象徵永不熄滅的火種。'}
           </div>
           {metaInfo && (

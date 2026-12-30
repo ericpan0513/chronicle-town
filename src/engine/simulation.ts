@@ -33,7 +33,12 @@ import {
   advanceThreeTrackCrisis,
   createDefaultDiplomacyState,
 } from './crises';
-import { pickDynamicBubble, pickTwoPersonScene } from './dialogue';
+import {
+  applyInteractionReward,
+  maybeCreateCoCreatedLandmark,
+  pickDynamicBubble,
+  pickTwoPersonScene,
+} from './dialogue';
 import { triggerDynamicDisaster } from './disasters';
 import {
   computeYearlyEconomyBreakdown,
@@ -451,34 +456,41 @@ export function tickYear(
   // 2. Unified Yearly Economy Breakdown (Single Source of Truth shared with TopHud & GovernanceModal)
   const economy = computeYearlyEconomyBreakdown(next, mismatchMap);
 
-  // 2b. B2 Two-Person Mini-Scene Theatre lifecycle
+  // 2b. v5.1 Two-Person Mini-Scene Theatre lifecycle (8-year calm cadence, tangible rewards & co-created landmarks!)
   if (next.activeInteraction) {
     const aliveA = living.some((f) => f.uid === next.activeInteraction!.aUid);
     const aliveB = living.some((f) => f.uid === next.activeInteraction!.bUid);
     if (!aliveA || !aliveB || next.activeInteraction.yearsLeft <= 1) {
+      const doneA = living.find((f) => f.uid === next.activeInteraction!.aUid);
+      const doneB = living.find((f) => f.uid === next.activeInteraction!.bUid);
+      if (doneA) doneA.sceneLockTicks = 0;
+      if (doneB) doneB.sceneLockTicks = 0;
       next.activeInteraction = null;
     } else {
       next.activeInteraction.yearsLeft -= 1;
     }
   }
-  if (!next.activeInteraction && living.length >= 2 && rng() < 0.34) {
+  if (!next.activeInteraction && living.length >= 2 && rng() < 0.36) {
     const scene = pickTwoPersonScene(next, economy, rng);
     if (scene) {
       next.activeInteraction = scene;
       next.lastInteractionYear = next.year;
-      next.recentSceneKeys = [...(next.recentSceneKeys ?? []), scene.sceneKey].slice(-12);
+      next.recentSceneKeys = [...(next.recentSceneKeys ?? []), scene.sceneKey].slice(-18);
       next.nextUid += 1;
+      applyInteractionReward(next, scene);
       const figA = living.find((f) => f.uid === scene.aUid);
       const figB = living.find((f) => f.uid === scene.bUid);
       if (figA) {
         figA.sceneLockTicks = 2;
         figA.activeBubble = undefined;
         figA.bubbleTimer = 3;
+        figA.contributionScore += 8;
       }
       if (figB) {
         figB.sceneLockTicks = 2;
         figB.activeBubble = undefined;
         figB.bubbleTimer = 3;
+        figB.contributionScore += 8;
       }
       next.logs.push({
         id: `log_${next.nextUid++}`,
@@ -487,6 +499,14 @@ export function tickYear(
         kind: 'relation',
         text: `${scene.deltaLabel ?? '💬 對戲'}：${scene.aName}「${scene.lineA}」↔ ${scene.bName}「${scene.lineB}」`,
       });
+      // High-chemistry collaborative scenes can co-brand a city building into a boosted Co-Created Landmark!
+      if (
+        figA &&
+        figB &&
+        (scene.mood === 'ally' || scene.mood === 'mentor' || scene.isSparkClickable)
+      ) {
+        maybeCreateCoCreatedLandmark(next, figA, figB, rng);
+      }
     }
   }
 
@@ -598,11 +618,13 @@ export function tickYear(
       next.stats.military = Math.max(floorMil, Number((oldMil * 0.82).toFixed(1)));
     }
 
-    // Upgrade generic building labels for new era while preserving builder attribution
+    // Upgrade generic building labels for new era while preserving builder attribution & co-created landmarks
     for (const b of next.buildings) {
       if (b.kind !== 'campfire' && b.kind !== 'wonder') {
-        const baseName = GENERIC_BUILDING_NAMES[next.era][b.kind];
-        b.name = b.builderName ? `${b.builderName}・${baseName}` : baseName;
+        if (!b.coCreatedTitle) {
+          const baseName = GENERIC_BUILDING_NAMES[next.era][b.kind];
+          b.name = b.builderName ? `${b.builderName}・${baseName}` : baseName;
+        }
         b.eraBuilt = next.era;
         b.popAnim = 0;
       }

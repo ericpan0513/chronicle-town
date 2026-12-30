@@ -201,6 +201,15 @@ export type DisasterId =
 
 export type InteractionMood = 'ally' | 'mentor' | 'rival' | 'debate';
 
+export interface InteractionReward {
+  tech?: number;
+  prosperity?: number;
+  military?: number;
+  stability?: number;
+  morale?: number;
+  techBoost?: number;
+}
+
 export interface ActiveInteractionScene {
   id: string;
   sceneKey: string;
@@ -212,6 +221,9 @@ export interface ActiveInteractionScene {
   lineA: string;
   lineB: string;
   deltaLabel?: string;
+  reward?: InteractionReward;
+  isSparkClickable?: boolean;
+  sparkClaimed?: boolean;
   year: number;
   durationYears: number;
   yearsLeft: number;
@@ -241,6 +253,9 @@ export interface BuildingInstance {
   relayHistory?: string[];
   lastRelayYear?: number;
   savedNote?: string;
+  coCreators?: [string, string];
+  coCreatedTitle?: string;
+  coCreatedBonusText?: string;
 }
 
 export interface Relation {

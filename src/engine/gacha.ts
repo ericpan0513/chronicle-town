@@ -116,16 +116,27 @@ export function findFreeWalkTile(state: CityState, rng: RngFn): { x: number; y: 
       .filter((b) => b.kind !== 'campfire')
       .map((b) => `${b.gridX},${b.gridY}`),
   );
-  const candidates: Array<{ x: number; y: number }> = [];
+  const living = state.figures.filter((f) => f.alive);
+  const occupied = new Set(living.map((f) => `${f.gridX},${f.gridY}`));
+  const candidates: Array<{ x: number; y: number; minDist: number }> = [];
   for (let x = 0; x < GRID_SIZE; x += 1) {
     for (let y = 0; y < GRID_SIZE; y += 1) {
-      if (!blocked.has(`${x},${y}`)) {
-        candidates.push({ x, y });
+      const key = `${x},${y}`;
+      if (!blocked.has(key) && !occupied.has(key)) {
+        let minDist = 99;
+        for (const f of living) {
+          const d = Math.abs(x - f.gridX) + Math.abs(y - f.gridY);
+          if (d < minDist) minDist = d;
+        }
+        candidates.push({ x, y, minDist });
       }
     }
   }
   if (candidates.length === 0) return { x: GRID_CENTER, y: GRID_CENTER };
-  return candidates[Math.floor(rng() * candidates.length)];
+  const spacious = candidates.filter((c) => c.minDist >= 2);
+  const pool = spacious.length > 0 ? spacious : candidates;
+  const pick = pool[Math.floor(rng() * pool.length)];
+  return { x: pick.x, y: pick.y };
 }
 
 export function selectDraftFigure(

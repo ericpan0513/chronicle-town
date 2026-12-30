@@ -2,14 +2,24 @@ import { FIGURE_MAP, LEGACY_TAG_DEFS } from '../data/figures';
 import {
   ARCHETYPE_SCENES,
   CRISIS_DEBATE_SCENES,
-  FALLBACK_SCENES,
+  CROSS_DOMAIN_SCENES,
   ICONIC_PAIR_SCENES,
 } from '../data/pairScenes';
+import { TECH_NODES } from '../data/techTree';
 import type { YearlyEconomyBreakdown } from './economy';
 import type { MismatchEvaluation } from './mismatch';
 import { computeDynamicRaidPower } from './raids';
 import { getHybridInheritedBubble } from './relay';
-import type { ActiveInteractionScene, CityState, FigureInstance, InteractionMood, Relation, RngFn } from './types';
+import type {
+  ActiveInteractionScene,
+  BuildingInstance,
+  CityState,
+  FigureInstance,
+  Relation,
+  RngFn,
+} from './types';
+
+export const SCENE_COOLDOWN_YEARS = 8;
 
 function collectLiveCityBubbles(
   fig: FigureInstance,
@@ -198,6 +208,7 @@ function formatSceneText(
     .replaceAll('{aInvention}', aDef?.downgradedInvention ?? '奇器')
     .replaceAll('{bInvention}', bDef?.downgradedInvention ?? '奇器')
     .replaceAll('{aTag}', LEGACY_TAG_DEFS[a.nativeTag]?.name ?? '遺志')
+    .replaceAll('{bTag}', LEGACY_TAG_DEFS[b.nativeTag]?.name ?? '遺志')
     .replaceAll('{enemy}', enemy)
     .replaceAll('{yrsLeft}', String(yrsLeft));
 }
@@ -217,8 +228,11 @@ function getActiveCrisisTrigger(
 }
 
 /**
- * B2 2-Person Call-and-Response Mini-Scene Picker.
- * Strictly living actors only; 50% humorous iconic/archetype banter & 50% live city-state crisis debates.
+ * v5.1 2-Person Call-and-Response Theatre Picker:
+ * - Calmer 8-year cooldown (5+ quiet years between scenes) so the map never spams.
+ * - Zero generic fallback boilerplate! Only fires bespoke iconic pairs, crisis debates,
+ *   invention/tag-injected cross-domain banter, or fresh relation archetypes.
+ * - Every scene grants tangible micro-rewards!
  */
 export function pickTwoPersonScene(
   state: CityState,
@@ -226,7 +240,9 @@ export function pickTwoPersonScene(
   rng: RngFn = Math.random,
 ): ActiveInteractionScene | null {
   if (state.activeInteraction && state.activeInteraction.yearsLeft > 0) return null;
-  if (state.lastInteractionYear && state.year - state.lastInteractionYear < 3) return null;
+  if (state.lastInteractionYear && state.year - state.lastInteractionYear < SCENE_COOLDOWN_YEARS) {
+    return null;
+  }
 
   const living = state.figures.filter((f) => f.alive);
   if (living.length < 2) return null;
@@ -234,7 +250,7 @@ export function pickTwoPersonScene(
   const recent = new Set(state.recentSceneKeys ?? []);
   const livingByUid = new Map(living.map((f) => [f.uid, f]));
 
-  // Build candidate living pairs with distance & relation info
+  // Build candidate living pairs (widened to dist <= 5 or any established relation since legends now spread out cleanly!)
   const pairs: Array<{ a: FigureInstance; b: FigureInstance; dist: number; rel?: Relation }> = [];
   for (let i = 0; i < living.length; i += 1) {
     for (let j = i + 1; j < living.length; j += 1) {
@@ -244,19 +260,50 @@ export function pickTwoPersonScene(
       const rel = state.relations.find(
         (r) => (r.aUid === a.uid && r.bUid === b.uid) || (r.aUid === b.uid && r.bUid === a.uid),
       );
-      if (dist <= 3 || rel) {
+      if (dist <= 5 || rel) {
         pairs.push({ a, b, dist, rel });
       }
     }
   }
   if (pairs.length === 0) return null;
 
-  // Prefer close pairs & non-recently played iconic pairs
-  pairs.sort((p1, p2) => p1.dist - p2.dist);
+  // Shuffle lightly before sorting by proximity so different duos get screen time
+  pairs.sort((p1, p2) => p1.dist - p2.dist + (rng() - 0.5) * 2);
 
-  // 1) Try 50% live city-state crisis debate when a crisis condition exists
+  // 1) Iconic historical duo banter ALWAYS gets top billing (48 bespoke pairs!)
+  for (const { a, b } of pairs) {
+    const iconic = ICONIC_PAIR_SCENES.find(
+      (s) =>
+        !recent.has(s.key) &&
+        ((s.aId === a.figureId && s.bId === b.figureId) ||
+          (s.aId === b.figureId && s.bId === a.figureId)),
+    );
+    if (iconic) {
+      const actorA = a.figureId === iconic.aId ? a : b;
+      const actorB = actorA.uid === a.uid ? b : a;
+      return {
+        id: `scene_${state.nextUid}`,
+        sceneKey: iconic.key,
+        mood: iconic.mood,
+        aUid: actorA.uid,
+        bUid: actorB.uid,
+        aName: actorA.name,
+        bName: actorB.name,
+        lineA: formatSceneText(iconic.lineA, state, actorA, actorB),
+        lineB: formatSceneText(iconic.lineB, state, actorA, actorB),
+        deltaLabel: iconic.deltaLabel,
+        reward: iconic.reward,
+        isSparkClickable: true,
+        year: state.year,
+        durationYears: 3,
+        yearsLeft: 3,
+      };
+    }
+  }
+
+  // 2) Live city-state crisis debate (40% when a live crisis exists)
   const activeCrises = getActiveCrisisTrigger(state, economy);
-  if (activeCrises.length > 0 && rng() < 0.5) {
+  if (activeCrises.length > 0 && rng() < 0.4) {
     for (const crisis of activeCrises) {
       const sceneDef = CRISIS_DEBATE_SCENES.find((s) => s.trigger === crisis);
       if (!sceneDef || recent.has(sceneDef.key)) continue;
@@ -289,6 +336,7 @@ export function pickTwoPersonScene(
         lineA: formatSceneText(sceneDef.lineA, state, actorA, actorB),
         lineB: formatSceneText(sceneDef.lineB, state, actorA, actorB),
         deltaLabel: sceneDef.deltaLabel,
+        reward: sceneDef.reward,
         year: state.year,
         durationYears: 3,
         yearsLeft: 3,
@@ -296,49 +344,76 @@ export function pickTwoPersonScene(
     }
   }
 
-  // 2) Iconic historical duo banter (exact ID match, both alive!)
+  // 3) Cross-Domain Dynamic Banter (12 invention/legacy/era-aware templates so ANY cast feels customized!)
+  const domainMatches: Array<{
+    sceneDef: (typeof CROSS_DOMAIN_SCENES)[number];
+    actorA: FigureInstance;
+    actorB: FigureInstance;
+    dedupKey: string;
+  }> = [];
+
   for (const { a, b } of pairs) {
-    const iconic = ICONIC_PAIR_SCENES.find(
-      (s) =>
-        !recent.has(s.key) &&
-        ((s.aId === a.figureId && s.bId === b.figureId) ||
-          (s.aId === b.figureId && s.bId === a.figureId)),
-    );
-    if (iconic) {
-      const actorA = a.figureId === iconic.aId ? a : b;
-      const actorB = actorA.uid === a.uid ? b : a;
-      return {
-        id: `scene_${state.nextUid}`,
-        sceneKey: iconic.key,
-        mood: iconic.mood,
-        aUid: actorA.uid,
-        bUid: actorB.uid,
-        aName: actorA.name,
-        bName: actorB.name,
-        lineA: formatSceneText(iconic.lineA, state, actorA, actorB),
-        lineB: formatSceneText(iconic.lineB, state, actorA, actorB),
-        deltaLabel: iconic.deltaLabel,
-        year: state.year,
-        durationYears: 3,
-        yearsLeft: 3,
-      };
+    const aDef = FIGURE_MAP[a.figureId];
+    const bDef = FIGURE_MAP[b.figureId];
+    if (!aDef || !bDef) continue;
+
+    for (const s of CROSS_DOMAIN_SCENES) {
+      if (recent.has(s.key)) continue;
+      if (s.requireDifferentOrigin && aDef.origin === bDef.origin) continue;
+      if (s.requireEraGapAtLeast && Math.abs(aDef.nativeEra - bDef.nativeEra) < s.requireEraGapAtLeast) {
+        continue;
+      }
+
+      const fwd =
+        s.aTags.some((t) => aDef.personalityTags.includes(t)) &&
+        s.bTags.some((t) => bDef.personalityTags.includes(t)) &&
+        (!s.requireEraGapAtLeast || aDef.nativeEra >= bDef.nativeEra);
+      const rev =
+        s.aTags.some((t) => bDef.personalityTags.includes(t)) &&
+        s.bTags.some((t) => aDef.personalityTags.includes(t)) &&
+        (!s.requireEraGapAtLeast || bDef.nativeEra >= aDef.nativeEra);
+
+      if (fwd) {
+        domainMatches.push({ sceneDef: s, actorA: a, actorB: b, dedupKey: s.key });
+      } else if (rev) {
+        domainMatches.push({ sceneDef: s, actorA: b, actorB: a, dedupKey: s.key });
+      }
     }
   }
 
-  // 3) Archetype scene matched by relation type (strict mentor -> apprentice direction!)
-  const relPairs = pairs.filter((p) => p.rel);
-  const chosenPair = (relPairs.length > 0 ? relPairs : pairs)[
-    Math.floor(rng() * Math.min(3, (relPairs.length > 0 ? relPairs : pairs).length))
-  ];
-  const relType = chosenPair.rel?.type;
-  let actorA = chosenPair.a;
-  let actorB = chosenPair.b;
-  if (relType === 'mentor' && chosenPair.rel?.mentorUid) {
-    actorA = livingByUid.get(chosenPair.rel.mentorUid) ?? chosenPair.a;
-    actorB = actorA.uid === chosenPair.a.uid ? chosenPair.b : chosenPair.a;
+  if (domainMatches.length > 0 && rng() < 0.72) {
+    const picked = domainMatches[Math.floor(rng() * domainMatches.length)];
+    return {
+      id: `scene_${state.nextUid}`,
+      sceneKey: picked.dedupKey,
+      mood: picked.sceneDef.mood,
+      aUid: picked.actorA.uid,
+      bUid: picked.actorB.uid,
+      aName: picked.actorA.name,
+      bName: picked.actorB.name,
+      lineA: formatSceneText(picked.sceneDef.lineA, state, picked.actorA, picked.actorB),
+      lineB: formatSceneText(picked.sceneDef.lineB, state, picked.actorA, picked.actorB),
+      deltaLabel: picked.sceneDef.deltaLabel,
+      reward: picked.sceneDef.reward,
+      isSparkClickable: true,
+      year: state.year,
+      durationYears: 3,
+      yearsLeft: 3,
+    };
   }
 
-  if (relType) {
+  // 4) Relation-specific archetype scene (strict mentor -> apprentice direction!)
+  const relPairs = pairs.filter((p) => p.rel);
+  if (relPairs.length > 0) {
+    const chosenPair = relPairs[Math.floor(rng() * Math.min(3, relPairs.length))];
+    const relType = chosenPair.rel!.type;
+    let actorA = chosenPair.a;
+    let actorB = chosenPair.b;
+    if (relType === 'mentor' && chosenPair.rel?.mentorUid) {
+      actorA = livingByUid.get(chosenPair.rel.mentorUid) ?? chosenPair.a;
+      actorB = actorA.uid === chosenPair.a.uid ? chosenPair.b : chosenPair.a;
+    }
+
     const aTags = FIGURE_MAP[actorA.figureId]?.personalityTags ?? [];
     const candidates = ARCHETYPE_SCENES.filter(
       (s) =>
@@ -359,6 +434,7 @@ export function pickTwoPersonScene(
         lineA: formatSceneText(picked.lineA, state, actorA, actorB),
         lineB: formatSceneText(picked.lineB, state, actorA, actorB),
         deltaLabel: picked.deltaLabel,
+        reward: picked.reward,
         year: state.year,
         durationYears: 3,
         yearsLeft: 3,
@@ -366,26 +442,110 @@ export function pickTwoPersonScene(
     }
   }
 
-  // 4) Fallback scene (never repeats last one)
-  const mood: InteractionMood = relType ?? 'debate';
-  const fb = FALLBACK_SCENES[mood];
-  const fbKey = `fb_${mood}_${actorA.figureId}_${actorB.figureId}`;
-  if (recent.has(fbKey) && rng() < 0.7) return null;
-
-  return {
-    id: `scene_${state.nextUid}`,
-    sceneKey: fbKey,
-    mood,
-    aUid: actorA.uid,
-    bUid: actorB.uid,
-    aName: actorA.name,
-    bName: actorB.name,
-    lineA: formatSceneText(fb.lineA, state, actorA, actorB),
-    lineB: formatSceneText(fb.lineB, state, actorA, actorB),
-    deltaLabel: fb.deltaLabel,
-    year: state.year,
-    durationYears: 3,
-    yearsLeft: 3,
-  };
+  // Zero boilerplate fallback: if nothing bespoke is ready, let the island stay peaceful!
+  return null;
 }
+
+/**
+ * Applies tangible micro-rewards from an active 2-person scene (tech, prosperity, military, stability, morale, or tech progress).
+ */
+export function applyInteractionReward(state: CityState, scene: ActiveInteractionScene): void {
+  const r = scene.reward;
+  if (!r) return;
+  if (r.tech) {
+    state.stats.tech = Math.max(0, Number((state.stats.tech + r.tech).toFixed(1)));
+  }
+  if (r.prosperity) {
+    state.stats.prosperity = Math.max(
+      0,
+      Number((state.stats.prosperity + r.prosperity).toFixed(1)),
+    );
+  }
+  if (r.military) {
+    state.stats.military = Math.max(0, Number((state.stats.military + r.military).toFixed(1)));
+  }
+  if (r.stability) {
+    state.stats.stability = Math.max(
+      0,
+      Math.min(100, Number((state.stats.stability + r.stability).toFixed(1))),
+    );
+  }
+  if (r.morale) {
+    state.citizenMorale = Math.max(
+      0,
+      Math.min(100, Number(((state.citizenMorale ?? 64) + r.morale).toFixed(1))),
+    );
+  }
+  if (r.techBoost) {
+    const candidate = TECH_NODES.find(
+      (n) =>
+        !state.unlockedTechNodes.includes(n.id) &&
+        n.prereqs.every((pre) => state.unlockedTechNodes.includes(pre)),
+    );
+    if (candidate) {
+      state.techProgress[candidate.id] = Math.min(
+        99,
+        Number(((state.techProgress[candidate.id] ?? 0) + r.techBoost).toFixed(1)),
+      );
+    }
+  }
+}
+
+const CO_CREATION_SUFFIX: Record<
+  Exclude<BuildingInstance['kind'], 'campfire' | 'wonder'>,
+  { suffix: string; bonusText: string }
+> = {
+  workshop: { suffix: '跨界奇想工坊', bonusText: '科技產出 +40% · 聯名地標' },
+  market: { suffix: '聯名繁華商會', bonusText: '繁榮產出 +40% · 聯名地標' },
+  academy: { suffix: '跨世思想學苑', bonusText: '安定與啟蒙 +40% · 聯名地標' },
+  barracks: { suffix: '精銳聯防要塞', bonusText: '武力戰備 +40% · 聯名地標' },
+  housing: { suffix: '人文示範新坊', bonusText: '安定與繁榮 +40% · 聯名地標' },
+};
+
+/**
+ * Co-Created Cross-Domain Landmarks (跨界聯名地標):
+ * When two collaborating legends spark a high-chemistry scene (ally/mentor/iconic),
+ * they can co-brand an existing town building into a permanent boosted Co-Created Landmark!
+ */
+export function maybeCreateCoCreatedLandmark(
+  state: CityState,
+  actorA: FigureInstance,
+  actorB: FigureInstance,
+  rng: RngFn,
+): BuildingInstance | null {
+  const existingCoCreated = state.buildings.filter((b) => Boolean(b.coCreators));
+  if (existingCoCreated.length >= 3) return null;
+  if (rng() >= 0.32) return null;
+
+  const eligible = state.buildings.filter(
+    (b) => b.kind !== 'campfire' && b.kind !== 'wonder' && !b.coCreators,
+  );
+  if (eligible.length === 0) return null;
+
+  // Prefer workshop / market / academy / barracks over housing
+  const nonHousing = eligible.filter((b) => b.kind !== 'housing');
+  const pool = nonHousing.length > 0 ? nonHousing : eligible;
+  const target = pool[Math.floor(rng() * pool.length)];
+  if (target.kind === 'campfire' || target.kind === 'wonder') return null;
+
+  const meta = CO_CREATION_SUFFIX[target.kind];
+  const title = `⭐ ${actorA.name}×${actorB.name}・${meta.suffix}`;
+  target.coCreators = [actorA.name, actorB.name];
+  target.coCreatedTitle = title;
+  target.coCreatedBonusText = meta.bonusText;
+  target.name = title;
+  target.popAnim = 0;
+
+  state.logs.push({
+    id: `log_${state.nextUid++}`,
+    year: state.year,
+    era: state.era,
+    kind: 'wonder',
+    highlight: true,
+    text: `🌟 跨界聯名落成！${actorA.name}與${actorB.name}聯手改造城坊，打造出【${title}】（${meta.bonusText}）！`,
+  });
+
+  return target;
+}
+
 

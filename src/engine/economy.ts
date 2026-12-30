@@ -111,12 +111,17 @@ export function computeYearlyEconomyBreakdown(
     figureContributions[fig.uid] = fTech + fPros;
   }
 
-  // Buildings & Wonders
+  // Buildings, Co-Created Landmarks & Wonders
   for (const b of state.buildings) {
-    if (b.kind === 'workshop') rawTech += 0.34;
-    if (b.kind === 'market') rawPros += 0.42;
-    if (b.kind === 'barracks') rawMil += 0.6;
-    if (b.kind === 'academy') rawStab += 0.25;
+    const coMult = b.coCreators ? 1.4 : 1.0;
+    if (b.kind === 'workshop') rawTech += 0.34 * coMult;
+    if (b.kind === 'market') rawPros += 0.42 * coMult;
+    if (b.kind === 'barracks') rawMil += 0.6 * coMult;
+    if (b.kind === 'academy') rawStab += 0.25 * coMult;
+    if (b.kind === 'housing' && b.coCreators) {
+      rawPros += 0.2;
+      rawStab += 0.15;
+    }
     if (b.kind === 'wonder' && b.wonderId) {
       const wDef = WONDER_MAP[b.wonderId];
       if (wDef) {

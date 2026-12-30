@@ -252,10 +252,32 @@ export function computeRelationSynergies(state: CityState): RelationSynergySumma
   };
 }
 
+function getPreferredBuildingKinds(figureId: string): Array<CityState['buildings'][number]['kind']> {
+  const tags = FIGURE_MAP[figureId]?.personalityTags ?? [];
+  if (tags.includes('scientist') || tags.includes('visionary')) {
+    return ['workshop', 'academy', 'wonder'];
+  }
+  if (tags.includes('merchant')) {
+    return ['market', 'wonder', 'housing'];
+  }
+  if (tags.includes('general')) {
+    return ['barracks', 'wonder', 'campfire'];
+  }
+  if (tags.includes('ruler')) {
+    return ['wonder', 'barracks', 'academy', 'campfire'];
+  }
+  if (tags.includes('poet') || tags.includes('hedonist')) {
+    return ['wonder', 'market', 'campfire', 'academy'];
+  }
+  if (tags.includes('philosopher')) {
+    return ['academy', 'wonder', 'campfire'];
+  }
+  return ['housing', 'market', 'campfire'];
+}
+
 export function moveWithSocialGravity(state: CityState, rng: RngFn, gridSize = 9): void {
   const living = state.figures.filter((f) => f.alive);
   if (living.length === 0) return;
-  const livingByUid = new Map(living.map((f) => [f.uid, f]));
   const occupied = new Set(living.map((f) => `${f.gridX},${f.gridY}`));
   const blockedBuildings = new Set(
     state.buildings
@@ -270,46 +292,91 @@ export function moveWithSocialGravity(state: CityState, rng: RngFn, gridSize = 9
     [0, -1],
   ];
 
-  for (const fig of living) {
+  const nearestOtherDist = (x: number, y: number, selfUid: string): number => {
+    let best = 99;
+    for (const o of living) {
+      if (o.uid === selfUid) continue;
+      const d = Math.abs(x - o.gridX) + Math.abs(y - o.gridY);
+      if (d < best) best = d;
+    }
+    return best;
+  };
+
+  for (let idx = 0; idx < living.length; idx += 1) {
+    const fig = living[idx];
     if ((fig.sceneLockTicks ?? 0) > 0) continue;
 
-    // Pick strongest living relational partner to gravitate toward (adjacent 1-tile, no stacking)
-    const partners = state.relations
-      .filter((r) => r.aUid === fig.uid || r.bUid === fig.uid)
-      .map((r) => {
-        const otherUid = r.aUid === fig.uid ? r.bUid : r.aUid;
-        return { rel: r, other: livingByUid.get(otherUid) };
-      })
-      .filter((x): x is { rel: Relation; other: FigureInstance } => Boolean(x.other))
-      .sort((a, b) => b.rel.strength - a.rel.strength);
-
-    const targetPartner = partners[0]?.other;
     const oldKey = `${fig.gridX},${fig.gridY}`;
+    const currNearest = nearestOtherDist(fig.gridX, fig.gridY, fig.uid);
+    const validNeighbors = dirs
+      .map(([dx, dy]) => ({ nx: fig.gridX + dx, ny: fig.gridY + dy }))
+      .filter(
+        ({ nx, ny }) =>
+          nx >= 0 &&
+          nx < gridSize &&
+          ny >= 0 &&
+          ny < gridSize &&
+          !occupied.has(`${nx},${ny}`),
+      );
+    if (validNeighbors.length === 0) continue;
 
+    // 1. Personal-space repulsion: if crowded (adjacent <= 1 tile to another legend), actively step away!
+    if (currNearest <= 1 && rng() < 0.88) {
+      const scored = validNeighbors
+        .map((c) => ({
+          ...c,
+          nd: nearestOtherDist(c.nx, c.ny, fig.uid),
+          blocked: blockedBuildings.has(`${c.nx},${c.ny}`),
+          jitter: rng() * 0.25,
+        }))
+        .sort(
+          (a, b) =>
+            Number(a.blocked) - Number(b.blocked) ||
+            b.nd - a.nd ||
+            b.jitter - a.jitter,
+        );
+      const best = scored[0];
+      if (best && (best.nd > currNearest || !best.blocked)) {
+        occupied.delete(oldKey);
+        fig.gridX = best.nx;
+        fig.gridY = best.ny;
+        fig.targetX = best.nx;
+        fig.targetY = best.ny;
+        occupied.add(`${best.nx},${best.ny}`);
+        continue;
+      }
+    }
+
+    // 2. Role-based Building Affinity: stroll toward a preferred building distributed across the island
+    // Each figure hashes onto a distinct matching building (cycling every ~12 years) so they spread across all quadrants!
+    const preferredKinds = getPreferredBuildingKinds(fig.figureId);
+    const matchingBuildings = state.buildings.filter((b) => preferredKinds.includes(b.kind));
+    const anchorPool = matchingBuildings.length > 0 ? matchingBuildings : state.buildings;
     let moved = false;
-    if (targetPartner) {
-      const dist = Math.abs(fig.gridX - targetPartner.gridX) + Math.abs(fig.gridY - targetPartner.gridY);
-      if (dist > 1 && rng() < 0.72) {
-        const candidates = dirs
-          .map(([dx, dy]) => ({ nx: fig.gridX + dx, ny: fig.gridY + dy }))
-          .filter(
-            ({ nx, ny }) =>
-              nx >= 0 &&
-              nx < gridSize &&
-              ny >= 0 &&
-              ny < gridSize &&
-              !occupied.has(`${nx},${ny}`),
-          )
+
+    if (anchorPool.length > 0 && rng() < 0.58) {
+      const phaseSlot = Math.floor((state.year + idx * 5) / 12);
+      const anchor = anchorPool[(idx + phaseSlot) % anchorPool.length];
+      const currDistToAnchor = Math.abs(fig.gridX - anchor.gridX) + Math.abs(fig.gridY - anchor.gridY);
+
+      if (currDistToAnchor > 2) {
+        const towardAnchor = validNeighbors
           .map((c) => ({
             ...c,
-            nd: Math.abs(c.nx - targetPartner.gridX) + Math.abs(c.ny - targetPartner.gridY),
+            distA: Math.abs(c.nx - anchor.gridX) + Math.abs(c.ny - anchor.gridY),
+            crowd: nearestOtherDist(c.nx, c.ny, fig.uid),
             blocked: blockedBuildings.has(`${c.nx},${c.ny}`),
           }))
-          .filter((c) => c.nd >= 1 && c.nd < dist)
-          .sort((a, b) => Number(a.blocked) - Number(b.blocked) || a.nd - b.nd);
+          .filter((c) => c.distA < currDistToAnchor && (c.crowd >= 2 || currNearest <= 1))
+          .sort(
+            (a, b) =>
+              Number(a.blocked) - Number(b.blocked) ||
+              b.crowd - a.crowd ||
+              a.distA - b.distA,
+          );
 
-        if (candidates.length > 0) {
-          const best = candidates[0];
+        if (towardAnchor.length > 0) {
+          const best = towardAnchor[0];
           occupied.delete(oldKey);
           fig.gridX = best.nx;
           fig.gridY = best.ny;
@@ -321,28 +388,19 @@ export function moveWithSocialGravity(state: CityState, rng: RngFn, gridSize = 9
       }
     }
 
-    if (!moved && rng() < 0.55) {
-      const candidates = dirs
-        .map(([dx, dy]) => ({ nx: fig.gridX + dx, ny: fig.gridY + dy }))
-        .filter(
-          ({ nx, ny }) =>
-            nx >= 0 &&
-            nx < gridSize &&
-            ny >= 0 &&
-            ny < gridSize &&
-            !occupied.has(`${nx},${ny}`),
-        );
-      if (candidates.length > 0) {
-        const open = candidates.filter((c) => !blockedBuildings.has(`${c.nx},${c.ny}`));
-        const pool = open.length > 0 ? open : candidates;
-        const pick = pool[Math.floor(rng() * pool.length)];
-        occupied.delete(oldKey);
-        fig.gridX = pick.nx;
-        fig.gridY = pick.ny;
-        fig.targetX = pick.nx;
-        fig.targetY = pick.ny;
-        occupied.add(`${pick.nx},${pick.ny}`);
-      }
+    // 3. Relaxed island wandering that preserves personal space (>= 2 Manhattan tiles from other legends)
+    if (!moved && rng() < 0.52) {
+      const openUnblocked = validNeighbors.filter((c) => !blockedBuildings.has(`${c.nx},${c.ny}`));
+      const basePool = openUnblocked.length > 0 ? openUnblocked : validNeighbors;
+      const spacious = basePool.filter((c) => nearestOtherDist(c.nx, c.ny, fig.uid) >= 2);
+      const pool = spacious.length > 0 ? spacious : basePool;
+      const pick = pool[Math.floor(rng() * pool.length)];
+      occupied.delete(oldKey);
+      fig.gridX = pick.nx;
+      fig.gridY = pick.ny;
+      fig.targetX = pick.nx;
+      fig.targetY = pick.ny;
+      occupied.add(`${pick.nx},${pick.ny}`);
     }
   }
 }

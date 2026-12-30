@@ -658,7 +658,47 @@ export function App() {
           </div>
         )}
 
-        {!hasInspected && !inspectTarget && (
+        {state.activeInteraction?.isSparkClickable &&
+          !state.activeInteraction.sparkClaimed &&
+          !inspectTarget && (
+            <button
+              type="button"
+              className="interaction-spark-pill"
+              onClick={() => {
+                sfx.unlock();
+                sfx.playPopUp();
+                setState((prev) => {
+                  const sc = prev.activeInteraction;
+                  if (!sc || sc.sparkClaimed) return prev;
+                  return {
+                    ...prev,
+                    stats: {
+                      ...prev.stats,
+                      tech: Number((prev.stats.tech + 4).toFixed(1)),
+                      prosperity: Number((prev.stats.prosperity + 4).toFixed(1)),
+                    },
+                    citizenMorale: Math.min(100, (prev.citizenMorale ?? 64) + 3),
+                    activeInteraction: { ...sc, sparkClaimed: true },
+                    nextUid: prev.nextUid + 1,
+                    logs: [
+                      ...prev.logs,
+                      {
+                        id: `log_${prev.nextUid}`,
+                        year: prev.year,
+                        era: prev.era,
+                        kind: 'relation',
+                        text: `✨ 靈感加碼！你順勢促成${sc.aName}×${sc.bName}的火花（科技 +4、繁榮 +4、民心 +3）！`,
+                      },
+                    ],
+                  };
+                });
+              }}
+            >
+              ✨ {state.activeInteraction.aName}×{state.activeInteraction.bName} 靈感火花！點此加碼 +4科/繁
+            </button>
+          )}
+
+        {!hasInspected && !inspectTarget && !state.activeInteraction?.isSparkClickable && (
           <div className="stage-hint-pill">
             點擊人物、市民、政體或百姓人數查看詳情
           </div>

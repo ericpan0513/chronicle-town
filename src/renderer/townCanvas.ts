@@ -499,6 +499,7 @@ export class TownCanvasController {
     const superstitious = state.civTags.includes('superstitious');
 
     const activeBubbles: Array<{ x: number; y: number; text: string }> = [];
+    const drawnNameplates: Array<{ x: number; y: number }> = [];
     let pendingCitizenBubble: { x: number; y: number; text: string } | null = null;
 
     for (const item of items) {
@@ -568,6 +569,13 @@ export class TownCanvasController {
       } else {
         const pt = gridToScreen(item.gx, item.gy, this.vp);
         const alpha = focusUids && !focusUids.has(item.f.uid) ? 0.42 : 1;
+        let labelOffsetY = 0;
+        for (const prev of drawnNameplates) {
+          if (Math.abs(prev.x - pt.x) < 46 && Math.abs(prev.y - (pt.y + labelOffsetY)) < 15) {
+            labelOffsetY += 15;
+          }
+        }
+        drawnNameplates.push({ x: pt.x, y: pt.y + labelOffsetY });
         drawPaperStandee(
           ctx,
           item.f,
@@ -578,6 +586,7 @@ export class TownCanvasController {
           this.selectedId === item.f.uid,
           state.electedLeaderUid === item.f.uid,
           alpha,
+          labelOffsetY,
         );
         if (item.f.activeBubble && item.f.bubbleTimer > 0) {
           activeBubbles.push({

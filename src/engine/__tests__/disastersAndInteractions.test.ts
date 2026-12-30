@@ -168,17 +168,18 @@ describe('v4.0 A2 Dynamic Disasters & B2 Dual-Scene Interactions', () => {
     expect(syn.prosperityDelta).toBeCloseTo(0.84, 2);
   });
 
-  it('moves figures via social gravity without stacking and respects sceneLockTicks', () => {
+  it('moves figures via building affinity & repulsion without stacking and respects sceneLockTicks', () => {
     const state = createInitialState({ rng: () => 0.5 });
-    const a = addLiving(state, 'confucius', 1, 4);
-    const b = addLiving(state, 'mozi', 4, 4);
+    const a = addLiving(state, 'confucius', 3, 4);
+    const b = addLiving(state, 'mozi', 4, 4); // crowded adjacent (dist = 1)
     state.relations.push({ id: 'rel_1', aUid: a.uid, bUid: b.uid, type: 'ally', strength: 80, formedYear: 2 });
 
-    // Locked actor must not move
+    // Locked actor must not move, while crowded neighbor actively disperses away (dist >= 2)
     a.sceneLockTicks = 2;
     moveWithSocialGravity(state, () => 0.1, 9);
-    expect([a.gridX, a.gridY]).toEqual([1, 4]);
-    expect([b.gridX, b.gridY]).toEqual([3, 4]);
+    expect([a.gridX, a.gridY]).toEqual([3, 4]);
+    const newDist = Math.abs(a.gridX - b.gridX) + Math.abs(a.gridY - b.gridY);
+    expect(newDist).toBeGreaterThanOrEqual(2);
 
     // Unlocked actors never overlap same tile
     a.sceneLockTicks = 0;

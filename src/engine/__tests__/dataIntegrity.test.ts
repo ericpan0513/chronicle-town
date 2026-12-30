@@ -104,12 +104,12 @@ describe('MVP & v2.0 Data Catalog Integrity', () => {
     }
   });
 
-  it('validates v4.0 pairScenes IDs and prevents generic templates from hardcoding absent figure names', async () => {
+  it('validates v4.0/v5.1 pairScenes IDs and prevents generic templates from hardcoding absent figure names', async () => {
     const {
       ICONIC_PAIR_SCENES,
       CRISIS_DEBATE_SCENES,
+      CROSS_DOMAIN_SCENES,
       ARCHETYPE_SCENES,
-      FALLBACK_SCENES,
     } = await import('../../data/pairScenes');
 
     for (const s of ICONIC_PAIR_SCENES) {
@@ -120,8 +120,8 @@ describe('MVP & v2.0 Data Catalog Integrity', () => {
 
     const genericTexts: string[] = [
       ...CRISIS_DEBATE_SCENES.flatMap((s) => [s.lineA, s.lineB]),
+      ...CROSS_DOMAIN_SCENES.flatMap((s) => [s.lineA, s.lineB]),
       ...ARCHETYPE_SCENES.flatMap((s) => [s.lineA, s.lineB]),
-      ...Object.values(FALLBACK_SCENES).flatMap((s) => [s.lineA, s.lineB]),
     ];
     for (const text of genericTexts) {
       for (const fig of FIGURES) {

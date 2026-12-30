@@ -2,6 +2,7 @@ import { CIV_TAG_MAP, applyCivTagChange } from '../data/civTags';
 import { DESTINY_EVENT_ID_SET } from '../data/destinyEvents';
 import {
   CHAOS_INTRIGUE_EVENTS,
+  CROSS_DOMAIN_EVENTS_V5,
   CURATED_EVENTS,
   DESTINY_EVENTS,
   ECHO_EVENT_MAP,
@@ -10,6 +11,7 @@ import {
   NEGATIVE_EVENTS,
   PERSONALITY_CLASH_EVENTS,
   REUNIFY_EVENT,
+  SOLO_SIGNATURE_EVENTS_V5,
   STABILITY_CRISIS_EVENT,
   V2_EVENTS,
   WONDER_MAP,
@@ -629,10 +631,16 @@ export function checkAndTriggerEvents(
     ...policyNegativeEvents,
     ...chaosNegativeEvents,
   ];
-  const allCuratedPool = [...CURATED_EVENTS, ...v2CuratedEvents, ...destinyCuratedEvents];
+  const allCuratedPool = [
+    ...CURATED_EVENTS,
+    ...v2CuratedEvents,
+    ...destinyCuratedEvents,
+    ...SOLO_SIGNATURE_EVENTS_V5,
+  ];
   const allEmergentPool = [
     ...EMERGENT_EVENTS,
     ...PERSONALITY_CLASH_EVENTS,
+    ...CROSS_DOMAIN_EVENTS_V5,
     ...policyEmergentEvents,
     ...chaosEmergentEvents,
   ];
@@ -705,7 +713,7 @@ export function checkAndTriggerEvents(
     if (!canTrigger(ev)) continue;
     const actors = findActorsForEvent(state, ev);
     if (!actors) continue;
-    const base = ev.requiredFigureIds && ev.requiredFigureIds.length === 1 ? 0.18 : 0.14;
+    const base = ev.requiredFigureIds && ev.requiredFigureIds.length === 1 ? 0.24 : 0.14;
     eligibleCurated.push({ ev, actors, chance: adjustEventChance(state, ev, base) });
   }
 
